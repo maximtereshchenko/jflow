@@ -11,9 +11,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 final class SetTaskTests {
 
     @Test
-    void givenSetTask_thenWorkflowStateContainsSetTaskPayload(
-        Workflows workflows
-    ) throws IOException {
+    void givenSetTask_thenStateContainsInput(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.start(
                 """
@@ -36,6 +35,41 @@ final class SetTaskTests {
                  }
                 """
             )
-        ).isEqualTo(Map.of("key", "value"));
+        ).isEqualTo(new State(Map.of(), Map.of("key", "value")));
+    }
+
+    @Test
+    void givenChainedSetTasks_thenStateContainsLastInput(Workflows workflows)
+        throws IOException {
+        assertThat(
+            workflows.start(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "first": {
+                         "set": {
+                           "key": "first"
+                         }
+                       }
+                     },
+                     {
+                       "second": {
+                         "set": {
+                           "key": "second"
+                         }
+                       }
+                     }
+                   ]
+                 }
+                """
+            )
+        ).isEqualTo(new State(Map.of(), Map.of("key", "second")));
     }
 }

@@ -1,23 +1,15 @@
 package com.github.maximtereshchenko.jflow;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import java.io.IOException;
-import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 
-public final class State extends LinkedHashMap<String, Object> {
+public record State(Map<String, Object> context, Map<String, Object> input) {
+    public State {
+        context = Objects.requireNonNullElse(context, Map.of());
+        input = Objects.requireNonNullElse(input, Map.of());
+    }
 
     State() {
-        super();
-    }
-
-    State(Map<String, Object> map) {
-        super(map);
-    }
-
-    State merge(ObjectMapper objectMapper, State state) throws IOException {
-        var target = objectMapper.valueToTree(this);
-        objectMapper.updateValue(target, state);
-        return objectMapper.convertValue(target, State.class);
+        this(Map.of(), Map.of());
     }
 }
