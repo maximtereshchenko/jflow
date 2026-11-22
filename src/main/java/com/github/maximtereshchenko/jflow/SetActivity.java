@@ -2,9 +2,9 @@ package com.github.maximtereshchenko.jflow;
 
 import io.serverlessworkflow.api.types.SetTask;
 import io.temporal.activity.ActivityInterface;
-import java.io.IOException;
+import java.util.Map;
 
 @ActivityInterface
 public interface SetActivity {
-    State execute(SetTask setTask, State state) throws IOException;
+    Map<String, Object> execute(SetTask setTask, Map<String, Object> input);
 }

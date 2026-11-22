@@ -34,10 +34,6 @@ final class InMemorySpecificationActivity implements SpecificationActivity {
             .add(workflow);
     }
 
-    void clear() {
-        workflows.clear();
-    }
-
     private boolean equals(
         Workflow workflow,
         String namespace,

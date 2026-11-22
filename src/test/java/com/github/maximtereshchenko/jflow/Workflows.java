@@ -24,11 +24,12 @@ final class Workflows {
         this.workflowClient = workflowClient;
     }
 
-    State start(String specification) throws IOException {
+    Map<String, Object> start(String specification) throws IOException {
         return start(specification, Map.of());
     }
 
-    State start(String specification, Map<String, Object> input)
+    @SuppressWarnings("unchecked")
+    Map<String, Object> start(String specification, Map<String, Object> input)
         throws IOException {
         var workflowSpecification = WorkflowReader.readWorkflowFromString(
             specification,
@@ -50,6 +51,6 @@ final class Workflows {
                 .build()
         );
         workflow.start(input);
-        return workflow.getResult(State.class);
+        return workflow.getResult(Map.class);
     }
 }

@@ -42,7 +42,6 @@ final class JFlowExtension
 
     @Override
     public void beforeEach(ExtensionContext context) {
-        inMemorySpecificationActivity.clear();
         testWorkflowExtension.beforeEach(context);
     }
 

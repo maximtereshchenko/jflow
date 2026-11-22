@@ -35,6 +35,6 @@ final class SetTaskTests {
                  }
                 """
             )
-        ).isEqualTo(new State(Map.of(), Map.of("key", "value")));
+        ).isEqualTo(Map.of("key", "value"));
     }
 }
