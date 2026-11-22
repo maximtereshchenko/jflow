@@ -1,5 +1,6 @@
 package com.github.maximtereshchenko.jflow;
 
+import com.fasterxml.jackson.databind.SerializationFeature;
 import io.serverlessworkflow.api.WorkflowFormat;
 import io.temporal.activity.ActivityOptions;
 import io.temporal.activity.LocalActivityOptions;
@@ -12,7 +13,9 @@ import java.time.Duration;
 final class JFlowPlugin extends SimplePlugin {
 
     JFlowPlugin(SpecificationActivity openWorkflowSpecificationActivity) {
-        var objectMapper = WorkflowFormat.JSON.mapper();
+        var objectMapper = WorkflowFormat.JSON.mapper()
+            .copy()
+            .configure(SerializationFeature.WRITE_EMPTY_JSON_ARRAYS, true);
         var startToCloseTimeout = Duration.ofDays(365);
         var expressions = new Expressions();
         super(
@@ -31,7 +34,8 @@ final class JFlowPlugin extends SimplePlugin {
                                     .build()
                             )
                             .build(),
-                        SpecificationWorkflow.class
+                        SpecificationWorkflow.class,
+                        DefaultDoWorkflow.class
                     )
                 )
                 .registerActivitiesImplementations(

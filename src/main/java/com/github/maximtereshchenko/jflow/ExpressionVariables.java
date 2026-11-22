@@ -12,12 +12,25 @@ public record ExpressionVariables(
         this(workflowInput, workflowInput, workflowInput, workflowInput);
     }
 
-    ExpressionVariables withTaskInput(JsonNode taskInput) {
+    ExpressionVariables with(JsonNode taskInput) {
         return new ExpressionVariables(
             workflowInput,
             context,
             taskInput,
             taskInput
         );
+    }
+
+    ExpressionVariables with(WorkflowOutput workflowOutput) {
+        return new ExpressionVariables(
+            workflowInput,
+            workflowOutput.context(),
+            workflowOutput.taskInput(),
+            workflowOutput.taskInput()
+        );
+    }
+
+    WorkflowOutput workflowOutput() {
+        return new WorkflowOutput(context, taskInput);
     }
 }
