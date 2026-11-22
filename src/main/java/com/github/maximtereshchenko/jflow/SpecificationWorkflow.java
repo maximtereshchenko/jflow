@@ -6,15 +6,16 @@ import io.temporal.workflow.DynamicWorkflow;
 import io.temporal.workflow.Workflow;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.Map;
 
 public final class SpecificationWorkflow implements DynamicWorkflow {
 
     @Override
     public Object execute(EncodedValues args) {
         try {
-            var specification = specification();
-            var state = new State();
-            for (var taskItem : specification.getDo()) {
+            @SuppressWarnings("unchecked")
+            var state = new State(args.get(0, Map.class));
+            for (var taskItem : specification().getDo()) {
                 switch (taskItem.getTask().get()) {
                     case SetTask setTask -> state = Workflow.newActivityStub(
                         SetActivity.class

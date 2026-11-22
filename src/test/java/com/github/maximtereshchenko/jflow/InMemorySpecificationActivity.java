@@ -1,12 +1,16 @@
 package com.github.maximtereshchenko.jflow;
 
 import io.serverlessworkflow.api.types.Workflow;
-import java.util.HashSet;
+import io.temporal.activity.Activity;
+import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArraySet;
 
 final class InMemorySpecificationActivity implements SpecificationActivity {
 
-    private final Set<Workflow> workflows = new HashSet<>();
+    private final Map<String, Set<Workflow>> workflows =
+        new ConcurrentHashMap<>();
 
     @Override
     public Workflow specification(
@@ -15,14 +19,19 @@ final class InMemorySpecificationActivity implements SpecificationActivity {
         String version
     ) {
         return workflows
+            .get(
+                Activity.getExecutionContext().getInfo().getActivityTaskQueue()
+            )
             .stream()
             .filter(workflow -> equals(workflow, namespace, name, version))
             .findAny()
             .orElseThrow();
     }
 
-    void register(Workflow workflow) {
-        workflows.add(workflow);
+    void register(String taskQueue, Workflow workflow) {
+        workflows
+            .computeIfAbsent(taskQueue, _ -> new CopyOnWriteArraySet<>())
+            .add(workflow);
     }
 
     void clear() {

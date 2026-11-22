@@ -9,7 +9,7 @@ public record State(Map<String, Object> context, Map<String, Object> input) {
         input = Objects.requireNonNullElse(input, Map.of());
     }
 
-    State() {
-        this(Map.of(), Map.of());
+    State(Map<String, Object> input) {
+        this(input, input);
     }
 }

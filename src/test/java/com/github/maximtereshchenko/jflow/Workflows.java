@@ -6,6 +6,7 @@ import io.temporal.client.WorkflowClient;
 import io.temporal.client.WorkflowOptions;
 import io.temporal.worker.Worker;
 import java.io.IOException;
+import java.util.Map;
 
 final class Workflows {
 
@@ -24,11 +25,19 @@ final class Workflows {
     }
 
     State start(String specification) throws IOException {
+        return start(specification, Map.of());
+    }
+
+    State start(String specification, Map<String, Object> input)
+        throws IOException {
         var workflowSpecification = WorkflowReader.readWorkflowFromString(
             specification,
             WorkflowFormat.JSON
         );
-        inMemorySpecificationActivity.register(workflowSpecification);
+        inMemorySpecificationActivity.register(
+            worker.getTaskQueue(),
+            workflowSpecification
+        );
         var document = workflowSpecification.getDocument();
         var workflow = workflowClient.newUntypedWorkflowStub(
             "%s:%s:%s".formatted(
@@ -40,7 +49,7 @@ final class Workflows {
                 .setTaskQueue(worker.getTaskQueue())
                 .build()
         );
-        workflow.start();
+        workflow.start(input);
         return workflow.getResult(State.class);
     }
 }
