@@ -1,10 +1,12 @@
 package com.github.maximtereshchenko.jflow;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import io.serverlessworkflow.api.types.SetTask;
 import io.temporal.activity.ActivityInterface;
-import java.util.Map;
+import io.temporal.activity.ActivityMethod;
 
 @ActivityInterface
 public interface SetActivity {
-    Map<String, Object> execute(SetTask setTask, Map<String, Object> input);
+    @ActivityMethod(name = "Set")
+    JsonNode execute(SetTask setTask, ExpressionVariables expressionVariables);
 }

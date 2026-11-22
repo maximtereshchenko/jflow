@@ -12,6 +12,7 @@ import java.time.Duration;
 final class JFlowPlugin extends SimplePlugin {
 
     JFlowPlugin(SpecificationActivity openWorkflowSpecificationActivity) {
+        var objectMapper = WorkflowFormat.JSON.mapper();
         var startToCloseTimeout = Duration.ofDays(365);
         super(
             SimplePlugin.newBuilder("jflow-plugin")
@@ -34,13 +35,11 @@ final class JFlowPlugin extends SimplePlugin {
                 )
                 .registerActivitiesImplementations(
                     openWorkflowSpecificationActivity,
-                    new DefaultSetActivity()
+                    new DefaultSetActivity(objectMapper, new Expressions())
                 )
                 .customizeDataConverter(_ ->
                     DefaultDataConverter.newDefaultInstance().withPayloadConverterOverrides(
-                        new JacksonJsonPayloadConverter(
-                            WorkflowFormat.JSON.mapper()
-                        )
+                        new JacksonJsonPayloadConverter(objectMapper)
                     )
                 )
         );

@@ -1,26 +1,31 @@
 package com.github.maximtereshchenko.jflow;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import io.serverlessworkflow.api.types.SetTask;
 import io.temporal.common.converter.EncodedValues;
 import io.temporal.workflow.DynamicWorkflow;
 import io.temporal.workflow.Workflow;
-import java.util.Map;
 
 public final class SpecificationWorkflow implements DynamicWorkflow {
 
     @Override
     public Object execute(EncodedValues args) {
-        @SuppressWarnings("unchecked")
-        Map<String, Object> state = args.get(Map.class);
+        var expressionVariables = new ExpressionVariables(
+            args.get(JsonNode.class)
+        );
         for (var taskItem : specification().getDo()) {
             switch (taskItem.getTask().get()) {
-                case SetTask setTask -> state = Workflow.newActivityStub(
-                    SetActivity.class
-                ).execute(setTask, state);
+                case SetTask setTask -> expressionVariables =
+                    expressionVariables.withTaskInput(
+                        Workflow.newActivityStub(SetActivity.class).execute(
+                            setTask,
+                            expressionVariables
+                        )
+                    );
                 default -> throw new IllegalStateException();
             }
         }
-        return state;
+        return expressionVariables.taskInput();
     }
 
     private io.serverlessworkflow.api.types.Workflow specification() {
