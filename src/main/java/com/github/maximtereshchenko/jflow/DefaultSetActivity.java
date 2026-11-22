@@ -20,12 +20,7 @@ final class DefaultSetActivity implements SetActivity {
         ExpressionVariables expressionVariables
     ) {
         return expressions.evaluated(
-            objectMapper.valueToTree(
-                setTask
-                    .getSet()
-                    .getSetTaskConfiguration()
-                    .getAdditionalProperties()
-            ),
+            objectMapper.valueToTree(setTask.getSet().get()),
             expressionVariables
         );
     }
