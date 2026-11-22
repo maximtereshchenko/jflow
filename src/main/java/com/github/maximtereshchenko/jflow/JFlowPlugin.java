@@ -35,13 +35,15 @@ final class JFlowPlugin extends SimplePlugin {
                             )
                             .build(),
                         SpecificationWorkflow.class,
-                        DefaultDoWorkflow.class
+                        DefaultDoWorkflow.class,
+                        DefaultForWorkflow.class
                     )
                 )
                 .registerActivitiesImplementations(
                     openWorkflowSpecificationActivity,
                     new DefaultSetActivity(objectMapper, expressions),
-                    new DefaultExpressionsActivity(expressions)
+                    new DefaultEvaluatedExpressionActivity(expressions),
+                    new DefaultJsonNodeActivity(objectMapper)
                 )
                 .customizeDataConverter(_ ->
                     DefaultDataConverter.newDefaultInstance().withPayloadConverterOverrides(

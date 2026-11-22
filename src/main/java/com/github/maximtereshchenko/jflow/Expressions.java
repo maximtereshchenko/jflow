@@ -3,13 +3,11 @@ package com.github.maximtereshchenko.jflow;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.NullNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.databind.node.TextNode;
 import io.temporal.failure.ApplicationFailure;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.regex.Pattern;
 import net.thisptr.jackson.jq.BuiltinFunctionLoader;
 import net.thisptr.jackson.jq.JsonQuery;
@@ -69,16 +67,17 @@ public final class Expressions {
         try {
             var values = new ArrayList<JsonNode>();
             JsonQuery.compile(expression, Versions.JQ_1_7).apply(
-                scope(expressionVariables),
+                expressionVariables.scope(root),
                 expressionVariables.taskInput(),
                 values::add
             );
             return values;
         } catch (IOException e) {
             throw ApplicationFailure.newNonRetryableFailureWithCause(
-                "Could not execute expression '%s'".formatted(expression),
-                "https://open-workflow-specification.org/spec/1.0.0/errors/expression",
-                e
+                "Could not execute expression '%s'",
+                ErrorCode.EXPRESSION,
+                e,
+                expression
             );
         }
     }
@@ -106,18 +105,5 @@ public final class Expressions {
             values.add(evaluated(iterator.next(), expressionVariables));
         }
         return new ArrayNode(null, values);
-    }
-
-    private Scope scope(ExpressionVariables expressionVariables) {
-        var scope = Scope.newChildScope(root);
-        scope.setValue("workflow", input(expressionVariables.workflowInput()));
-        scope.setValue("context", expressionVariables.context());
-        scope.setValue("task", input(expressionVariables.rawTaskInput()));
-        scope.setValue("input", expressionVariables.taskInput());
-        return scope;
-    }
-
-    private ObjectNode input(JsonNode input) {
-        return new ObjectNode(null, Map.of("input", input));
     }
 }

@@ -1,9 +1,6 @@
 package com.github.maximtereshchenko.jflow;
 
-import io.serverlessworkflow.api.types.DoTask;
-import io.serverlessworkflow.api.types.SetTask;
-import io.serverlessworkflow.api.types.TaskItem;
-import io.serverlessworkflow.api.types.WaitTask;
+import io.serverlessworkflow.api.types.*;
 import io.temporal.failure.ApplicationFailure;
 import io.temporal.workflow.Workflow;
 import java.time.Duration;
@@ -34,6 +31,12 @@ abstract class SequentialWorkflow {
                         current
                     )
                 );
+                case ForTask forTask -> current = current.with(
+                    Workflow.newChildWorkflowStub(ForWorkflow.class).execute(
+                        forTask,
+                        current
+                    )
+                );
                 default -> throw new IllegalStateException();
             }
         }
@@ -58,8 +61,7 @@ abstract class SequentialWorkflow {
             return isoLiteralDuration(durationLiteral);
         }
         return isoLiteralDuration(
-            Workflow.newLocalActivityStub(ExpressionsActivity.class)
-                .expressions()
+            Workflow.newLocalActivityStub(EvaluatedExpressionActivity.class)
                 .evaluated(wait.getDurationExpression(), expressionVariables)
                 .asText()
         );
@@ -70,9 +72,10 @@ abstract class SequentialWorkflow {
             return Duration.parse(isoLiteral);
         } catch (DateTimeParseException e) {
             throw ApplicationFailure.newNonRetryableFailureWithCause(
-                "Could not parse ISO-8601 literal '%s'".formatted(isoLiteral),
-                "https://open-workflow-specification.org/spec/1.0.0/errors/validation",
-                e
+                "Could not parse ISO-8601 literal '%s'",
+                ErrorCode.VALIDATION,
+                e,
+                isoLiteral
             );
         }
     }

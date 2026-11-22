@@ -10,18 +10,17 @@ public final class SpecificationWorkflow
     implements DynamicWorkflow
 {
 
+    private final SpecificationActivity specificationActivity =
+        Workflow.newLocalActivityStub(SpecificationActivity.class);
+
     @Override
     public Object execute(EncodedValues args) {
+        var chunks = Workflow.getInfo().getWorkflowType().split(":");
         return execute(
-            specification().getDo(),
+            specificationActivity
+                .specification(chunks[0], chunks[1], chunks[2])
+                .getDo(),
             new ExpressionVariables(args.get(JsonNode.class))
         ).taskInput();
-    }
-
-    private io.serverlessworkflow.api.types.Workflow specification() {
-        var chunks = Workflow.getInfo().getWorkflowType().split(":");
-        return Workflow.newLocalActivityStub(
-            SpecificationActivity.class
-        ).specification(chunks[0], chunks[1], chunks[2]);
     }
 }
