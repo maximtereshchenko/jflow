@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.NullNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.fasterxml.jackson.databind.node.TextNode;
 import io.temporal.failure.ApplicationFailure;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -15,7 +16,7 @@ import net.thisptr.jackson.jq.JsonQuery;
 import net.thisptr.jackson.jq.Scope;
 import net.thisptr.jackson.jq.Versions;
 
-final class Expressions {
+public final class Expressions {
 
     private final Pattern pattern;
     private final Scope root;
@@ -42,17 +43,15 @@ final class Expressions {
         if (!original.isTextual()) {
             return original;
         }
-        var matcher = pattern.matcher(original.asText());
-        if (!matcher.find()) {
-            return original;
-        }
-        return evaluated(matcher.group("expression"), expressionVariables);
+        return evaluated(original.asText(), expressionVariables);
     }
 
-    private JsonNode evaluated(
-        String expression,
-        ExpressionVariables expressionVariables
-    ) {
+    JsonNode evaluated(String value, ExpressionVariables expressionVariables) {
+        var matcher = pattern.matcher(value);
+        if (!matcher.find()) {
+            return new TextNode(value);
+        }
+        var expression = matcher.group("expression");
         var values = values(expression, expressionVariables);
         if (values.isEmpty()) {
             return NullNode.getInstance();
@@ -77,7 +76,7 @@ final class Expressions {
             return values;
         } catch (IOException e) {
             throw ApplicationFailure.newNonRetryableFailureWithCause(
-                e.getMessage(),
+                "Could not execute expression '%s'".formatted(expression),
                 "https://open-workflow-specification.org/spec/1.0.0/errors/expression",
                 e
             );

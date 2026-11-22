@@ -3,6 +3,7 @@ package com.github.maximtereshchenko.jflow;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -14,7 +15,7 @@ final class DataFlowTests {
     void givenNoTasks_thenWorkflowOutputEqualsWorkflowInput(Workflows workflows)
         throws IOException {
         assertThat(
-            workflows.start(
+            workflows.execution(
                 """
                 {
                    "document": {
@@ -28,14 +29,14 @@ final class DataFlowTests {
                 """,
                 Map.of("key", "value")
             )
-        ).isEqualTo(Map.of("key", "value"));
+        ).isEqualTo(new Execution(Map.of("key", "value"), List.of()));
     }
 
     @Test
     void givenTask_thenWorkflowOutputEqualsTaskOutput(Workflows workflows)
         throws IOException {
         assertThat(
-            workflows.start(
+            workflows.execution(
                 """
                 {
                    "document": {
@@ -57,14 +58,14 @@ final class DataFlowTests {
                 """,
                 Map.of("inputKey", "inputValue")
             )
-        ).isEqualTo(Map.of("key", "value"));
+        ).isEqualTo(new Execution(Map.of("key", "value"), List.of()));
     }
 
     @Test
     void givenChainedTasks_thenInputEqualsPreviousOutput(Workflows workflows)
         throws IOException {
         assertThat(
-            workflows.start(
+            workflows.execution(
                 """
                 {
                    "document": {
@@ -92,6 +93,6 @@ final class DataFlowTests {
                  }
                 """
             )
-        ).isEqualTo(Map.of("second", "other"));
+        ).isEqualTo(new Execution(Map.of("second", "other"), List.of()));
     }
 }

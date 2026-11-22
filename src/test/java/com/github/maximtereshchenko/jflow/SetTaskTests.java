@@ -15,7 +15,7 @@ final class SetTaskTests {
     void givenSetTask_thenInputEqualsSetPayload(Workflows workflows)
         throws IOException {
         assertThat(
-            workflows.start(
+            workflows.execution(
                 """
                 {
                    "document": {
@@ -36,7 +36,7 @@ final class SetTaskTests {
                  }
                 """
             )
-        ).isEqualTo(Map.of("key", "value"));
+        ).isEqualTo(new Execution(Map.of("key", "value"), List.of()));
     }
 
     @Test
@@ -44,7 +44,7 @@ final class SetTaskTests {
         Workflows workflows
     ) throws IOException {
         assertThat(
-            workflows.start(
+            workflows.execution(
                 """
                 {
                    "document": {
@@ -64,7 +64,7 @@ final class SetTaskTests {
                 """,
                 Map.of("color", "red")
             )
-        ).isEqualTo("red");
+        ).isEqualTo(new Execution("red", List.of()));
     }
 
     @Test
@@ -72,7 +72,7 @@ final class SetTaskTests {
         Workflows workflows
     ) throws IOException {
         assertThat(
-            workflows.start(
+            workflows.execution(
                 """
                 {
                    "document": {
@@ -92,7 +92,7 @@ final class SetTaskTests {
                 """,
                 Map.of("user", Map.of("id", 1, "name", "John"))
             )
-        ).isEqualTo(Map.of("id", 1, "name", "John"));
+        ).isEqualTo(new Execution(Map.of("id", 1, "name", "John"), List.of()));
     }
 
     @Test
@@ -100,7 +100,7 @@ final class SetTaskTests {
         Workflows workflows
     ) throws IOException {
         assertThat(
-            workflows.start(
+            workflows.execution(
                 """
                 {
                    "document": {
@@ -120,14 +120,14 @@ final class SetTaskTests {
                 """,
                 Map.of("items", List.of("a", "b"))
             )
-        ).isEqualTo(List.of("a", "b"));
+        ).isEqualTo(new Execution(List.of("a", "b"), List.of()));
     }
 
     @Test
     void givenSetNonExpressionString_thenOutputIsLiteral(Workflows workflows)
         throws IOException {
         assertThat(
-            workflows.start(
+            workflows.execution(
                 """
                 {
                    "document": {
@@ -146,6 +146,6 @@ final class SetTaskTests {
                  }
                 """
             )
-        ).isEqualTo("hello");
+        ).isEqualTo(new Execution("hello", List.of()));
     }
 }

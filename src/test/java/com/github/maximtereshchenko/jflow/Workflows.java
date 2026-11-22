@@ -2,10 +2,13 @@ package com.github.maximtereshchenko.jflow;
 
 import io.serverlessworkflow.api.WorkflowFormat;
 import io.serverlessworkflow.api.WorkflowReader;
+import io.temporal.api.history.v1.HistoryEvent;
+import io.temporal.api.history.v1.TimerStartedEventAttributes;
 import io.temporal.client.WorkflowClient;
 import io.temporal.client.WorkflowOptions;
 import io.temporal.worker.Worker;
 import java.io.IOException;
+import java.time.Duration;
 import java.util.Map;
 
 final class Workflows {
@@ -24,11 +27,11 @@ final class Workflows {
         this.workflowClient = workflowClient;
     }
 
-    Object start(String specification) throws IOException {
-        return start(specification, Map.of());
+    Execution execution(String specification) throws IOException {
+        return execution(specification, Map.of());
     }
 
-    Object start(String specification, Map<String, Object> input)
+    Execution execution(String specification, Map<String, Object> input)
         throws IOException {
         var workflowSpecification = WorkflowReader.readWorkflowFromString(
             specification,
@@ -49,7 +52,21 @@ final class Workflows {
                 .setTaskQueue(worker.getTaskQueue())
                 .build()
         );
-        workflow.start(input);
-        return workflow.getResult(Object.class);
+        var workflowExecution = workflow.start(input);
+        return new Execution(
+            workflow.getResult(Object.class),
+            workflowClient
+                .streamHistory(workflowExecution.getWorkflowId())
+                .filter(HistoryEvent::hasTimerStartedEventAttributes)
+                .map(HistoryEvent::getTimerStartedEventAttributes)
+                .map(TimerStartedEventAttributes::getStartToFireTimeout)
+                .map(duration ->
+                    Duration.ofSeconds(
+                        duration.getSeconds(),
+                        duration.getNanos()
+                    )
+                )
+                .toList()
+        );
     }
 }

@@ -19,7 +19,7 @@ final class ExpressionTests {
     void givenNonExpressionString_thenValueIsLiteral(Workflows workflows)
         throws IOException {
         assertThat(
-            workflows.start(
+            workflows.execution(
                 """
                 {
                    "document": {
@@ -41,7 +41,7 @@ final class ExpressionTests {
                 """,
                 Map.of("key", "value")
             )
-        ).isEqualTo(Map.of("value", ".key"));
+        ).isEqualTo(new Execution(Map.of("value", ".key"), List.of()));
     }
 
     @Test
@@ -49,7 +49,7 @@ final class ExpressionTests {
         Workflows workflows
     ) throws IOException {
         assertThat(
-            workflows.start(
+            workflows.execution(
                 """
                 {
                    "document": {
@@ -71,14 +71,14 @@ final class ExpressionTests {
                 """,
                 Map.of("key", "value")
             )
-        ).isEqualTo(Map.of("taskKey", "value"));
+        ).isEqualTo(new Execution(Map.of("taskKey", "value"), List.of()));
     }
 
     @Test
     void givenPartialInterpolation_thenValueIsLiteral(Workflows workflows)
         throws IOException {
         assertThat(
-            workflows.start(
+            workflows.execution(
                 """
                 {
                    "document": {
@@ -100,14 +100,16 @@ final class ExpressionTests {
                 """,
                 Map.of("name", "John")
             )
-        ).isEqualTo(Map.of("value", "Hello ${ .name }"));
+        ).isEqualTo(
+            new Execution(Map.of("value", "Hello ${ .name }"), List.of())
+        );
     }
 
     @Test
     void givenExpressionInInputData_thenItIsNotEvaluated(Workflows workflows)
         throws IOException {
         assertThat(
-            workflows.start(
+            workflows.execution(
                 """
                 {
                    "document": {
@@ -129,14 +131,14 @@ final class ExpressionTests {
                 """,
                 Map.of("key", "${ .secret }", "secret", "s3cr3t")
             )
-        ).isEqualTo(Map.of("value", "${ .secret }"));
+        ).isEqualTo(new Execution(Map.of("value", "${ .secret }"), List.of()));
     }
 
     @Test
     void givenExpressionSelectingString_thenValueIsString(Workflows workflows)
         throws IOException {
         assertThat(
-            workflows.start(
+            workflows.execution(
                 """
                 {
                    "document": {
@@ -158,14 +160,14 @@ final class ExpressionTests {
                 """,
                 Map.of("name", "John")
             )
-        ).isEqualTo(Map.of("value", "John"));
+        ).isEqualTo(new Execution(Map.of("value", "John"), List.of()));
     }
 
     @Test
     void givenExpressionSelectingNumber_thenValueIsNumber(Workflows workflows)
         throws IOException {
         assertThat(
-            workflows.start(
+            workflows.execution(
                 """
                 {
                    "document": {
@@ -187,14 +189,14 @@ final class ExpressionTests {
                 """,
                 Map.of("count", 42)
             )
-        ).isEqualTo(Map.of("value", 42));
+        ).isEqualTo(new Execution(Map.of("value", 42), List.of()));
     }
 
     @Test
     void givenExpressionSelectingBoolean_thenValueIsBoolean(Workflows workflows)
         throws IOException {
         assertThat(
-            workflows.start(
+            workflows.execution(
                 """
                 {
                    "document": {
@@ -216,7 +218,7 @@ final class ExpressionTests {
                 """,
                 Map.of("enabled", true)
             )
-        ).isEqualTo(Map.of("value", true));
+        ).isEqualTo(new Execution(Map.of("value", true), List.of()));
     }
 
     @Test
@@ -224,7 +226,7 @@ final class ExpressionTests {
         Workflows workflows
     ) throws IOException {
         assertThat(
-            workflows.start(
+            workflows.execution(
                 """
                 {
                    "document": {
@@ -246,14 +248,16 @@ final class ExpressionTests {
                 """,
                 Map.of("key", "value")
             )
-        ).isEqualTo(Collections.singletonMap("value", null));
+        ).isEqualTo(
+            new Execution(Collections.singletonMap("value", null), List.of())
+        );
     }
 
     @Test
     void givenExpressionComputingNumber_thenValueIsResult(Workflows workflows)
         throws IOException {
         assertThat(
-            workflows.start(
+            workflows.execution(
                 """
                 {
                    "document": {
@@ -275,7 +279,7 @@ final class ExpressionTests {
                 """,
                 Map.of("a", 1, "b", 2)
             )
-        ).isEqualTo(Map.of("value", 3));
+        ).isEqualTo(new Execution(Map.of("value", 3), List.of()));
     }
 
     @Test
@@ -283,7 +287,7 @@ final class ExpressionTests {
         Workflows workflows
     ) throws IOException {
         assertThat(
-            workflows.start(
+            workflows.execution(
                 """
                 {
                    "document": {
@@ -305,14 +309,14 @@ final class ExpressionTests {
                 """,
                 Map.of("first", "John", "last", "Doe")
             )
-        ).isEqualTo(Map.of("value", "John Doe"));
+        ).isEqualTo(new Execution(Map.of("value", "John Doe"), List.of()));
     }
 
     @Test
     void givenExpressionSelectingObject_thenValueIsObject(Workflows workflows)
         throws IOException {
         assertThat(
-            workflows.start(
+            workflows.execution(
                 """
                 {
                    "document": {
@@ -334,14 +338,19 @@ final class ExpressionTests {
                 """,
                 Map.of("user", Map.of("id", 1, "name", "John"))
             )
-        ).isEqualTo(Map.of("value", Map.of("id", 1, "name", "John")));
+        ).isEqualTo(
+            new Execution(
+                Map.of("value", Map.of("id", 1, "name", "John")),
+                List.of()
+            )
+        );
     }
 
     @Test
     void givenExpressionSelectingArray_thenValueIsArray(Workflows workflows)
         throws IOException {
         assertThat(
-            workflows.start(
+            workflows.execution(
                 """
                 {
                    "document": {
@@ -363,7 +372,12 @@ final class ExpressionTests {
                 """,
                 Map.of("items", List.of(1, "two", Map.of("three", 3)))
             )
-        ).isEqualTo(Map.of("value", List.of(1, "two", Map.of("three", 3))));
+        ).isEqualTo(
+            new Execution(
+                Map.of("value", List.of(1, "two", Map.of("three", 3))),
+                List.of()
+            )
+        );
     }
 
     @Test
@@ -371,7 +385,7 @@ final class ExpressionTests {
         Workflows workflows
     ) throws IOException {
         assertThat(
-            workflows.start(
+            workflows.execution(
                 """
                 {
                    "document": {
@@ -393,14 +407,19 @@ final class ExpressionTests {
                 """,
                 Map.of("user", Map.of("id", 1, "name", "John"))
             )
-        ).isEqualTo(Map.of("value", Map.of("id", 1, "active", true)));
+        ).isEqualTo(
+            new Execution(
+                Map.of("value", Map.of("id", 1, "active", true)),
+                List.of()
+            )
+        );
     }
 
     @Test
     void givenExpressionConstructingArray_thenValueIsArray(Workflows workflows)
         throws IOException {
         assertThat(
-            workflows.start(
+            workflows.execution(
                 """
                 {
                    "document": {
@@ -422,14 +441,14 @@ final class ExpressionTests {
                 """,
                 Map.of("a", 1, "b", 2)
             )
-        ).isEqualTo(Map.of("value", List.of(1, 2)));
+        ).isEqualTo(new Execution(Map.of("value", List.of(1, 2)), List.of()));
     }
 
     @Test
     void givenIdentityExpression_thenValueIsWholeInput(Workflows workflows)
         throws IOException {
         assertThat(
-            workflows.start(
+            workflows.execution(
                 """
                 {
                    "document": {
@@ -451,7 +470,9 @@ final class ExpressionTests {
                 """,
                 Map.of("key", "value")
             )
-        ).isEqualTo(Map.of("value", Map.of("key", "value")));
+        ).isEqualTo(
+            new Execution(Map.of("value", Map.of("key", "value")), List.of())
+        );
     }
 
     @Test
@@ -459,7 +480,7 @@ final class ExpressionTests {
         Workflows workflows
     ) throws IOException {
         assertThat(
-            workflows.start(
+            workflows.execution(
                 """
                 {
                    "document": {
@@ -481,14 +502,16 @@ final class ExpressionTests {
                 """,
                 Map.of("numbers", List.of(1, 2, 3))
             )
-        ).isEqualTo(Map.of("value", List.of(1, 2, 3)));
+        ).isEqualTo(
+            new Execution(Map.of("value", List.of(1, 2, 3)), List.of())
+        );
     }
 
     @Test
     void givenExpressionEmittingNoValue_thenValueIsNull(Workflows workflows)
         throws IOException {
         assertThat(
-            workflows.start(
+            workflows.execution(
                 """
                 {
                    "document": {
@@ -510,7 +533,9 @@ final class ExpressionTests {
                 """,
                 Map.of("key", "value")
             )
-        ).isEqualTo(Collections.singletonMap("value", null));
+        ).isEqualTo(
+            new Execution(Collections.singletonMap("value", null), List.of())
+        );
     }
 
     @Test
@@ -518,7 +543,7 @@ final class ExpressionTests {
         Workflows workflows
     ) throws IOException {
         assertThat(
-            workflows.start(
+            workflows.execution(
                 """
                 {
                    "document": {
@@ -540,14 +565,14 @@ final class ExpressionTests {
                 """,
                 Map.of("numbers", List.of(1, 2, 3))
             )
-        ).isEqualTo(Map.of("value", List.of(1)));
+        ).isEqualTo(new Execution(Map.of("value", List.of(1)), List.of()));
     }
 
     @Test
     void givenLiteralsAndExpressions_thenBothAreSet(Workflows workflows)
         throws IOException {
         assertThat(
-            workflows.start(
+            workflows.execution(
                 """
                 {
                    "document": {
@@ -580,13 +605,16 @@ final class ExpressionTests {
                 )
             )
         ).isEqualTo(
-            Map.of(
-                "shape",
-                "circle",
-                "size",
-                Map.of("width", 6, "height", 6),
-                "fill",
-                Map.of("red", 69, "green", 69, "blue", 69)
+            new Execution(
+                Map.of(
+                    "shape",
+                    "circle",
+                    "size",
+                    Map.of("width", 6, "height", 6),
+                    "fill",
+                    Map.of("red", 69, "green", 69, "blue", 69)
+                ),
+                List.of()
             )
         );
     }
@@ -596,7 +624,7 @@ final class ExpressionTests {
         Workflows workflows
     ) throws IOException {
         assertThat(
-            workflows.start(
+            workflows.execution(
                 """
                 {
                    "document": {
@@ -622,7 +650,10 @@ final class ExpressionTests {
                 Map.of("key", "value")
             )
         ).isEqualTo(
-            Map.of("outer", Map.of("inner", "value", "literal", "text"))
+            new Execution(
+                Map.of("outer", Map.of("inner", "value", "literal", "text")),
+                List.of()
+            )
         );
     }
 
@@ -631,7 +662,7 @@ final class ExpressionTests {
         Workflows workflows
     ) throws IOException {
         assertThat(
-            workflows.start(
+            workflows.execution(
                 """
                 {
                    "document": {
@@ -656,7 +687,12 @@ final class ExpressionTests {
                 """,
                 Map.of("key", "value")
             )
-        ).isEqualTo(Map.of("list", List.of("value", "literal")));
+        ).isEqualTo(
+            new Execution(
+                Map.of("list", List.of("value", "literal")),
+                List.of()
+            )
+        );
     }
 
     @Test
@@ -664,7 +700,7 @@ final class ExpressionTests {
         Workflows workflows
     ) throws IOException {
         assertThat(
-            workflows.start(
+            workflows.execution(
                 """
                 {
                    "document": {
@@ -686,14 +722,14 @@ final class ExpressionTests {
                 """,
                 Map.of("key", "value")
             )
-        ).isEqualTo(Map.of("value", "value"));
+        ).isEqualTo(new Execution(Map.of("value", "value"), List.of()));
     }
 
     @Test
     void givenSetTask_thenContextIsUnchanged(Workflows workflows)
         throws IOException {
         assertThat(
-            workflows.start(
+            workflows.execution(
                 """
                 {
                    "document": {
@@ -722,7 +758,7 @@ final class ExpressionTests {
                 """,
                 Map.of("key", "value")
             )
-        ).isEqualTo(Map.of("value", "value"));
+        ).isEqualTo(new Execution(Map.of("value", "value"), List.of()));
     }
 
     @Test
@@ -730,7 +766,7 @@ final class ExpressionTests {
         Workflows workflows
     ) throws IOException {
         assertThat(
-            workflows.start(
+            workflows.execution(
                 """
                 {
                    "document": {
@@ -760,14 +796,19 @@ final class ExpressionTests {
                 """,
                 Map.of("key", "original")
             )
-        ).isEqualTo(Map.of("fromInput", "changed", "fromContext", "original"));
+        ).isEqualTo(
+            new Execution(
+                Map.of("fromInput", "changed", "fromContext", "original"),
+                List.of()
+            )
+        );
     }
 
     @Test
     void givenInputArgument_thenValueEqualsTaskInput(Workflows workflows)
         throws IOException {
         assertThat(
-            workflows.start(
+            workflows.execution(
                 """
                 {
                    "document": {
@@ -798,7 +839,10 @@ final class ExpressionTests {
                 Map.of("key", "original")
             )
         ).isEqualTo(
-            Map.of("dot", "fromPreviousTask", "input", "fromPreviousTask")
+            new Execution(
+                Map.of("dot", "fromPreviousTask", "input", "fromPreviousTask"),
+                List.of()
+            )
         );
     }
 
@@ -807,7 +851,7 @@ final class ExpressionTests {
         Workflows workflows
     ) throws IOException {
         assertThat(
-            workflows.start(
+            workflows.execution(
                 """
                 {
                    "document": {
@@ -836,13 +880,13 @@ final class ExpressionTests {
                 """,
                 Map.of("key", "original")
             )
-        ).isEqualTo(Map.of("value", "original"));
+        ).isEqualTo(new Execution(Map.of("value", "original"), List.of()));
     }
 
     @Test
     void givenInvalidExpressionSyntax_thenWorkflowFaults(Workflows workflows) {
         assertThatThrownBy(() ->
-            workflows.start(
+            workflows.execution(
                 """
                 {
                    "document": {
@@ -880,7 +924,7 @@ final class ExpressionTests {
         Workflows workflows
     ) {
         assertThatThrownBy(() ->
-            workflows.start(
+            workflows.execution(
                 """
                 {
                    "document": {
