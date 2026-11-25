@@ -1,6 +1,7 @@
 package com.github.maximtereshchenko.jflow;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.temporal.failure.ApplicationFailure;
 import java.util.ArrayList;
 import java.util.List;
@@ -10,9 +11,14 @@ final class DefaultEvaluatedExpressionActivity
 {
 
     private final Expressions expressions;
+    private final ObjectMapper objectMapper;
 
-    DefaultEvaluatedExpressionActivity(Expressions expressions) {
+    DefaultEvaluatedExpressionActivity(
+        Expressions expressions,
+        ObjectMapper objectMapper
+    ) {
         this.expressions = expressions;
+        this.objectMapper = objectMapper;
     }
 
     @Override
@@ -20,7 +26,7 @@ final class DefaultEvaluatedExpressionActivity
         String expression,
         ExpressionVariables expressionVariables
     ) {
-        var jsonNode = expressions.evaluated(expression, expressionVariables);
+        var jsonNode = toJsonNode(expression, expressionVariables);
         if (!jsonNode.isBoolean()) {
             throw ApplicationFailure.newNonRetryableFailure(
                 "Expression '%s' evaluated to non-boolean",
@@ -36,7 +42,7 @@ final class DefaultEvaluatedExpressionActivity
         String expression,
         ExpressionVariables expressionVariables
     ) {
-        var jsonNode = expressions.evaluated(expression, expressionVariables);
+        var jsonNode = toJsonNode(expression, expressionVariables);
         if (!jsonNode.isTextual()) {
             throw ApplicationFailure.newNonRetryableFailure(
                 "Expression '%s' evaluated to non-boolean",
@@ -52,7 +58,7 @@ final class DefaultEvaluatedExpressionActivity
         String expression,
         ExpressionVariables expressionVariables
     ) {
-        var jsonNode = expressions.evaluated(expression, expressionVariables);
+        var jsonNode = toJsonNode(expression, expressionVariables);
         if (!jsonNode.isArray()) {
             throw ApplicationFailure.newNonRetryableFailure(
                 "Expression '%s' evaluated to non-array",
@@ -61,6 +67,17 @@ final class DefaultEvaluatedExpressionActivity
             );
         }
         return toList(jsonNode);
+    }
+
+    @Override
+    public JsonNode toJsonNode(
+        Object object,
+        ExpressionVariables expressionVariables
+    ) {
+        return expressions.evaluated(
+            objectMapper.valueToTree(object),
+            expressionVariables
+        );
     }
 
     private List<JsonNode> toList(JsonNode array) {

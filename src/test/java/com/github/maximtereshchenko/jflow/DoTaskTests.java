@@ -589,4 +589,249 @@ final class DoTaskTests {
             )
         ).isEqualTo(new Execution(Map.of("run", false), List.of()));
     }
+
+    @Test
+    void givenInputFrom_thenFirstSubtaskInputEqualsTransformedInput(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "process": {
+                         "input": {
+                           "from": "${ .order }"
+                         },
+                         "do": [
+                           {
+                             "setPetId": {
+                               "set": {
+                                 "petId": "${ .id }"
+                               }
+                             }
+                           }
+                         ]
+                       }
+                     }
+                   ]
+                 }
+                """,
+                Map.of("order", Map.of("id", "1"), "extra", true)
+            )
+        ).isEqualTo(new Execution(Map.of("petId", "1"), List.of()));
+    }
+
+    @Test
+    void givenEmptyDoTaskWithInputFrom_thenOutputEqualsTransformedInput(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "process": {
+                         "input": {
+                           "from": "${ .order }"
+                         },
+                         "do": []
+                       }
+                     }
+                   ]
+                 }
+                """,
+                Map.of("order", Map.of("id", "1"), "extra", true)
+            )
+        ).isEqualTo(new Execution(Map.of("id", "1"), List.of()));
+    }
+
+    @Test
+    void givenInputFrom_thenSubtaskTaskInputArgumentEqualsTransformedInput(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "process": {
+                         "input": {
+                           "from": "${ .order }"
+                         },
+                         "do": [
+                           {
+                             "setRaw": {
+                               "set": {
+                                 "raw": "${ $task.input }"
+                               }
+                             }
+                           }
+                         ]
+                       }
+                     }
+                   ]
+                 }
+                """,
+                Map.of("order", Map.of("id", "1"), "extra", true)
+            )
+        ).isEqualTo(new Execution(Map.of("raw", Map.of("id", "1")), List.of()));
+    }
+
+    @Test
+    void givenSubtaskWithInputFrom_thenFromIsEvaluatedAgainstPreviousSubtaskOutput(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "process": {
+                         "do": [
+                           {
+                             "first": {
+                               "set": {
+                                 "wrapped": {
+                                   "key": "first"
+                                 }
+                               }
+                             }
+                           },
+                           {
+                             "second": {
+                               "input": {
+                                 "from": "${ .wrapped }"
+                               },
+                               "set": {
+                                 "result": "${ .key }"
+                               }
+                             }
+                           }
+                         ]
+                       }
+                     }
+                   ]
+                 }
+                """,
+                Map.of("wrapped", Map.of("key", "input"))
+            )
+        ).isEqualTo(new Execution(Map.of("result", "first"), List.of()));
+    }
+
+    @Test
+    void givenNestedDoTasksWithInputFrom_thenTransformationsCompose(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "outer": {
+                         "input": {
+                           "from": "${ .a }"
+                         },
+                         "do": [
+                           {
+                             "inner": {
+                               "input": {
+                                 "from": "${ .b }"
+                               },
+                               "do": [
+                                 {
+                                   "setValue": {
+                                     "set": {
+                                       "value": "${ . }"
+                                     }
+                                   }
+                                 }
+                               ]
+                             }
+                           }
+                         ]
+                       }
+                     }
+                   ]
+                 }
+                """,
+                Map.of("a", Map.of("b", "value"))
+            )
+        ).isEqualTo(new Execution(Map.of("value", "value"), List.of()));
+    }
+
+    @Test
+    void givenIfEvaluatingToFalse_thenInputFromIsNotEvaluated(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "process": {
+                         "if": "${ .run }",
+                         "input": {
+                           "from": "${ .run.missing }"
+                         },
+                         "do": [
+                           {
+                             "setDone": {
+                               "set": {
+                                 "done": true
+                               }
+                             }
+                           }
+                         ]
+                       }
+                     }
+                   ]
+                 }
+                """,
+                Map.of("run", false)
+            )
+        ).isEqualTo(new Execution(Map.of("run", false), List.of()));
+    }
 }

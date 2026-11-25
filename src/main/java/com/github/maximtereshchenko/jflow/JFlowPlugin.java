@@ -42,7 +42,10 @@ final class JFlowPlugin extends SimplePlugin {
                 .registerActivitiesImplementations(
                     openWorkflowSpecificationActivity,
                     new DefaultSetActivity(objectMapper, expressions),
-                    new DefaultEvaluatedExpressionActivity(expressions),
+                    new DefaultEvaluatedExpressionActivity(
+                        expressions,
+                        objectMapper
+                    ),
                     new DefaultJsonNodeActivity(objectMapper)
                 )
                 .customizeDataConverter(_ ->

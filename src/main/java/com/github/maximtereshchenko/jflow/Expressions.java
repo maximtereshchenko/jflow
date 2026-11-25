@@ -29,22 +29,25 @@ public final class Expressions {
     }
 
     JsonNode evaluated(
-        JsonNode original,
+        JsonNode jsonNode,
         ExpressionVariables expressionVariables
     ) {
-        if (original.isObject()) {
-            return evaluatedObject(original, expressionVariables);
+        if (jsonNode.isObject()) {
+            return evaluatedObject(jsonNode, expressionVariables);
         }
-        if (original.isArray()) {
-            return evaluatedArray(original, expressionVariables);
+        if (jsonNode.isArray()) {
+            return evaluatedArray(jsonNode, expressionVariables);
         }
-        if (!original.isTextual()) {
-            return original;
+        if (!jsonNode.isTextual()) {
+            return jsonNode;
         }
-        return evaluated(original.asText(), expressionVariables);
+        return evaluated(jsonNode.asText(), expressionVariables);
     }
 
-    JsonNode evaluated(String value, ExpressionVariables expressionVariables) {
+    private JsonNode evaluated(
+        String value,
+        ExpressionVariables expressionVariables
+    ) {
         var matcher = pattern.matcher(value);
         if (!matcher.find()) {
             return new TextNode(value);

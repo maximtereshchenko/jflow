@@ -253,4 +253,120 @@ final class DataFlowTests {
             )
         ).isEqualTo(new Execution(Map.of("ran", true), List.of()));
     }
+
+    @Test
+    void givenInputFromOnPreviousOutput_thenFromIsEvaluatedAgainstRawTaskInput(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "first": {
+                         "set": {
+                           "wrapped": {
+                             "key": "first"
+                           }
+                         }
+                       }
+                     },
+                     {
+                       "second": {
+                         "input": {
+                           "from": "${ .wrapped }"
+                         },
+                         "set": {
+                           "result": "${ .key }"
+                         }
+                       }
+                     }
+                   ]
+                 }
+                """,
+                Map.of("wrapped", Map.of("key", "input"))
+            )
+        ).isEqualTo(new Execution(Map.of("result", "first"), List.of()));
+    }
+
+    @Test
+    void givenInputFromOnContext_thenFromIsEvaluatedAgainstContext(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "first": {
+                         "set": {
+                           "key": "first"
+                         }
+                       }
+                     },
+                     {
+                       "second": {
+                         "input": {
+                           "from": "${ $context }"
+                         },
+                         "set": {
+                           "result": "${ .key }"
+                         }
+                       }
+                     }
+                   ]
+                 }
+                """,
+                Map.of("key", "value")
+            )
+        ).isEqualTo(new Execution(Map.of("result", "value"), List.of()));
+    }
+
+    @Test
+    void givenIfAndInputFrom_thenIfIsEvaluatedAgainstRawInput(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "setValue": {
+                         "if": "${ .run }",
+                         "input": {
+                           "from": "${ .nested }"
+                         },
+                         "set": {
+                           "ran": "${ .run }"
+                         }
+                       }
+                     }
+                   ]
+                 }
+                """,
+                Map.of("run", true, "nested", Map.of("run", false))
+            )
+        ).isEqualTo(new Execution(Map.of("ran", false), List.of()));
+    }
 }

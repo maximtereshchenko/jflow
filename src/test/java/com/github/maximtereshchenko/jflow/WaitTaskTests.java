@@ -590,4 +590,196 @@ final class WaitTaskTests {
             )
         );
     }
+
+    @Test
+    void givenInputFrom_thenDurationExpressionIsEvaluatedAgainstTransformedInput(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "waitAWhile": {
+                         "input": {
+                           "from": "${ .config }"
+                         },
+                         "wait": "${ .delay }"
+                       }
+                     }
+                   ]
+                 }
+                """,
+                Map.of("config", Map.of("delay", "PT5S"))
+            )
+        ).isEqualTo(
+            new Execution(
+                Map.of("delay", "PT5S"),
+                List.of(Duration.ofSeconds(5))
+            )
+        );
+    }
+
+    @Test
+    void givenInputFrom_thenOutputEqualsTransformedInput(Workflows workflows)
+        throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "waitAWhile": {
+                         "input": {
+                           "from": "${ { key } }"
+                         },
+                         "wait": {
+                           "seconds": 1
+                         }
+                       }
+                     }
+                   ]
+                 }
+                """,
+                Map.of("key", "value", "extra", true)
+            )
+        ).isEqualTo(
+            new Execution(
+                Map.of("key", "value"),
+                List.of(Duration.ofSeconds(1))
+            )
+        );
+    }
+
+    @Test
+    void givenSetThenWaitWithInputFrom_thenFromIsEvaluatedAgainstSetOutput(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "setValue": {
+                         "set": {
+                           "wrapped": {
+                             "key": "value"
+                           }
+                         }
+                       }
+                     },
+                     {
+                       "waitAWhile": {
+                         "input": {
+                           "from": "${ .wrapped }"
+                         },
+                         "wait": "PT1S"
+                       }
+                     }
+                   ]
+                 }
+                """
+            )
+        ).isEqualTo(
+            new Execution(
+                Map.of("key", "value"),
+                List.of(Duration.ofSeconds(1))
+            )
+        );
+    }
+
+    @Test
+    void givenIfEvaluatingToFalse_thenInputFromIsNotEvaluated(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "waitAWhile": {
+                         "if": "${ .run }",
+                         "input": {
+                           "from": "${ .run.missing }"
+                         },
+                         "wait": "PT1S"
+                       }
+                     }
+                   ]
+                 }
+                """,
+                Map.of("run", false)
+            )
+        ).isEqualTo(new Execution(Map.of("run", false), List.of()));
+    }
+
+    @Test
+    void givenTaskAfterWaitWithInputFrom_thenTaskInputArgumentEqualsWaitOutput(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "waitAWhile": {
+                         "input": {
+                           "from": "${ .order }"
+                         },
+                         "wait": "PT1S"
+                       }
+                     },
+                     {
+                       "setRaw": {
+                         "set": {
+                           "raw": "${ $task.input }"
+                         }
+                       }
+                     }
+                   ]
+                 }
+                """,
+                Map.of("order", Map.of("id", "1"), "extra", true)
+            )
+        ).isEqualTo(
+            new Execution(
+                Map.of("raw", Map.of("id", "1")),
+                List.of(Duration.ofSeconds(1))
+            )
+        );
+    }
 }

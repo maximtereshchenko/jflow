@@ -24,6 +24,7 @@ public final class DefaultForWorkflow
         var current = expressionVariables;
         var parameters = forTask.getFor();
         var items = items(forTask, current);
+        current = current.withRawTaskInput(current.taskInput());
         for (var i = 0; i < items.size(); i++) {
             current = current.with(
                 Map.of(
@@ -33,7 +34,12 @@ public final class DefaultForWorkflow
                     jsonNodeActivity.jsonNode(i)
                 )
             );
-            if (!shouldContinue(forTask, current)) {
+            if (
+                !shouldContinue(
+                    forTask,
+                    current.withRawTaskInput(expressionVariables.rawTaskInput())
+                )
+            ) {
                 break;
             }
             current = execute(forTask.getDo(), current);

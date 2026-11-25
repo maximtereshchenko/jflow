@@ -1,5 +1,6 @@
 package com.github.maximtereshchenko.jflow;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import io.serverlessworkflow.api.types.*;
 import io.temporal.failure.ApplicationFailure;
 import io.temporal.workflow.Workflow;
@@ -31,10 +32,35 @@ abstract class SequentialWorkflow {
                 taskItem.getTask().get() instanceof TaskBase taskBase &&
                 enabled(taskBase, current)
             ) {
-                current = execute(taskBase, current);
+                current = execute(
+                    taskBase,
+                    current.withTaskInput(transformed(taskBase, current))
+                );
             }
         }
         return current;
+    }
+
+    private JsonNode transformed(
+        TaskBase taskBase,
+        ExpressionVariables expressionVariables
+    ) {
+        var input = taskBase.getInput();
+        if (input == null) {
+            return expressionVariables.taskInput();
+        }
+        var from = input.getFrom();
+        var expression = from.getString();
+        if (expression != null) {
+            return evaluatedExpressionActivity.toJsonNode(
+                expression,
+                expressionVariables
+            );
+        }
+        return evaluatedExpressionActivity.toJsonNode(
+            from.getObject(),
+            expressionVariables
+        );
     }
 
     private boolean enabled(
@@ -55,8 +81,8 @@ abstract class SequentialWorkflow {
         TaskBase task,
         ExpressionVariables expressionVariables
     ) {
-        return switch (task) {
-            case SetTask setTask -> expressionVariables.with(
+        var next = switch (task) {
+            case SetTask setTask -> expressionVariables.withTaskInput(
                 setActivity.execute(setTask, expressionVariables)
             );
             case WaitTask waitTask -> {
@@ -71,6 +97,7 @@ abstract class SequentialWorkflow {
             );
             default -> throw new IllegalStateException();
         };
+        return next.withRawTaskInput(next.taskInput());
     }
 
     private Duration duration(

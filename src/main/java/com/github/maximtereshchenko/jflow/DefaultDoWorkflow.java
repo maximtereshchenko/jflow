@@ -12,6 +12,11 @@ public final class DefaultDoWorkflow
         DoTask doTask,
         ExpressionVariables expressionVariables
     ) {
-        return execute(doTask.getDo(), expressionVariables).workflowOutput();
+        return execute(
+            doTask.getDo(),
+            expressionVariables.withRawTaskInput(
+                expressionVariables.taskInput()
+            )
+        ).workflowOutput();
     }
 }

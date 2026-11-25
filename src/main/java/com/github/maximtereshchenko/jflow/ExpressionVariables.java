@@ -23,11 +23,21 @@ public record ExpressionVariables(
         );
     }
 
-    ExpressionVariables with(JsonNode taskInput) {
+    ExpressionVariables withRawTaskInput(JsonNode rawTaskInput) {
         return new ExpressionVariables(
             workflowInput,
             context,
+            rawTaskInput,
             taskInput,
+            extra
+        );
+    }
+
+    ExpressionVariables withTaskInput(JsonNode taskInput) {
+        return new ExpressionVariables(
+            workflowInput,
+            context,
+            rawTaskInput,
             taskInput,
             extra
         );

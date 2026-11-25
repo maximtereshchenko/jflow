@@ -17,4 +17,6 @@ public interface EvaluatedExpressionActivity {
         String expression,
         ExpressionVariables expressionVariables
     );
+
+    JsonNode toJsonNode(Object object, ExpressionVariables expressionVariables);
 }

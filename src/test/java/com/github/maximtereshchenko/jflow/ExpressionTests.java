@@ -1105,4 +1105,192 @@ final class ExpressionTests {
                 )
             );
     }
+
+    @Test
+    void givenInputFromObject_thenExpressionsInObjectAreEvaluated(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "setPetId": {
+                         "input": {
+                           "from": {
+                             "id": "${ .order.id }",
+                             "source": "order"
+                           }
+                         },
+                         "set": {
+                           "petId": "${ .id }",
+                           "source": "${ .source }"
+                         }
+                       }
+                     }
+                   ]
+                 }
+                """,
+                Map.of("order", Map.of("id", "1"), "extra", true)
+            )
+        ).isEqualTo(
+            new Execution(Map.of("petId", "1", "source", "order"), List.of())
+        );
+    }
+
+    @Test
+    void givenInputFrom_thenInputArgumentEqualsTransformedInput(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "setValue": {
+                         "input": {
+                           "from": "${ .order }"
+                         },
+                         "set": {
+                           "value": "${ $input }"
+                         }
+                       }
+                     }
+                   ]
+                 }
+                """,
+                Map.of("order", Map.of("id", "1"), "extra", true)
+            )
+        ).isEqualTo(
+            new Execution(Map.of("value", Map.of("id", "1")), List.of())
+        );
+    }
+
+    @Test
+    void givenInputFrom_thenTaskInputArgumentEqualsRawInput(Workflows workflows)
+        throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "setValue": {
+                         "input": {
+                           "from": "${ .order }"
+                         },
+                         "set": {
+                           "raw": "${ $task.input }"
+                         }
+                       }
+                     }
+                   ]
+                 }
+                """,
+                Map.of("order", Map.of("id", "1"), "extra", true)
+            )
+        ).isEqualTo(
+            new Execution(
+                Map.of(
+                    "raw",
+                    Map.of("order", Map.of("id", "1"), "extra", true)
+                ),
+                List.of()
+            )
+        );
+    }
+
+    @Test
+    void givenInputFromEmittingMultipleValues_thenTransformedInputIsArray(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "setValues": {
+                         "input": {
+                           "from": "${ .items[] }"
+                         },
+                         "set": {
+                           "values": "${ . }"
+                         }
+                       }
+                     }
+                   ]
+                 }
+                """,
+                Map.of("items", List.of(1, 2))
+            )
+        ).isEqualTo(new Execution(Map.of("values", List.of(1, 2)), List.of()));
+    }
+
+    @Test
+    void givenInputFromWithInvalidExpressionSyntax_thenWorkflowFaults(
+        Workflows workflows
+    ) {
+        assertThatThrownBy(() ->
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "setValue": {
+                         "input": {
+                           "from": "${ .order | }"
+                         },
+                         "set": {
+                           "key": "value"
+                         }
+                       }
+                     }
+                   ]
+                 }
+                """,
+                Map.of("order", Map.of("id", "1"), "extra", true)
+            )
+        )
+            .isInstanceOf(WorkflowFailedException.class)
+            .cause()
+            .cause()
+            .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
+                assertThat(failure.getType()).isEqualTo(
+                    "https://open-workflow-specification.org/spec/1.0.0/errors/expression"
+                )
+            );
+    }
 }

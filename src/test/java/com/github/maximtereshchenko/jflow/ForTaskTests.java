@@ -1096,4 +1096,497 @@ final class ForTaskTests {
             new Execution(Map.of("steps", List.of("b", "c")), List.of())
         );
     }
+
+    @Test
+    void givenInputFrom_thenInExpressionIsEvaluatedAgainstTransformedInput(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "loop": {
+                         "input": {
+                           "from": "${ .order }"
+                         },
+                         "for": {
+                           "in": "${ .items }"
+                         },
+                         "do": [
+                           {
+                             "append": {
+                               "set": {
+                                 "steps": "${ .steps + [$item] }"
+                               }
+                             }
+                           }
+                         ]
+                       }
+                     }
+                   ]
+                 }
+                """,
+                Map.of("order", Map.of("items", List.of(1, 2, 3)))
+            )
+        ).isEqualTo(
+            new Execution(Map.of("steps", List.of(1, 2, 3)), List.of())
+        );
+    }
+
+    @Test
+    void givenInputFrom_thenFirstIterationInputEqualsTransformedInput(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "loop": {
+                         "input": {
+                           "from": "${ { steps: .initial } }"
+                         },
+                         "for": {
+                           "in": [
+                             2,
+                             3
+                           ]
+                         },
+                         "do": [
+                           {
+                             "append": {
+                               "set": {
+                                 "steps": "${ .steps + [$item] }"
+                               }
+                             }
+                           }
+                         ]
+                       }
+                     }
+                   ]
+                 }
+                """,
+                Map.of("initial", List.of(1))
+            )
+        ).isEqualTo(
+            new Execution(Map.of("steps", List.of(1, 2, 3)), List.of())
+        );
+    }
+
+    @Test
+    void givenEmptyCollectionWithInputFrom_thenOutputEqualsTransformedInput(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "loop": {
+                         "input": {
+                           "from": "${ .order }"
+                         },
+                         "for": {
+                           "in": "${ .items }"
+                         },
+                         "do": []
+                       }
+                     }
+                   ]
+                 }
+                """,
+                Map.of("order", Map.of("items", List.of()))
+            )
+        ).isEqualTo(new Execution(Map.of("items", List.of()), List.of()));
+    }
+
+    @Test
+    void givenInputFrom_thenWhileIsEvaluatedAgainstTransformedInput(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "loop": {
+                         "input": {
+                           "from": "${ .wrapper }"
+                         },
+                         "for": {
+                           "in": [
+                             1,
+                             2
+                           ]
+                         },
+                         "while": "${ .stop != true }",
+                         "do": [
+                           {
+                             "markRan": {
+                               "set": {
+                                 "ran": true
+                               }
+                             }
+                           }
+                         ]
+                       }
+                     }
+                   ]
+                 }
+                """,
+                Map.of("stop", false, "wrapper", Map.of("stop", true))
+            )
+        ).isEqualTo(new Execution(Map.of("stop", true), List.of()));
+    }
+
+    @Test
+    void givenSubtaskWithInputFrom_thenFromIsEvaluatedPerIteration(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "loop": {
+                         "for": {
+                           "in": [
+                             1,
+                             2,
+                             3
+                           ]
+                         },
+                         "do": [
+                           {
+                             "append": {
+                               "input": {
+                                 "from": "${ .steps + [$item] }"
+                               },
+                               "set": {
+                                 "steps": "${ . }"
+                               }
+                             }
+                           }
+                         ]
+                       }
+                     }
+                   ]
+                 }
+                """,
+                Map.of("steps", List.of())
+            )
+        ).isEqualTo(
+            new Execution(Map.of("steps", List.of(1, 2, 3)), List.of())
+        );
+    }
+
+    @Test
+    void givenIfEvaluatingToFalse_thenInputFromIsNotEvaluated(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "loop": {
+                         "if": "${ .run }",
+                         "input": {
+                           "from": "${ .run.missing }"
+                         },
+                         "for": {
+                           "in": [
+                             1,
+                             2
+                           ]
+                         },
+                         "do": [
+                           {
+                             "markRan": {
+                               "set": {
+                                 "ran": true
+                               }
+                             }
+                           }
+                         ]
+                       }
+                     }
+                   ]
+                 }
+                """,
+                Map.of("run", false)
+            )
+        ).isEqualTo(new Execution(Map.of("run", false), List.of()));
+    }
+
+    @Test
+    void givenInputFrom_thenSubtaskTaskInputArgumentEqualsTransformedInput(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "loop": {
+                         "input": {
+                           "from": "${ .order }"
+                         },
+                         "for": {
+                           "in": [1]
+                         },
+                         "do": [
+                           {
+                             "setRaw": {
+                               "set": {
+                                 "raw": "${ $task.input }"
+                               }
+                             }
+                           }
+                         ]
+                       }
+                     }
+                   ]
+                 }
+                """,
+                Map.of("order", Map.of("id", "1"), "extra", true)
+            )
+        ).isEqualTo(new Execution(Map.of("raw", Map.of("id", "1")), List.of()));
+    }
+
+    @Test
+    void givenInputFrom_thenInputArgumentInInExpressionEqualsTransformedInput(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "loop": {
+                         "input": {
+                           "from": "${ .order }"
+                         },
+                         "for": {
+                           "in": "${ $input.items }"
+                         },
+                         "do": [
+                           {
+                             "append": {
+                               "set": {
+                                 "steps": "${ .steps + [$item] }"
+                               }
+                             }
+                           }
+                         ]
+                       }
+                     }
+                   ]
+                 }
+                """,
+                Map.of(
+                    "items",
+                    List.of(1, 2),
+                    "order",
+                    Map.of("items", List.of(3))
+                )
+            )
+        ).isEqualTo(new Execution(Map.of("steps", List.of(3)), List.of()));
+    }
+
+    @Test
+    void givenInputFrom_thenTaskInputArgumentInInExpressionEqualsRawInput(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "loop": {
+                         "input": {
+                           "from": "${ .order }"
+                         },
+                         "for": {
+                           "in": "${ $task.input.items }"
+                         },
+                         "do": [
+                           {
+                             "append": {
+                               "set": {
+                                 "steps": "${ .steps + [$item] }"
+                               }
+                             }
+                           }
+                         ]
+                       }
+                     }
+                   ]
+                 }
+                """,
+                Map.of(
+                    "items",
+                    List.of(1, 2),
+                    "order",
+                    Map.of("items", List.of(3))
+                )
+            )
+        ).isEqualTo(new Execution(Map.of("steps", List.of(1, 2)), List.of()));
+    }
+
+    @Test
+    void givenInputFrom_thenInputArgumentInWhileEqualsTransformedInput(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "loop": {
+                         "input": {
+                           "from": "${ .wrapper }"
+                         },
+                         "for": {
+                           "in": [
+                             1,
+                             2
+                           ]
+                         },
+                         "while": "${ $input.stop != true }",
+                         "do": [
+                           {
+                             "append": {
+                               "set": {
+                                 "steps": "${ .steps + [$item] }"
+                               }
+                             }
+                           }
+                         ]
+                       }
+                     }
+                   ]
+                 }
+                """,
+                Map.of("stop", false, "wrapper", Map.of("stop", true))
+            )
+        ).isEqualTo(new Execution(Map.of("stop", true), List.of()));
+    }
+
+    @Test
+    void givenInputFrom_thenTaskInputArgumentInWhileEqualsRawInput(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "loop": {
+                         "input": {
+                           "from": "${ .wrapper }"
+                         },
+                         "for": {
+                           "in": [
+                             1,
+                             2
+                           ]
+                         },
+                         "while": "${ $task.input.run }",
+                         "do": [
+                           {
+                             "append": {
+                               "set": {
+                                 "steps": "${ .steps + [$item] }"
+                               }
+                             }
+                           }
+                         ]
+                       }
+                     }
+                   ]
+                 }
+                """,
+                Map.of("run", true, "wrapper", Map.of())
+            )
+        ).isEqualTo(new Execution(Map.of("steps", List.of(1, 2)), List.of()));
+    }
 }
