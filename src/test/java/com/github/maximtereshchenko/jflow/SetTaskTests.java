@@ -148,4 +148,95 @@ final class SetTaskTests {
             )
         ).isEqualTo(new Execution("hello", List.of()));
     }
+
+    @Test
+    void givenIfEvaluatingToTrue_thenSetTaskRuns(Workflows workflows)
+        throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "setValue": {
+                         "if": "${ .run }",
+                         "set": {
+                           "key": "value"
+                         }
+                       }
+                     }
+                   ]
+                 }
+                """,
+                Map.of("run", true)
+            )
+        ).isEqualTo(new Execution(Map.of("key", "value"), List.of()));
+    }
+
+    @Test
+    void givenIfEvaluatingToFalse_thenOutputEqualsInput(Workflows workflows)
+        throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "setValue": {
+                         "if": "${ .run }",
+                         "set": {
+                           "key": "value"
+                         }
+                       }
+                     }
+                   ]
+                 }
+                """,
+                Map.of("run", false)
+            )
+        ).isEqualTo(new Execution(Map.of("run", false), List.of()));
+    }
+
+    @Test
+    void givenIfEvaluatingToFalse_thenSetExpressionsAreNotEvaluated(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "setValue": {
+                         "if": "${ .run }",
+                         "set": {
+                           "key": "${ .run.missing }"
+                         }
+                       }
+                     }
+                   ]
+                 }
+                """,
+                Map.of("run", false)
+            )
+        ).isEqualTo(new Execution(Map.of("run", false), List.of()));
+    }
 }

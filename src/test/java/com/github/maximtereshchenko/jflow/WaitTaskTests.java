@@ -348,6 +348,7 @@ final class WaitTaskTests {
         )
             .isInstanceOf(WorkflowFailedException.class)
             .cause()
+            .cause()
             .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
                 assertThat(failure.getType()).isEqualTo(
                     "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
@@ -381,6 +382,7 @@ final class WaitTaskTests {
             )
         )
             .isInstanceOf(WorkflowFailedException.class)
+            .cause()
             .cause()
             .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
                 assertThat(failure.getType()).isEqualTo(
@@ -456,5 +458,136 @@ final class WaitTaskTests {
                     "https://open-workflow-specification.org/spec/1.0.0/errors/expression"
                 )
             );
+    }
+
+    @Test
+    void givenIfEvaluatingToTrue_thenTimerIsStarted(Workflows workflows)
+        throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "waitAWhile": {
+                         "if": "${ .run }",
+                         "wait": "PT1S"
+                       }
+                     }
+                   ]
+                 }
+                """,
+                Map.of("run", true)
+            )
+        ).isEqualTo(
+            new Execution(Map.of("run", true), List.of(Duration.ofSeconds(1)))
+        );
+    }
+
+    @Test
+    void givenIfEvaluatingToFalse_thenNoTimerIsStarted(Workflows workflows)
+        throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "waitAWhile": {
+                         "if": "${ .run }",
+                         "wait": "PT1S"
+                       }
+                     }
+                   ]
+                 }
+                """,
+                Map.of("run", false)
+            )
+        ).isEqualTo(new Execution(Map.of("run", false), List.of()));
+    }
+
+    @Test
+    void givenIfEvaluatingToFalse_thenDurationExpressionIsNotEvaluated(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "waitAWhile": {
+                         "if": "${ .run }",
+                         "wait": "${ .delay }"
+                       }
+                     }
+                   ]
+                 }
+                """,
+                Map.of("run", false, "delay", 5)
+            )
+        ).isEqualTo(new Execution(Map.of("run", false, "delay", 5), List.of()));
+    }
+
+    @Test
+    void givenSkippedWaitBetweenWaits_thenOnlyOtherTimersAreStarted(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "first": {
+                         "wait": "PT1S"
+                       }
+                     },
+                     {
+                       "second": {
+                         "if": "${ .run }",
+                         "wait": "PT2S"
+                       }
+                     },
+                     {
+                       "third": {
+                         "wait": "PT3S"
+                       }
+                     }
+                   ]
+                 }
+                """,
+                Map.of("run", false)
+            )
+        ).isEqualTo(
+            new Execution(
+                Map.of("run", false),
+                List.of(Duration.ofSeconds(1), Duration.ofSeconds(3))
+            )
+        );
     }
 }

@@ -956,4 +956,153 @@ final class ExpressionTests {
                 )
             );
     }
+
+    @Test
+    void givenIfEvaluatingToString_thenWorkflowFaults(Workflows workflows) {
+        assertThatThrownBy(() ->
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "setValue": {
+                         "if": "${ .run }",
+                         "set": {
+                           "key": "value"
+                         }
+                       }
+                     }
+                   ]
+                 }
+                """,
+                Map.of("run", "true")
+            )
+        )
+            .isInstanceOf(WorkflowFailedException.class)
+            .cause()
+            .cause()
+            .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
+                assertThat(failure.getType()).isEqualTo(
+                    "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
+                )
+            );
+    }
+
+    @Test
+    void givenIfEvaluatingToNumber_thenWorkflowFaults(Workflows workflows) {
+        assertThatThrownBy(() ->
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "setValue": {
+                         "if": "${ .run }",
+                         "set": {
+                           "key": "value"
+                         }
+                       }
+                     }
+                   ]
+                 }
+                """,
+                Map.of("run", 1)
+            )
+        )
+            .isInstanceOf(WorkflowFailedException.class)
+            .cause()
+            .cause()
+            .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
+                assertThat(failure.getType()).isEqualTo(
+                    "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
+                )
+            );
+    }
+
+    @Test
+    void givenIfEvaluatingToNull_thenWorkflowFaults(Workflows workflows) {
+        assertThatThrownBy(() ->
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "setValue": {
+                         "if": "${ .missing }",
+                         "set": {
+                           "key": "value"
+                         }
+                       }
+                     }
+                   ]
+                 }
+                """
+            )
+        )
+            .isInstanceOf(WorkflowFailedException.class)
+            .cause()
+            .cause()
+            .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
+                assertThat(failure.getType()).isEqualTo(
+                    "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
+                )
+            );
+    }
+
+    @Test
+    void givenIfWithInvalidExpressionSyntax_thenWorkflowFaults(
+        Workflows workflows
+    ) {
+        assertThatThrownBy(() ->
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "setValue": {
+                         "if": "${ .run | }",
+                         "set": {
+                           "key": "value"
+                         }
+                       }
+                     }
+                   ]
+                 }
+                """,
+                Map.of("run", true)
+            )
+        )
+            .isInstanceOf(WorkflowFailedException.class)
+            .cause()
+            .cause()
+            .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
+                assertThat(failure.getType()).isEqualTo(
+                    "https://open-workflow-specification.org/spec/1.0.0/errors/expression"
+                )
+            );
+    }
 }

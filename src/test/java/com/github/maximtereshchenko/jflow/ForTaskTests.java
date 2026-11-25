@@ -695,6 +695,7 @@ final class ForTaskTests {
             .isInstanceOf(WorkflowFailedException.class)
             .cause()
             .cause()
+            .cause()
             .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
                 assertThat(failure.getType()).isEqualTo(
                     "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
@@ -732,6 +733,7 @@ final class ForTaskTests {
             )
         )
             .isInstanceOf(WorkflowFailedException.class)
+            .cause()
             .cause()
             .cause()
             .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
@@ -772,6 +774,7 @@ final class ForTaskTests {
             .isInstanceOf(WorkflowFailedException.class)
             .cause()
             .cause()
+            .cause()
             .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
                 assertThat(failure.getType()).isEqualTo(
                     "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
@@ -808,6 +811,7 @@ final class ForTaskTests {
             )
         )
             .isInstanceOf(WorkflowFailedException.class)
+            .cause()
             .cause()
             .cause()
             .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
@@ -848,6 +852,7 @@ final class ForTaskTests {
             .isInstanceOf(WorkflowFailedException.class)
             .cause()
             .cause()
+            .cause()
             .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
                 assertThat(failure.getType()).isEqualTo(
                     "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
@@ -885,10 +890,210 @@ final class ForTaskTests {
             .isInstanceOf(WorkflowFailedException.class)
             .cause()
             .cause()
+            .cause()
             .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
                 assertThat(failure.getType()).isEqualTo(
                     "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
                 )
             );
+    }
+
+    @Test
+    void givenIfEvaluatingToTrue_thenSubtasksRunForEachItem(Workflows workflows)
+        throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "loop": {
+                         "if": "${ .run }",
+                         "for": {
+                           "in": [1, 2, 3]
+                         },
+                         "do": [
+                           {
+                             "append": {
+                               "set": {
+                                 "steps": "${ .steps + [$item] }"
+                               }
+                             }
+                           }
+                         ]
+                       }
+                     }
+                   ]
+                 }
+                """,
+                Map.of("run", true)
+            )
+        ).isEqualTo(
+            new Execution(Map.of("steps", List.of(1, 2, 3)), List.of())
+        );
+    }
+
+    @Test
+    void givenIfEvaluatingToFalse_thenOutputEqualsInput(Workflows workflows)
+        throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "loop": {
+                         "if": "${ .run }",
+                         "for": {
+                           "in": [1, 2, 3]
+                         },
+                         "do": [
+                           {
+                             "append": {
+                               "set": {
+                                 "steps": "${ .steps + [$item] }"
+                               }
+                             }
+                           }
+                         ]
+                       }
+                     }
+                   ]
+                 }
+                """,
+                Map.of("run", false)
+            )
+        ).isEqualTo(new Execution(Map.of("run", false), List.of()));
+    }
+
+    @Test
+    void givenIfEvaluatingToFalse_thenInExpressionIsNotEvaluated(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "loop": {
+                         "if": "${ .run }",
+                         "for": {
+                           "in": "${ .items }"
+                         },
+                         "do": [ ]
+                       }
+                     }
+                   ]
+                 }
+                """,
+                Map.of("run", false, "items", "notAnArray")
+            )
+        ).isEqualTo(
+            new Execution(
+                Map.of("run", false, "items", "notAnArray"),
+                List.of()
+            )
+        );
+    }
+
+    @Test
+    void givenSubtaskWithIfOnItem_thenSubtaskIsSkippedForNonMatchingItems(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "loop": {
+                         "for": {
+                           "in": [1, 2, 3, 4]
+                         },
+                         "do": [
+                           {
+                             "appendEven": {
+                               "if": "${ $item % 2 == 0 }",
+                               "set": {
+                                 "steps": "${ .steps + [$item] }"
+                               }
+                             }
+                           }
+                         ]
+                       }
+                     }
+                   ]
+                 }
+                """,
+                Map.of("steps", List.of())
+            )
+        ).isEqualTo(new Execution(Map.of("steps", List.of(2, 4)), List.of()));
+    }
+
+    @Test
+    void givenSubtaskWithIfOnIndex_thenSubtaskIsSkippedForNonMatchingIndexes(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "loop": {
+                         "for": {
+                           "in": ["a", "b", "c"]
+                         },
+                         "do": [
+                           {
+                             "appendAfterFirst": {
+                               "if": "${ $index > 0 }",
+                               "set": {
+                                 "steps": "${ .steps + [$item] }"
+                               }
+                             }
+                           }
+                         ]
+                       }
+                     }
+                   ]
+                 }
+                """,
+                Map.of("steps", List.of())
+            )
+        ).isEqualTo(
+            new Execution(Map.of("steps", List.of("b", "c")), List.of())
+        );
     }
 }

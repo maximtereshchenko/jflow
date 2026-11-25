@@ -415,4 +415,178 @@ final class DoTaskTests {
             )
         ).isEqualTo(new Execution(Map.of("done", true), List.of()));
     }
+
+    @Test
+    void givenIfEvaluatingToTrue_thenSubtasksRun(Workflows workflows)
+        throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "outer": {
+                         "if": "${ .run }",
+                         "do": [
+                           {
+                             "inner": {
+                               "set": {
+                                 "done": true
+                               }
+                             }
+                           }
+                         ]
+                       }
+                     }
+                   ]
+                 }
+                """,
+                Map.of("run", true)
+            )
+        ).isEqualTo(new Execution(Map.of("done", true), List.of()));
+    }
+
+    @Test
+    void givenIfEvaluatingToFalse_thenSubtasksAreSkipped(Workflows workflows)
+        throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "outer": {
+                         "if": "${ .run }",
+                         "do": [
+                           {
+                             "inner": {
+                               "set": {
+                                 "done": true
+                               }
+                             }
+                           }
+                         ]
+                       }
+                     }
+                   ]
+                 }
+                """,
+                Map.of("run", false)
+            )
+        ).isEqualTo(new Execution(Map.of("run", false), List.of()));
+    }
+
+    @Test
+    void givenSubtaskWithIfEvaluatingToFalse_thenOnlyThatSubtaskIsSkipped(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "outer": {
+                         "do": [
+                           {
+                             "first": {
+                               "set": {
+                                 "steps": "${ .steps + [1] }",
+                                 "run": false
+                               }
+                             }
+                           },
+                           {
+                             "second": {
+                               "if": "${ .run }",
+                               "set": {
+                                 "steps": "${ .steps + [2] }",
+                                 "run": "${ .run }"
+                               }
+                             }
+                           },
+                           {
+                             "third": {
+                               "set": {
+                                 "steps": "${ .steps + [3] }"
+                               }
+                             }
+                           }
+                         ]
+                       }
+                     }
+                   ]
+                 }
+                """
+            )
+        ).isEqualTo(new Execution(Map.of("steps", List.of(1, 3)), List.of()));
+    }
+
+    @Test
+    void givenIfOnNestedDoTask_thenIfIsEvaluatedAgainstPreviousSubtaskOutput(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "outer": {
+                         "do": [
+                           {
+                             "first": {
+                               "set": {
+                                 "run": false
+                               }
+                             }
+                           },
+                           {
+                             "nested": {
+                               "if": "${ .run }",
+                               "do": [
+                                 {
+                                   "inner": {
+                                     "set": {
+                                       "done": true
+                                     }
+                                   }
+                                 }
+                               ]
+                             }
+                           }
+                         ]
+                       }
+                     }
+                   ]
+                 }
+                """,
+                Map.of("run", true)
+            )
+        ).isEqualTo(new Execution(Map.of("run", false), List.of()));
+    }
 }

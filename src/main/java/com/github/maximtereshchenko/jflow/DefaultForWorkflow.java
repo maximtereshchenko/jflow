@@ -2,8 +2,8 @@ package com.github.maximtereshchenko.jflow;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import io.serverlessworkflow.api.types.ForTask;
-import io.temporal.failure.ApplicationFailure;
 import io.temporal.workflow.Workflow;
+import java.util.List;
 import java.util.Map;
 
 public final class DefaultForWorkflow
@@ -28,7 +28,7 @@ public final class DefaultForWorkflow
             current = current.with(
                 Map.of(
                     parameters.getEach(),
-                    jsonNodeActivity.jsonNode(items.get(i)),
+                    items.get(i),
                     parameters.getAt(),
                     jsonNodeActivity.jsonNode(i)
                 )
@@ -49,46 +49,28 @@ public final class DefaultForWorkflow
         if (expression == null) {
             return true;
         }
-        var jsonNode = evaluatedExpressionActivity.evaluated(
+        return evaluatedExpressionActivity.toBoolean(
             expression,
             expressionVariables
         );
-        if (!jsonNode.isBoolean()) {
-            throw ApplicationFailure.newNonRetryableFailure(
-                "Expression '%s' evaluated to non-boolean",
-                ErrorCode.VALIDATION,
-                expression
-            );
-        }
-        return jsonNode.asBoolean();
     }
 
-    private JsonNode items(
+    private List<JsonNode> items(
         ForTask forTask,
         ExpressionVariables expressionVariables
     ) {
         var in = forTask.getFor().getIn();
         var expression = in.getForInExpression();
         if (expression != null) {
-            return items(expression, expressionVariables);
-        }
-        return jsonNodeActivity.jsonNode(in.getForInInlineArray());
-    }
-
-    private JsonNode items(
-        String expression,
-        ExpressionVariables expressionVariables
-    ) {
-        var jsonNode = Workflow.newLocalActivityStub(
-            EvaluatedExpressionActivity.class
-        ).evaluated(expression, expressionVariables);
-        if (!jsonNode.isArray()) {
-            throw ApplicationFailure.newNonRetryableFailure(
-                "Expression '%s' evaluated to non-array",
-                ErrorCode.VALIDATION,
-                expression
+            return evaluatedExpressionActivity.toList(
+                expression,
+                expressionVariables
             );
         }
-        return jsonNode;
+        return in
+            .getForInInlineArray()
+            .stream()
+            .map(jsonNodeActivity::jsonNode)
+            .toList();
     }
 }

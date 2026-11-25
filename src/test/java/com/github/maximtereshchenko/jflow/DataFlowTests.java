@@ -95,4 +95,162 @@ final class DataFlowTests {
             )
         ).isEqualTo(new Execution(Map.of("second", "other"), List.of()));
     }
+
+    @Test
+    void givenSkippedTask_thenNextTaskInputEqualsSkippedTaskInput(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "first": {
+                         "set": {
+                           "key": "first",
+                           "run": false
+                         }
+                       }
+                     },
+                     {
+                       "second": {
+                         "if": "${ .run }",
+                         "set": {
+                           "key": "second"
+                         }
+                       }
+                     },
+                     {
+                       "third": {
+                         "set": {
+                           "result": "${ .key }"
+                         }
+                       }
+                     }
+                   ]
+                 }
+                """
+            )
+        ).isEqualTo(new Execution(Map.of("result", "first"), List.of()));
+    }
+
+    @Test
+    void givenIfOnPreviousOutput_thenIfIsEvaluatedAgainstRawTaskInput(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "first": {
+                         "set": {
+                           "run": false
+                         }
+                       }
+                     },
+                     {
+                       "second": {
+                         "if": "${ .run }",
+                         "set": {
+                           "ran": true
+                         }
+                       }
+                     }
+                   ]
+                 }
+                """,
+                Map.of("run", true)
+            )
+        ).isEqualTo(new Execution(Map.of("run", false), List.of()));
+    }
+
+    @Test
+    void givenIfOnContext_thenIfIsEvaluatedAgainstContext(Workflows workflows)
+        throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "first": {
+                         "set": {
+                           "run": false
+                         }
+                       }
+                     },
+                     {
+                       "second": {
+                         "if": "${ $context.run }",
+                         "set": {
+                           "ran": true
+                         }
+                       }
+                     }
+                   ]
+                 }
+                """,
+                Map.of("run", true)
+            )
+        ).isEqualTo(new Execution(Map.of("ran", true), List.of()));
+    }
+
+    @Test
+    void givenIfOnWorkflowInput_thenIfIsEvaluatedAgainstRawWorkflowInput(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "first": {
+                         "set": {
+                           "run": false
+                         }
+                       }
+                     },
+                     {
+                       "second": {
+                         "if": "${ $workflow.input.run }",
+                         "set": {
+                           "ran": true
+                         }
+                       }
+                     }
+                   ]
+                 }
+                """,
+                Map.of("run", true)
+            )
+        ).isEqualTo(new Execution(Map.of("ran", true), List.of()));
+    }
 }

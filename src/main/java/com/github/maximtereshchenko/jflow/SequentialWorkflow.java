@@ -9,38 +9,68 @@ import java.util.List;
 
 abstract class SequentialWorkflow {
 
+    private final SetActivity setActivity = Workflow.newActivityStub(
+        SetActivity.class
+    );
+    private final DoWorkflow doWorkflow = Workflow.newChildWorkflowStub(
+        DoWorkflow.class
+    );
+    private final ForWorkflow forWorkflow = Workflow.newChildWorkflowStub(
+        ForWorkflow.class
+    );
+    private final EvaluatedExpressionActivity evaluatedExpressionActivity =
+        Workflow.newLocalActivityStub(EvaluatedExpressionActivity.class);
+
     ExpressionVariables execute(
         List<TaskItem> taskItems,
         ExpressionVariables expressionVariables
     ) {
         var current = expressionVariables;
         for (var taskItem : taskItems) {
-            switch (taskItem.getTask().get()) {
-                case SetTask setTask -> current = current.with(
-                    Workflow.newActivityStub(SetActivity.class).execute(
-                        setTask,
-                        current
-                    )
-                );
-                case WaitTask waitTask -> Workflow.sleep(
-                    duration(waitTask, current)
-                );
-                case DoTask doTask -> current = current.with(
-                    Workflow.newChildWorkflowStub(DoWorkflow.class).execute(
-                        doTask,
-                        current
-                    )
-                );
-                case ForTask forTask -> current = current.with(
-                    Workflow.newChildWorkflowStub(ForWorkflow.class).execute(
-                        forTask,
-                        current
-                    )
-                );
-                default -> throw new IllegalStateException();
+            if (
+                taskItem.getTask().get() instanceof TaskBase taskBase &&
+                enabled(taskBase, current)
+            ) {
+                current = execute(taskBase, current);
             }
         }
         return current;
+    }
+
+    private boolean enabled(
+        TaskBase task,
+        ExpressionVariables expressionVariables
+    ) {
+        var expression = task.getIf();
+        if (expression == null) {
+            return true;
+        }
+        return evaluatedExpressionActivity.toBoolean(
+            expression,
+            expressionVariables
+        );
+    }
+
+    private ExpressionVariables execute(
+        TaskBase task,
+        ExpressionVariables expressionVariables
+    ) {
+        return switch (task) {
+            case SetTask setTask -> expressionVariables.with(
+                setActivity.execute(setTask, expressionVariables)
+            );
+            case WaitTask waitTask -> {
+                Workflow.sleep(duration(waitTask, expressionVariables));
+                yield expressionVariables;
+            }
+            case DoTask doTask -> expressionVariables.with(
+                doWorkflow.execute(doTask, expressionVariables)
+            );
+            case ForTask forTask -> expressionVariables.with(
+                forWorkflow.execute(forTask, expressionVariables)
+            );
+            default -> throw new IllegalStateException();
+        };
     }
 
     private Duration duration(
@@ -61,9 +91,10 @@ abstract class SequentialWorkflow {
             return isoLiteralDuration(durationLiteral);
         }
         return isoLiteralDuration(
-            Workflow.newLocalActivityStub(EvaluatedExpressionActivity.class)
-                .evaluated(wait.getDurationExpression(), expressionVariables)
-                .asText()
+            evaluatedExpressionActivity.toString(
+                wait.getDurationExpression(),
+                expressionVariables
+            )
         );
     }
 

@@ -2,10 +2,18 @@ package com.github.maximtereshchenko.jflow;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import io.temporal.activity.ActivityInterface;
+import java.util.List;
 
 @ActivityInterface
 public interface EvaluatedExpressionActivity {
-    JsonNode evaluated(
+    boolean toBoolean(
+        String expression,
+        ExpressionVariables expressionVariables
+    );
+
+    String toString(String expression, ExpressionVariables expressionVariables);
+
+    List<JsonNode> toList(
         String expression,
         ExpressionVariables expressionVariables
     );
