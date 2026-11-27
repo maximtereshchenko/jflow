@@ -1,6 +1,8 @@
 package com.github.maximtereshchenko.jflow;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.networknt.schema.SchemaRegistry;
+import com.networknt.schema.SpecificationVersion;
 import io.serverlessworkflow.api.types.*;
 import io.temporal.failure.ApplicationFailure;
 import io.temporal.workflow.Workflow;
@@ -21,6 +23,8 @@ abstract class SequentialWorkflow {
     );
     private final EvaluatedExpressionActivity evaluatedExpressionActivity =
         Workflow.newLocalActivityStub(EvaluatedExpressionActivity.class);
+    private final JsonNodeActivity jsonNodeActivity =
+        Workflow.newLocalActivityStub(JsonNodeActivity.class);
 
     ExpressionVariables execute(
         List<TaskItem> taskItems,
@@ -32,6 +36,7 @@ abstract class SequentialWorkflow {
                 taskItem.getTask().get() instanceof TaskBase taskBase &&
                 enabled(taskBase, current)
             ) {
+                validate(taskBase, current);
                 current = execute(
                     taskBase,
                     current.withTaskInput(transformed(taskBase, current))
@@ -41,15 +46,50 @@ abstract class SequentialWorkflow {
         return current;
     }
 
-    private JsonNode transformed(
-        TaskBase taskBase,
+    private void validate(
+        TaskBase task,
         ExpressionVariables expressionVariables
     ) {
-        var input = taskBase.getInput();
+        var input = task.getInput();
+        if (input == null) {
+            return;
+        }
+        var schema = input.getSchema();
+        if (schema == null) {
+            return;
+        }
+        var schemaInline = schema.getSchemaInline();
+        if (schemaInline == null) {
+            return;
+        }
+        var errors = SchemaRegistry.withDefaultDialect(
+            SpecificationVersion.DRAFT_2020_12
+        )
+            .getSchema(jsonNodeActivity.jsonNode(schemaInline.getDocument()))
+            .validate(expressionVariables.rawTaskInput());
+        if (!errors.isEmpty()) {
+            throw ApplicationFailure.newNonRetryableFailure(
+                "Input is not compliant with schema:%n%s%n%s".formatted(
+                    expressionVariables.rawTaskInput().toPrettyString(),
+                    errors
+                ),
+                ErrorCode.VALIDATION
+            );
+        }
+    }
+
+    private JsonNode transformed(
+        TaskBase task,
+        ExpressionVariables expressionVariables
+    ) {
+        var input = task.getInput();
         if (input == null) {
             return expressionVariables.taskInput();
         }
         var from = input.getFrom();
+        if (from == null) {
+            return expressionVariables.taskInput();
+        }
         var expression = from.getString();
         if (expression != null) {
             return evaluatedExpressionActivity.toJsonNode(
@@ -130,10 +170,9 @@ abstract class SequentialWorkflow {
             return Duration.parse(isoLiteral);
         } catch (DateTimeParseException e) {
             throw ApplicationFailure.newNonRetryableFailureWithCause(
-                "Could not parse ISO-8601 literal '%s'",
+                "Could not parse ISO-8601 literal '%s'".formatted(isoLiteral),
                 ErrorCode.VALIDATION,
-                e,
-                isoLiteral
+                e
             );
         }
     }

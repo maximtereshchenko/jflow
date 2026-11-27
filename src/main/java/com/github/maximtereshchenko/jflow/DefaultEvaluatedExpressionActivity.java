@@ -29,9 +29,10 @@ final class DefaultEvaluatedExpressionActivity
         var jsonNode = toJsonNode(expression, expressionVariables);
         if (!jsonNode.isBoolean()) {
             throw ApplicationFailure.newNonRetryableFailure(
-                "Expression '%s' evaluated to non-boolean",
-                ErrorCode.VALIDATION,
-                expression
+                "Expression '%s' evaluated to non-boolean".formatted(
+                    expression
+                ),
+                ErrorCode.VALIDATION
             );
         }
         return jsonNode.asBoolean();
@@ -45,9 +46,10 @@ final class DefaultEvaluatedExpressionActivity
         var jsonNode = toJsonNode(expression, expressionVariables);
         if (!jsonNode.isTextual()) {
             throw ApplicationFailure.newNonRetryableFailure(
-                "Expression '%s' evaluated to non-boolean",
-                ErrorCode.VALIDATION,
-                expression
+                "Expression '%s' evaluated to non-boolean".formatted(
+                    expression
+                ),
+                ErrorCode.VALIDATION
             );
         }
         return jsonNode.asText();
@@ -61,9 +63,8 @@ final class DefaultEvaluatedExpressionActivity
         var jsonNode = toJsonNode(expression, expressionVariables);
         if (!jsonNode.isArray()) {
             throw ApplicationFailure.newNonRetryableFailure(
-                "Expression '%s' evaluated to non-array",
-                ErrorCode.VALIDATION,
-                expression
+                "Expression '%s' evaluated to non-array".formatted(expression),
+                ErrorCode.VALIDATION
             );
         }
         return toList(jsonNode);

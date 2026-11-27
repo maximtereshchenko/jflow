@@ -77,10 +77,9 @@ public final class Expressions {
             return values;
         } catch (IOException e) {
             throw ApplicationFailure.newNonRetryableFailureWithCause(
-                "Could not execute expression '%s'",
+                "Could not execute expression '%s'".formatted(expression),
                 ErrorCode.EXPRESSION,
-                e,
-                expression
+                e
             );
         }
     }
