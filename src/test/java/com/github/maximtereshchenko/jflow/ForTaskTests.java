@@ -935,4 +935,106 @@ final class ForTaskTests {
             )
         ).isEqualTo(new Execution(Map.of("stop", true), List.of()));
     }
+
+    @Test
+    void givenForInExpression_thenExpressionHasArguments(Workflows workflows)
+        throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "loop": {
+                        "input": {
+                          "from": {
+                            "items": [10, 20]
+                          }
+                        },
+                        "for": {
+                          "in": "${ if ($context.key == \\"value\\") and ($input.items == [10, 20]) and ($workflow.id | type == \\"string\\") and ($workflow.definition.document.name == \\"workflow\\") and ($workflow.input.key == \\"value\\") and ($workflow.startedAt.iso8601 | type == \\"string\\") and ($workflow.startedAt.epoch.seconds | type == \\"number\\") and ($workflow.startedAt.epoch.milliseconds | type == \\"number\\") and ($task.name == \\"loop\\") and ($task.input.key == \\"value\\") and ($task.startedAt.iso8601 | type == \\"string\\") and ($task.startedAt.epoch.seconds | type == \\"number\\") and ($task.startedAt.epoch.milliseconds | type == \\"number\\") then .items else [] end }"
+                        },
+                        "do": [
+                          {
+                            "append": {
+                              "set": {
+                                "steps": "${ .steps + [$item] }"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+                """,
+                Map.of("key", "value")
+            )
+        ).isEqualTo(new Execution(Map.of("steps", List.of(10, 20)), List.of()));
+    }
+
+    @Test
+    void givenForWhileExpression_thenExpressionHasArgumentsAndLoopVariables(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "loop": {
+                        "input": {
+                          "from": {
+                            "transformed": "yes",
+                            "steps": []
+                          }
+                        },
+                        "for": {
+                          "each": "entry",
+                          "in": ["a", "b"],
+                          "at": "idx"
+                        },
+                        "while": "${ ($context.key == \\"value\\") and ($input.transformed == \\"yes\\") and ($workflow.id | type == \\"string\\") and ($workflow.definition.document.name == \\"workflow\\") and ($workflow.input.key == \\"value\\") and ($workflow.startedAt.iso8601 | type == \\"string\\") and ($workflow.startedAt.epoch.seconds | type == \\"number\\") and ($workflow.startedAt.epoch.milliseconds | type == \\"number\\") and ($task.name == \\"loop\\") and ($task.input.key == \\"value\\") and ($task.startedAt.iso8601 | type == \\"string\\") and ($task.startedAt.epoch.seconds | type == \\"number\\") and ($task.startedAt.epoch.milliseconds | type == \\"number\\") and ($entry == \\"a\\" or $entry == \\"b\\") and ($idx >= 0) and ((.steps | length) < 2) }",
+                        "do": [
+                          {
+                            "append": {
+                              "set": {
+                                "transformed": "yes",
+                                "steps": "${ .steps + [[$entry, $idx]] }"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+                """,
+                Map.of("key", "value")
+            )
+        ).isEqualTo(
+            new Execution(
+                Map.of(
+                    "transformed",
+                    "yes",
+                    "steps",
+                    List.of(List.of("a", 0), List.of("b", 1))
+                ),
+                List.of()
+            )
+        );
+    }
 }

@@ -15,7 +15,8 @@ final class JFlowPlugin extends SimplePlugin {
 
     static final ObjectMapper OBJECT_MAPPER = WorkflowFormat.JSON.mapper()
         .copy()
-        .configure(SerializationFeature.WRITE_EMPTY_JSON_ARRAYS, true);
+        .enable(SerializationFeature.WRITE_EMPTY_JSON_ARRAYS)
+        .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
 
     JFlowPlugin(WorkflowDefinitionActivity openWorkflowSpecificationActivity) {
         var startToCloseTimeout = Duration.ofDays(365);
