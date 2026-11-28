@@ -2,6 +2,8 @@ package com.github.maximtereshchenko.jflow;
 
 final class ErrorCode {
 
+    static final String CONFIGURATION =
+        "https://open-workflow-specification.org/spec/1.0.0/errors/configuration";
     static final String VALIDATION =
         "https://open-workflow-specification.org/spec/1.0.0/errors/validation";
     static final String EXPRESSION =

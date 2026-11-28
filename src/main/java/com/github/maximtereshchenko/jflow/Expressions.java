@@ -1,6 +1,7 @@
 package com.github.maximtereshchenko.jflow;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.NullNode;
 import com.fasterxml.jackson.databind.node.TextNode;
@@ -14,46 +15,57 @@ import net.thisptr.jackson.jq.JsonQuery;
 import net.thisptr.jackson.jq.Scope;
 import net.thisptr.jackson.jq.Versions;
 
-public final class Expressions {
+final class Expressions implements ExpressionsActivity {
 
+    private final ObjectMapper objectMapper;
     private final Pattern pattern;
-    private final Scope root;
 
-    Expressions() {
+    Expressions(ObjectMapper objectMapper) {
+        this.objectMapper = objectMapper;
         this.pattern = Pattern.compile("^\\s*\\$\\{(?<expression>.+)}\\s*$");
-        this.root = Scope.newEmptyScope();
-        BuiltinFunctionLoader.getInstance().loadFunctions(
-            Versions.JQ_1_7,
-            root
+    }
+
+    @Override
+    public JsonNode evaluated(
+        Object object,
+        Object input,
+        ExpressionScope expressionScope
+    ) {
+        return evaluated(
+            objectMapper.valueToTree(object),
+            input,
+            expressionScope
         );
     }
 
-    JsonNode evaluated(
+    private JsonNode evaluated(
         JsonNode jsonNode,
-        ExpressionVariables expressionVariables
+        Object input,
+        ExpressionScope expressionScope
     ) {
         if (jsonNode.isObject()) {
-            return evaluatedObject(jsonNode, expressionVariables);
+            return evaluatedObject(jsonNode, input, expressionScope);
         }
         if (jsonNode.isArray()) {
-            return evaluatedArray(jsonNode, expressionVariables);
+            return evaluatedArray(jsonNode, input, expressionScope);
         }
         if (!jsonNode.isTextual()) {
             return jsonNode;
         }
-        return evaluated(jsonNode.asText(), expressionVariables);
+        return evaluated(jsonNode.asText(), input, expressionScope);
     }
 
     private JsonNode evaluated(
         String value,
-        ExpressionVariables expressionVariables
+        Object input,
+        ExpressionScope expressionScope
     ) {
         var matcher = pattern.matcher(value);
         if (!matcher.find()) {
             return new TextNode(value);
         }
         var expression = matcher.group("expression");
-        var values = values(expression, expressionVariables);
+        var values = values(expression, input, expressionScope);
         if (values.isEmpty()) {
             return NullNode.getInstance();
         }
@@ -65,13 +77,14 @@ public final class Expressions {
 
     private List<JsonNode> values(
         String expression,
-        ExpressionVariables expressionVariables
+        Object input,
+        ExpressionScope expressionScope
     ) {
         try {
             var values = new ArrayList<JsonNode>();
             JsonQuery.compile(expression, Versions.JQ_1_7).apply(
-                expressionVariables.scope(root),
-                expressionVariables.taskInput(),
+                scope(expressionScope),
+                objectMapper.valueToTree(input),
                 values::add
             );
             return values;
@@ -84,14 +97,30 @@ public final class Expressions {
         }
     }
 
+    private Scope scope(ExpressionScope expressionScope) {
+        var scope = Scope.newEmptyScope();
+        BuiltinFunctionLoader.getInstance().loadFunctions(
+            Versions.JQ_1_7,
+            scope
+        );
+        for (var entry : expressionScope.value().entrySet()) {
+            scope.setValue(
+                entry.getKey(),
+                objectMapper.<JsonNode>valueToTree(entry.getValue())
+            );
+        }
+        return scope;
+    }
+
     private JsonNode evaluatedObject(
         JsonNode objectNode,
-        ExpressionVariables expressionVariables
+        Object input,
+        ExpressionScope expressionScope
     ) {
         var copy = objectNode.deepCopy();
         for (var property : copy.properties()) {
             property.setValue(
-                evaluated(property.getValue(), expressionVariables)
+                evaluated(property.getValue(), input, expressionScope)
             );
         }
         return copy;
@@ -99,12 +128,13 @@ public final class Expressions {
 
     private JsonNode evaluatedArray(
         JsonNode arrayNode,
-        ExpressionVariables expressionVariables
+        Object input,
+        ExpressionScope expressionScope
     ) {
         var values = new ArrayList<JsonNode>();
         var iterator = arrayNode.elements();
         while (iterator.hasNext()) {
-            values.add(evaluated(iterator.next(), expressionVariables));
+            values.add(evaluated(iterator.next(), input, expressionScope));
         }
         return new ArrayNode(null, values);
     }

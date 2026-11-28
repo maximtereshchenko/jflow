@@ -1,5 +1,6 @@
 package com.github.maximtereshchenko.jflow;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import io.serverlessworkflow.api.WorkflowFormat;
 import io.temporal.activity.ActivityOptions;
@@ -12,12 +13,13 @@ import java.time.Duration;
 
 final class JFlowPlugin extends SimplePlugin {
 
-    JFlowPlugin(SpecificationActivity openWorkflowSpecificationActivity) {
-        var objectMapper = WorkflowFormat.JSON.mapper()
-            .copy()
-            .configure(SerializationFeature.WRITE_EMPTY_JSON_ARRAYS, true);
+    static final ObjectMapper OBJECT_MAPPER = WorkflowFormat.JSON.mapper()
+        .copy()
+        .configure(SerializationFeature.WRITE_EMPTY_JSON_ARRAYS, true);
+
+    JFlowPlugin(WorkflowDefinitionActivity openWorkflowSpecificationActivity) {
         var startToCloseTimeout = Duration.ofDays(365);
-        var expressions = new Expressions();
+        var expressions = new Expressions(OBJECT_MAPPER);
         super(
             SimplePlugin.newBuilder("jflow-plugin")
                 .initializeWorker((_, worker) ->
@@ -41,16 +43,15 @@ final class JFlowPlugin extends SimplePlugin {
                 )
                 .registerActivitiesImplementations(
                     openWorkflowSpecificationActivity,
-                    new DefaultSetActivity(objectMapper, expressions),
-                    new DefaultEvaluatedExpressionActivity(
-                        expressions,
-                        objectMapper
+                    new DefaultSetActivity(
+                        new SmartExpressions(expressions),
+                        OBJECT_MAPPER
                     ),
-                    new DefaultJsonNodeActivity(objectMapper)
+                    expressions
                 )
                 .customizeDataConverter(_ ->
                     DefaultDataConverter.newDefaultInstance().withPayloadConverterOverrides(
-                        new JacksonJsonPayloadConverter(objectMapper)
+                        new JacksonJsonPayloadConverter(OBJECT_MAPPER)
                     )
                 )
         );

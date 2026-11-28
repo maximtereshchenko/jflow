@@ -342,6 +342,7 @@ final class WorkflowTests {
         )
             .isInstanceOf(WorkflowFailedException.class)
             .cause()
+            .cause()
             .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
                 assertThat(failure.getType()).isEqualTo(
                     "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
@@ -437,6 +438,7 @@ final class WorkflowTests {
         )
             .isInstanceOf(WorkflowFailedException.class)
             .cause()
+            .cause()
             .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
                 assertThat(failure.getType()).isEqualTo(
                     "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
@@ -484,5 +486,107 @@ final class WorkflowTests {
                 Map.of("run", false)
             )
         ).isEqualTo(new Execution(Map.of("run", false), List.of()));
+    }
+
+    @Test
+    void givenOutputAs_thenWorkflowOutputEqualsTransformedTaskOutput(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "setValue": {
+                         "output": {
+                           "as": "${ .key }"
+                         },
+                         "set": {
+                           "key": "value",
+                           "ignored": true
+                         }
+                       }
+                     }
+                   ]
+                 }
+                """
+            )
+        ).isEqualTo(new Execution("value", List.of()));
+    }
+
+    @Test
+    void givenObjectOutputAs_thenWorkflowOutputEqualsTransformedTaskOutput(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                     "dsl": "1.1.0",
+                     "namespace": "namespace",
+                     "name": "workflow",
+                     "version": "1.0.0"
+                   },
+                   "do": [
+                     {
+                       "setValue": {
+                         "output": {
+                           "as": {
+                             "result": "${ .key }"
+                           }
+                         },
+                         "set": {
+                           "key": "value",
+                           "ignored": true
+                         }
+                       }
+                     }
+                   ]
+                 }
+                """
+            )
+        ).isEqualTo(new Execution(Map.of("result", "value"), List.of()));
+    }
+
+    @Test
+    void givenOutputAsWithTaskOutput_thenAccessesRawTaskOutputViaTaskVariable(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "produce": {
+                        "set": {
+                          "value": "raw-value"
+                        },
+                        "output": {
+                          "as": "${ { fromTaskOutput: $task.output.value } }"
+                        }
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        ).isEqualTo(
+            new Execution(Map.of("fromTaskOutput", "raw-value"), List.of())
+        );
     }
 }

@@ -649,7 +649,6 @@ final class ForTaskTests {
             .isInstanceOf(WorkflowFailedException.class)
             .cause()
             .cause()
-            .cause()
             .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
                 assertThat(failure.getType()).isEqualTo(
                     "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
@@ -687,7 +686,6 @@ final class ForTaskTests {
             )
         )
             .isInstanceOf(WorkflowFailedException.class)
-            .cause()
             .cause()
             .cause()
             .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
@@ -728,7 +726,6 @@ final class ForTaskTests {
             .isInstanceOf(WorkflowFailedException.class)
             .cause()
             .cause()
-            .cause()
             .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
                 assertThat(failure.getType()).isEqualTo(
                     "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
@@ -765,7 +762,6 @@ final class ForTaskTests {
             )
         )
             .isInstanceOf(WorkflowFailedException.class)
-            .cause()
             .cause()
             .cause()
             .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
@@ -806,7 +802,6 @@ final class ForTaskTests {
             .isInstanceOf(WorkflowFailedException.class)
             .cause()
             .cause()
-            .cause()
             .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
                 assertThat(failure.getType()).isEqualTo(
                     "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
@@ -842,7 +837,6 @@ final class ForTaskTests {
             )
         )
             .isInstanceOf(WorkflowFailedException.class)
-            .cause()
             .cause()
             .cause()
             .isInstanceOfSatisfying(ApplicationFailure.class, failure ->

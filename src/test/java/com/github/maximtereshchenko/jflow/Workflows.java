@@ -13,12 +13,12 @@ import java.util.Map;
 
 final class Workflows {
 
-    private final InMemorySpecificationActivity inMemorySpecificationActivity;
+    private final InMemoryWorkflowDefinitionsActivity inMemorySpecificationActivity;
     private final Worker worker;
     private final WorkflowClient workflowClient;
 
     Workflows(
-        InMemorySpecificationActivity inMemorySpecificationActivity,
+        InMemoryWorkflowDefinitionsActivity inMemorySpecificationActivity,
         Worker worker,
         WorkflowClient workflowClient
     ) {

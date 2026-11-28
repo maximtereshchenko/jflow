@@ -4,6 +4,6 @@ import com.fasterxml.jackson.databind.JsonNode;
 import io.temporal.activity.ActivityInterface;
 
 @ActivityInterface
-public interface JsonNodeActivity {
-    JsonNode jsonNode(Object object);
+public interface WorkflowDefinitionActivity {
+    JsonNode workflowDefinition(String namespace, String name, String version);
 }

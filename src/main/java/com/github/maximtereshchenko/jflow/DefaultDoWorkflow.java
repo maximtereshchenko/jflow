@@ -1,22 +1,39 @@
 package com.github.maximtereshchenko.jflow;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import io.serverlessworkflow.api.types.DoTask;
+import io.temporal.workflow.Workflow;
 
 public final class DefaultDoWorkflow
-    extends SequentialWorkflow
+    extends WorkflowAdapterActivity<DoTask>
     implements DoWorkflow
 {
 
+    private final SequentialWorkflow sequentialWorkflow;
+
+    public DefaultDoWorkflow() {
+        var smartExpressions = new SmartExpressions(
+            new Expressions(JFlowPlugin.OBJECT_MAPPER)
+        );
+        super(smartExpressions, JFlowPlugin.OBJECT_MAPPER);
+        this.sequentialWorkflow = new SequentialWorkflow(
+            Workflow.newActivityStub(SetActivity.class),
+            Workflow.newChildWorkflowStub(DoWorkflow.class),
+            Workflow.newChildWorkflowStub(ForWorkflow.class),
+            new WaitActivity(smartExpressions, JFlowPlugin.OBJECT_MAPPER)
+        );
+    }
+
     @Override
-    public WorkflowOutput execute(
-        DoTask doTask,
-        ExpressionVariables expressionVariables
+    JsonNode output(
+        DoTask taskDefinition,
+        JsonNode input,
+        ExpressionScope expressionScope
     ) {
-        return execute(
-            doTask.getDo(),
-            expressionVariables.withRawTaskInput(
-                expressionVariables.taskInput()
-            )
-        ).workflowOutput();
+        return sequentialWorkflow.output(
+            taskDefinition.getDo(),
+            input,
+            expressionScope
+        );
     }
 }

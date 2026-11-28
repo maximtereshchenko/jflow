@@ -1,32 +1,33 @@
 package com.github.maximtereshchenko.jflow;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.temporal.failure.ApplicationFailure;
 import java.util.ArrayList;
 import java.util.List;
 
-final class DefaultEvaluatedExpressionActivity
-    implements EvaluatedExpressionActivity
-{
+final class SmartExpressions implements ExpressionsActivity {
 
-    private final Expressions expressions;
-    private final ObjectMapper objectMapper;
+    private final ExpressionsActivity original;
 
-    DefaultEvaluatedExpressionActivity(
-        Expressions expressions,
-        ObjectMapper objectMapper
-    ) {
-        this.expressions = expressions;
-        this.objectMapper = objectMapper;
+    SmartExpressions(ExpressionsActivity original) {
+        this.original = original;
     }
 
     @Override
-    public boolean toBoolean(
-        String expression,
-        ExpressionVariables expressionVariables
+    public JsonNode evaluated(
+        Object object,
+        Object input,
+        ExpressionScope expressionScope
     ) {
-        var jsonNode = toJsonNode(expression, expressionVariables);
+        return original.evaluated(object, input, expressionScope);
+    }
+
+    boolean asBoolean(
+        String expression,
+        Object input,
+        ExpressionScope expressionScope
+    ) {
+        var jsonNode = evaluated(expression, input, expressionScope);
         if (!jsonNode.isBoolean()) {
             throw ApplicationFailure.newNonRetryableFailure(
                 "Expression '%s' evaluated to non-boolean".formatted(
@@ -38,12 +39,12 @@ final class DefaultEvaluatedExpressionActivity
         return jsonNode.asBoolean();
     }
 
-    @Override
-    public String toString(
+    String asString(
         String expression,
-        ExpressionVariables expressionVariables
+        Object input,
+        ExpressionScope expressionScope
     ) {
-        var jsonNode = toJsonNode(expression, expressionVariables);
+        var jsonNode = evaluated(expression, input, expressionScope);
         if (!jsonNode.isTextual()) {
             throw ApplicationFailure.newNonRetryableFailure(
                 "Expression '%s' evaluated to non-boolean".formatted(
@@ -55,33 +56,22 @@ final class DefaultEvaluatedExpressionActivity
         return jsonNode.asText();
     }
 
-    @Override
-    public List<JsonNode> toList(
+    List<JsonNode> asList(
         String expression,
-        ExpressionVariables expressionVariables
+        Object input,
+        ExpressionScope expressionScope
     ) {
-        var jsonNode = toJsonNode(expression, expressionVariables);
+        var jsonNode = evaluated(expression, input, expressionScope);
         if (!jsonNode.isArray()) {
             throw ApplicationFailure.newNonRetryableFailure(
                 "Expression '%s' evaluated to non-array".formatted(expression),
                 ErrorCode.VALIDATION
             );
         }
-        return toList(jsonNode);
+        return asList(jsonNode);
     }
 
-    @Override
-    public JsonNode toJsonNode(
-        Object object,
-        ExpressionVariables expressionVariables
-    ) {
-        return expressions.evaluated(
-            objectMapper.valueToTree(object),
-            expressionVariables
-        );
-    }
-
-    private List<JsonNode> toList(JsonNode array) {
+    private List<JsonNode> asList(JsonNode array) {
         var list = new ArrayList<JsonNode>();
         for (var jsonNode : array) {
             list.add(jsonNode);

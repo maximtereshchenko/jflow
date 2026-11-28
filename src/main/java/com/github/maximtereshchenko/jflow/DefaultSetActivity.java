@@ -4,24 +4,31 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.serverlessworkflow.api.types.SetTask;
 
-final class DefaultSetActivity implements SetActivity {
+final class DefaultSetActivity
+    extends StandaloneActivity<SetTask>
+    implements SetActivity
+{
 
-    private final ObjectMapper objectMapper;
-    private final Expressions expressions;
+    private final SmartExpressions smartExpressions;
 
-    DefaultSetActivity(ObjectMapper objectMapper, Expressions expressions) {
-        this.objectMapper = objectMapper;
-        this.expressions = expressions;
+    DefaultSetActivity(
+        SmartExpressions smartExpressions,
+        ObjectMapper objectMapper
+    ) {
+        super(smartExpressions, objectMapper);
+        this.smartExpressions = smartExpressions;
     }
 
     @Override
-    public JsonNode execute(
-        SetTask setTask,
-        ExpressionVariables expressionVariables
+    JsonNode output(
+        SetTask taskDefinition,
+        JsonNode input,
+        ExpressionScope expressionScope
     ) {
-        return expressions.evaluated(
-            objectMapper.valueToTree(setTask.getSet().get()),
-            expressionVariables
+        return smartExpressions.evaluated(
+            taskDefinition.getSet().get(),
+            input,
+            expressionScope
         );
     }
 }

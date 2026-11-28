@@ -17,8 +17,8 @@ final class JFlowExtension
         AfterEachCallback
 {
 
-    private final InMemorySpecificationActivity inMemorySpecificationActivity =
-        new InMemorySpecificationActivity();
+    private final InMemoryWorkflowDefinitionsActivity inMemorySpecificationActivity =
+        new InMemoryWorkflowDefinitionsActivity(JFlowPlugin.OBJECT_MAPPER);
     private final TestWorkflowExtension testWorkflowExtension =
         TestWorkflowExtension.newBuilder()
             .registerWorkflowImplementationTypes()
