@@ -8,7 +8,8 @@ import io.temporal.activity.ActivityMethod;
 @ActivityInterface
 public interface SetActivity {
     @ActivityMethod(name = "Set")
-    JsonNode output(
+    ExecutionResult executionResult(
+        JsonNode context,
         SetTask taskDefinition,
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         ExpressionScope expressionScope

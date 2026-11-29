@@ -7,6 +7,7 @@ import io.temporal.client.WorkflowFailedException;
 import io.temporal.failure.ApplicationFailure;
 import java.io.IOException;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -22,22 +23,22 @@ final class ExpressionTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "setValue": {
-                         "set": {
-                           "value": ".key"
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "set": {
+                          "value": ".key"
+                        }
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("key", "value")
             )
@@ -52,22 +53,22 @@ final class ExpressionTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "setValue": {
-                         "set": {
-                           "taskKey": "  ${ .key }  "
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "set": {
+                          "taskKey": "  ${ .key }  "
+                        }
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("key", "value")
             )
@@ -81,22 +82,22 @@ final class ExpressionTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "setValue": {
-                         "set": {
-                           "value": "Hello ${ .name }"
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "set": {
+                          "value": "Hello ${ .name }"
+                        }
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("name", "John")
             )
@@ -112,22 +113,22 @@ final class ExpressionTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "setValue": {
-                         "set": {
-                           "value": "${ .key }"
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "set": {
+                          "value": "${ .key }"
+                        }
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("key", "${ .secret }", "secret", "s3cr3t")
             )
@@ -141,22 +142,22 @@ final class ExpressionTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "setValue": {
-                         "set": {
-                           "value": "${ .name }"
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "set": {
+                          "value": "${ .name }"
+                        }
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("name", "John")
             )
@@ -170,22 +171,22 @@ final class ExpressionTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "setValue": {
-                         "set": {
-                           "value": "${ .count }"
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "set": {
+                          "value": "${ .count }"
+                        }
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("count", 42)
             )
@@ -199,22 +200,22 @@ final class ExpressionTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "setValue": {
-                         "set": {
-                           "value": "${ .enabled }"
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "set": {
+                          "value": "${ .enabled }"
+                        }
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("enabled", true)
             )
@@ -229,22 +230,22 @@ final class ExpressionTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "setValue": {
-                         "set": {
-                           "value": "${ .missing }"
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "set": {
+                          "value": "${ .missing }"
+                        }
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("key", "value")
             )
@@ -260,22 +261,22 @@ final class ExpressionTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "setValue": {
-                         "set": {
-                           "value": "${ .a + .b }"
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "set": {
+                          "value": "${ .a + .b }"
+                        }
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("a", 1, "b", 2)
             )
@@ -290,22 +291,22 @@ final class ExpressionTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "setValue": {
-                         "set": {
-                           "value": "${ .first + \\" \\" + .last }"
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "set": {
+                          "value": "${ .first + \\" \\" + .last }"
+                        }
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("first", "John", "last", "Doe")
             )
@@ -319,22 +320,22 @@ final class ExpressionTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "setValue": {
-                         "set": {
-                           "value": "${ .user }"
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "set": {
+                          "value": "${ .user }"
+                        }
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("user", Map.of("id", 1, "name", "John"))
             )
@@ -353,22 +354,22 @@ final class ExpressionTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "setValue": {
-                         "set": {
-                           "value": "${ .items }"
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "set": {
+                          "value": "${ .items }"
+                        }
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("items", List.of(1, "two", Map.of("three", 3)))
             )
@@ -388,22 +389,22 @@ final class ExpressionTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "setValue": {
-                         "set": {
-                           "value": "${ { id: .user.id, active: true } }"
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "set": {
+                          "value": "${ { id: .user.id, active: true } }"
+                        }
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("user", Map.of("id", 1, "name", "John"))
             )
@@ -422,22 +423,22 @@ final class ExpressionTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "setValue": {
-                         "set": {
-                           "value": "${ [ .a, .b ] }"
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "set": {
+                          "value": "${ [ .a, .b ] }"
+                        }
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("a", 1, "b", 2)
             )
@@ -451,22 +452,22 @@ final class ExpressionTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "setValue": {
-                         "set": {
-                           "value": "${ . }"
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "set": {
+                          "value": "${ . }"
+                        }
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("key", "value")
             )
@@ -483,22 +484,22 @@ final class ExpressionTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "setValue": {
-                         "set": {
-                           "value": "${ .numbers[] }"
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "set": {
+                          "value": "${ .numbers[] }"
+                        }
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("numbers", List.of(1, 2, 3))
             )
@@ -514,22 +515,22 @@ final class ExpressionTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "setValue": {
-                         "set": {
-                           "value": "${ empty }"
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "set": {
+                          "value": "${ empty }"
+                        }
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("key", "value")
             )
@@ -546,22 +547,22 @@ final class ExpressionTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "setValue": {
-                         "set": {
-                           "value": "${ [ .numbers[0] ] }"
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "set": {
+                          "value": "${ [ .numbers[0] ] }"
+                        }
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("numbers", List.of(1, 2, 3))
             )
@@ -575,24 +576,24 @@ final class ExpressionTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "setShape": {
-                         "set": {
-                           "shape": "circle",
-                           "size": "${ .configuration.size }",
-                           "fill": "${ .configuration.fill }"
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setShape": {
+                        "set": {
+                          "shape": "circle",
+                          "size": "${ .configuration.size }",
+                          "fill": "${ .configuration.fill }"
+                        }
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of(
                     "configuration",
@@ -627,25 +628,25 @@ final class ExpressionTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "setValue": {
-                         "set": {
-                           "outer": {
-                             "inner": "${ .key }",
-                             "literal": "text"
-                           }
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "set": {
+                          "outer": {
+                            "inner": "${ .key }",
+                            "literal": "text"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("key", "value")
             )
@@ -665,25 +666,25 @@ final class ExpressionTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "setValue": {
-                         "set": {
-                           "list": [
-                             "${ .key }",
-                             "literal"
-                           ]
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "set": {
+                          "list": [
+                            "${ .key }",
+                            "literal"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("key", "value")
             )
@@ -703,22 +704,22 @@ final class ExpressionTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "setValue": {
-                         "set": {
-                           "value": "${ $context.key }"
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "set": {
+                          "value": "${ $context.key }"
+                        }
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("key", "value")
             )
@@ -732,29 +733,29 @@ final class ExpressionTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "first": {
-                         "set": {
-                           "other": "x"
-                         }
-                       }
-                     },
-                     {
-                       "second": {
-                         "set": {
-                           "value": "${ $context.key }"
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "first": {
+                        "set": {
+                          "other": "x"
+                        }
+                      }
+                    },
+                    {
+                      "second": {
+                        "set": {
+                          "value": "${ $context.key }"
+                        }
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("key", "value")
             )
@@ -769,30 +770,30 @@ final class ExpressionTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "first": {
-                         "set": {
-                           "key": "changed"
-                         }
-                       }
-                     },
-                     {
-                       "second": {
-                         "set": {
-                           "fromInput": "${ .key }",
-                           "fromContext": "${ $context.key }"
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "first": {
+                        "set": {
+                          "key": "changed"
+                        }
+                      }
+                    },
+                    {
+                      "second": {
+                        "set": {
+                          "fromInput": "${ .key }",
+                          "fromContext": "${ $context.key }"
+                        }
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("key", "original")
             )
@@ -811,30 +812,30 @@ final class ExpressionTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "first": {
-                         "set": {
-                           "key": "fromPreviousTask"
-                         }
-                       }
-                     },
-                     {
-                       "second": {
-                         "set": {
-                           "dot": "${ .key }",
-                           "input": "${ $input.key }"
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "first": {
+                        "set": {
+                          "key": "fromPreviousTask"
+                        }
+                      }
+                    },
+                    {
+                      "second": {
+                        "set": {
+                          "dot": "${ .key }",
+                          "input": "${ $input.key }"
+                        }
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("key", "original")
             )
@@ -854,29 +855,29 @@ final class ExpressionTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "first": {
-                         "set": {
-                           "key": "changed"
-                         }
-                       }
-                     },
-                     {
-                       "second": {
-                         "set": {
-                           "value": "${ $workflow.input.key }"
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "first": {
+                        "set": {
+                          "key": "changed"
+                        }
+                      }
+                    },
+                    {
+                      "second": {
+                        "set": {
+                          "value": "${ $workflow.input.key }"
+                        }
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("key", "original")
             )
@@ -889,22 +890,22 @@ final class ExpressionTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "setValue": {
-                         "set": {
-                           "value": "${ .key | }"
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "set": {
+                          "value": "${ .key | }"
+                        }
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("key", "value")
             )
@@ -927,22 +928,22 @@ final class ExpressionTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "setValue": {
-                         "set": {
-                           "value": "${ 1, error(\\"boom\\") }"
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "set": {
+                          "value": "${ 1, error(\\"boom\\") }"
+                        }
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("key", "value")
             )
@@ -963,23 +964,23 @@ final class ExpressionTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "setValue": {
-                         "if": "${ .run }",
-                         "set": {
-                           "key": "value"
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "if": "${ .run }",
+                        "set": {
+                          "key": "value"
+                        }
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("run", "true")
             )
@@ -1000,23 +1001,23 @@ final class ExpressionTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "setValue": {
-                         "if": "${ .run }",
-                         "set": {
-                           "key": "value"
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "if": "${ .run }",
+                        "set": {
+                          "key": "value"
+                        }
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("run", 1)
             )
@@ -1037,23 +1038,23 @@ final class ExpressionTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "setValue": {
-                         "if": "${ .missing }",
-                         "set": {
-                           "key": "value"
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "if": "${ .missing }",
+                        "set": {
+                          "key": "value"
+                        }
+                      }
+                    }
+                  ]
+                }
                 """
             )
         )
@@ -1075,23 +1076,23 @@ final class ExpressionTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "setValue": {
-                         "if": "${ .run | }",
-                         "set": {
-                           "key": "value"
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "if": "${ .run | }",
+                        "set": {
+                          "key": "value"
+                        }
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("run", true)
             )
@@ -1270,29 +1271,29 @@ final class ExpressionTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "setPetId": {
-                         "input": {
-                           "from": {
-                             "id": "${ .order.id }",
-                             "source": "order"
-                           }
-                         },
-                         "set": {
-                           "petId": "${ .id }",
-                           "source": "${ .source }"
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setPetId": {
+                        "input": {
+                          "from": {
+                            "id": "${ .order.id }",
+                            "source": "order"
+                          }
+                        },
+                        "set": {
+                          "petId": "${ .id }",
+                          "source": "${ .source }"
+                        }
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("order", Map.of("id", "1"), "extra", true)
             )
@@ -1309,25 +1310,25 @@ final class ExpressionTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "setValue": {
-                         "input": {
-                           "from": "${ .order }"
-                         },
-                         "set": {
-                           "value": "${ $input }"
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "input": {
+                          "from": "${ .order }"
+                        },
+                        "set": {
+                          "value": "${ $input }"
+                        }
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("order", Map.of("id", "1"), "extra", true)
             )
@@ -1343,25 +1344,25 @@ final class ExpressionTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "setValue": {
-                         "input": {
-                           "from": "${ .order }"
-                         },
-                         "set": {
-                           "raw": "${ $task.input }"
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "input": {
+                          "from": "${ .order }"
+                        },
+                        "set": {
+                          "raw": "${ $task.input }"
+                        }
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("order", Map.of("id", "1"), "extra", true)
             )
@@ -1384,25 +1385,25 @@ final class ExpressionTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "setValues": {
-                         "input": {
-                           "from": "${ .items[] }"
-                         },
-                         "set": {
-                           "values": "${ . }"
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValues": {
+                        "input": {
+                          "from": "${ .items[] }"
+                        },
+                        "set": {
+                          "values": "${ . }"
+                        }
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("items", List.of(1, 2))
             )
@@ -1417,25 +1418,25 @@ final class ExpressionTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "setValue": {
-                         "input": {
-                           "from": "${ .order | }"
-                         },
-                         "set": {
-                           "key": "value"
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "input": {
+                          "from": "${ .order | }"
+                        },
+                        "set": {
+                          "key": "value"
+                        }
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("order", Map.of("id", "1"), "extra", true)
             )
@@ -1448,5 +1449,71 @@ final class ExpressionTests {
                     "https://open-workflow-specification.org/spec/1.0.0/errors/expression"
                 )
             );
+    }
+
+    @Test
+    void givenExportAs_thenExpressionHasArguments(Workflows workflows)
+        throws IOException {
+        var expected = new HashMap<>();
+        expected.put("hasContext", true);
+        expected.put("hasInput", true);
+        expected.put("hasWorkflowId", true);
+        expected.put("hasWorkflowDefinition", true);
+        expected.put("hasWorkflowInput", true);
+        expected.put("hasWorkflowStartedAt", true);
+        expected.put("hasTaskName", true);
+        expected.put("hasTaskInput", true);
+        expected.put("hasTaskOutput", true);
+        expected.put("hasTaskStartedAt", true);
+        expected.put("hasOutput", true);
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "set": {
+                          "raw": "value"
+                        },
+                        "output": {
+                          "as": {
+                            "transformed": "yes"
+                          }
+                        },
+                        "export": {
+                          "as": {
+                            "hasContext": "${ $context.in == \\"value\\" }",
+                            "hasInput": "${ $input.in == \\"value\\" }",
+                            "hasWorkflowId": "${ $workflow.id | type == \\"string\\" }",
+                            "hasWorkflowDefinition": "${ $workflow.definition.document.name == \\"workflow\\" }",
+                            "hasWorkflowInput": "${ $workflow.input.in == \\"value\\" }",
+                            "hasWorkflowStartedAt": "${ ($workflow.startedAt.iso8601 | type == \\"string\\") and ($workflow.startedAt.epoch.seconds | type == \\"number\\") and ($workflow.startedAt.epoch.milliseconds | type == \\"number\\") }",
+                            "hasTaskName": "${ $task.name == \\"setValue\\" }",
+                            "hasTaskInput": "${ $task.input.in == \\"value\\" }",
+                            "hasTaskOutput": "${ $task.output.raw == \\"value\\" }",
+                            "hasTaskStartedAt": "${ ($task.startedAt.iso8601 | type == \\"string\\") and ($task.startedAt.epoch.seconds | type == \\"number\\") and ($task.startedAt.epoch.milliseconds | type == \\"number\\") }",
+                            "hasOutput": "${ $output.transformed == \\"yes\\" }"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "outputContext": {
+                        "set": "${ $context }"
+                      }
+                    }
+                  ]
+                }
+                """,
+                Map.of("in", "value")
+            )
+        ).isEqualTo(new Execution(expected, List.of()));
     }
 }

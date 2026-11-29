@@ -23,13 +23,14 @@ final class WaitActivity extends BaseActivity<WaitTask> {
     }
 
     @Override
-    JsonNode output(
+    ExecutionResult executionResult(
+        JsonNode context,
         WaitTask taskDefinition,
         JsonNode input,
         ExpressionScope expressionScope
     ) {
         Workflow.sleep(duration(taskDefinition, input, expressionScope));
-        return input;
+        return new ExecutionResult(context, input);
     }
 
     private Duration duration(

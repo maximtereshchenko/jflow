@@ -34,28 +34,36 @@ public final class DefaultForWorkflow
     }
 
     @Override
-    JsonNode output(
+    ExecutionResult executionResult(
+        JsonNode context,
         ForTask taskDefinition,
         JsonNode input,
         ExpressionScope expressionScope
     ) {
         var items = items(taskDefinition, input, expressionScope);
-        var output = input;
+        var executionResult = new ExecutionResult(context, input);
         var parameters = taskDefinition.getFor();
         for (var i = 0; i < items.size(); i++) {
             var taskScope = expressionScope
                 .with(parameters.getEach(), items.get(i))
                 .with(parameters.getAt(), i);
-            if (!shouldContinue(taskDefinition, output, taskScope)) {
+            if (
+                !shouldContinue(
+                    taskDefinition,
+                    executionResult.output(),
+                    taskScope
+                )
+            ) {
                 break;
             }
-            output = sequentialWorkflow.output(
+            executionResult = sequentialWorkflow.executionResult(
+                executionResult.context(),
                 taskDefinition.getDo(),
-                output,
+                executionResult.output(),
                 taskScope
             );
         }
-        return output;
+        return executionResult;
     }
 
     private boolean shouldContinue(

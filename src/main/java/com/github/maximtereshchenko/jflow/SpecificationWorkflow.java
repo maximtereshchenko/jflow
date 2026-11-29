@@ -36,17 +36,21 @@ public final class SpecificationWorkflow implements DynamicWorkflow {
     public Object execute(EncodedValues args) {
         var workflowDescriptor = workflowDescriptor(args);
         var workflowDefinition = workflowDescriptor.definition();
+        var context = workflowDescriptor.input();
         try {
-            return sequentialWorkflow.output(
-                WorkflowReader.readWorkflowFromString(
-                    workflowDefinition.toString(),
-                    WorkflowFormat.JSON
-                ).getDo(),
-                workflowDescriptor.input(),
-                new ExpressionScope()
-                    .with(workflowDescriptor)
-                    .withContext(workflowDescriptor.input())
-            );
+            return sequentialWorkflow
+                .executionResult(
+                    context,
+                    WorkflowReader.readWorkflowFromString(
+                        workflowDefinition.toString(),
+                        WorkflowFormat.JSON
+                    ).getDo(),
+                    workflowDescriptor.input(),
+                    new ExpressionScope()
+                        .with(workflowDescriptor)
+                        .withContext(context)
+                )
+                .output();
         } catch (IOException e) {
             throw ApplicationFailure.newNonRetryableFailureWithCause(
                 "Could not parse workflow definition:%n%s".formatted(

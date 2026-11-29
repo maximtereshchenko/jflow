@@ -22,26 +22,26 @@ final class WaitTaskTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "waitAWhile": {
-                         "wait": {
-                           "days": 1,
-                           "hours": 2,
-                           "minutes": 3,
-                           "seconds": 4,
-                           "milliseconds": 5
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "waitAWhile": {
+                        "wait": {
+                          "days": 1,
+                          "hours": 2,
+                          "minutes": 3,
+                          "seconds": 4,
+                          "milliseconds": 5
+                        }
+                      }
+                    }
+                  ]
+                }
                 """
             )
         ).isEqualTo(
@@ -65,20 +65,20 @@ final class WaitTaskTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "waitAWhile": {
-                         "wait": "PT2H15M30S"
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "waitAWhile": {
+                        "wait": "PT2H15M30S"
+                      }
+                    }
+                  ]
+                }
                 """
             )
         ).isEqualTo(
@@ -93,20 +93,20 @@ final class WaitTaskTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "waitAWhile": {
-                         "wait":  "${ .delay }"
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "waitAWhile": {
+                        "wait": "${ .delay }"
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("delay", "PT5S")
             )
@@ -126,22 +126,22 @@ final class WaitTaskTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "waitAWhile": {
-                         "wait": {
-                           "seconds": 30
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "waitAWhile": {
+                        "wait": {
+                          "seconds": 30
+                        }
+                      }
+                    }
+                  ]
+                }
                 """
             )
         ).isEqualTo(new Execution(Map.of(), List.of(Duration.ofSeconds(30))));
@@ -154,22 +154,22 @@ final class WaitTaskTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "waitAWhile": {
-                         "wait": {
-                           "seconds": 0
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "waitAWhile": {
+                        "wait": {
+                          "seconds": 0
+                        }
+                      }
+                    }
+                  ]
+                }
                 """
             )
         ).isEqualTo(new Execution(Map.of(), List.of()));
@@ -182,22 +182,22 @@ final class WaitTaskTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "waitAWhile": {
-                         "wait": {
-                           "seconds": 1
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "waitAWhile": {
+                        "wait": {
+                          "seconds": 1
+                        }
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("key", "value")
             )
@@ -215,20 +215,20 @@ final class WaitTaskTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "waitAWhile": {
-                         "wait": "P1Y"
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "waitAWhile": {
+                        "wait": "P1Y"
+                      }
+                    }
+                  ]
+                }
                 """
             )
         )
@@ -249,20 +249,20 @@ final class WaitTaskTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "waitAWhile": {
-                         "wait": "${ .delay }"
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "waitAWhile": {
+                        "wait": "${ .delay }"
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("delay", 5)
             )
@@ -284,20 +284,20 @@ final class WaitTaskTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "waitAWhile": {
-                         "wait": "${ .missing }"
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "waitAWhile": {
+                        "wait": "${ .missing }"
+                      }
+                    }
+                  ]
+                }
                 """
             )
         )
@@ -318,20 +318,20 @@ final class WaitTaskTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "waitAWhile": {
-                         "wait": "${ .delay }"
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "waitAWhile": {
+                        "wait": "${ .delay }"
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("delay", "soon")
             )
@@ -351,20 +351,20 @@ final class WaitTaskTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "waitAWhile": {
-                         "wait": "${ .delay | }"
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "waitAWhile": {
+                        "wait": "${ .delay | }"
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("delay", "PT5S")
             )

@@ -4,11 +4,9 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.networknt.schema.SchemaRegistry;
 import com.networknt.schema.SpecificationVersion;
-import io.serverlessworkflow.api.types.Input;
-import io.serverlessworkflow.api.types.Output;
-import io.serverlessworkflow.api.types.SchemaInline;
-import io.serverlessworkflow.api.types.TaskBase;
+import io.serverlessworkflow.api.types.*;
 import io.temporal.failure.ApplicationFailure;
+import java.util.Optional;
 
 abstract class BaseActivity<T extends TaskBase> {
 
@@ -20,7 +18,8 @@ abstract class BaseActivity<T extends TaskBase> {
         this.objectMapper = objectMapper;
     }
 
-    public final JsonNode output(
+    public final ExecutionResult executionResult(
+        JsonNode context,
         T taskDefinition,
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         ExpressionScope expressionScope
@@ -31,7 +30,7 @@ abstract class BaseActivity<T extends TaskBase> {
         );
         var taskScope = expressionScope.with(startedTaskDescriptor);
         if (!enabled(taskDefinition, startedTaskDescriptor, taskScope)) {
-            return startedTaskDescriptor.input();
+            return new ExecutionResult(context, startedTaskDescriptor.input());
         }
         validate(taskDefinition, startedTaskDescriptor);
         var transformedInput = transformed(
@@ -40,21 +39,38 @@ abstract class BaseActivity<T extends TaskBase> {
             taskScope
         );
         taskScope = taskScope.withInput(transformedInput);
-        var output = output(taskDefinition, transformedInput, taskScope);
-        var transformedOutput = transformed(
-            taskDefinition.getOutput(),
-            output,
-            taskScope.with(
-                new CompletedTaskDescriptor(startedTaskDescriptor, output)
+        var executionResult = executionResult(
+            context,
+            taskDefinition,
+            transformedInput,
+            taskScope
+        );
+        taskScope = taskScope.with(
+            new CompletedTaskDescriptor(
+                startedTaskDescriptor,
+                executionResult.output()
             )
         );
+        var transformedOutput = transformed(
+            taskDefinition.getOutput(),
+            executionResult.output(),
+            taskScope
+        );
         validate(taskDefinition, transformedOutput);
-        return transformedOutput;
+        return new ExecutionResult(
+            transformed(
+                taskDefinition.getExport(),
+                transformedOutput,
+                taskScope.withOutput(transformedOutput)
+            ).orElse(executionResult.context()),
+            transformedOutput
+        );
     }
 
     abstract long startedTimestampEpochMilliseconds();
 
-    abstract JsonNode output(
+    abstract ExecutionResult executionResult(
+        JsonNode context,
         T taskDefinition,
         JsonNode input,
         ExpressionScope expressionScope
@@ -165,5 +181,26 @@ abstract class BaseActivity<T extends TaskBase> {
             return output;
         }
         return smartExpressions.evaluated(as.get(), output, expressionScope);
+    }
+
+    private Optional<JsonNode> transformed(
+        Export export,
+        JsonNode transformedOutput,
+        ExpressionScope expressionScope
+    ) {
+        if (export == null) {
+            return Optional.empty();
+        }
+        var as = export.getAs();
+        if (as == null) {
+            return Optional.empty();
+        }
+        return Optional.of(
+            smartExpressions.evaluated(
+                as.get(),
+                transformedOutput,
+                expressionScope
+            )
+        );
     }
 }

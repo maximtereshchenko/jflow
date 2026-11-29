@@ -8,7 +8,8 @@ import io.temporal.workflow.WorkflowMethod;
 @WorkflowInterface
 public interface DoWorkflow {
     @WorkflowMethod
-    JsonNode output(
+    ExecutionResult executionResult(
+        JsonNode context,
         DoTask taskDefinition,
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         ExpressionScope expressionScope

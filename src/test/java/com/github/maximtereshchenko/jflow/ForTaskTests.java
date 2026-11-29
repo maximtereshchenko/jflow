@@ -21,31 +21,35 @@ final class ForTaskTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "loop": {
-                         "for": {
-                           "in": [1, 2, 3]
-                         },
-                         "do": [
-                           {
-                             "append": {
-                               "set": {
-                                 "steps": "${ .steps + [$item] }"
-                               }
-                             }
-                           }
-                         ]
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "loop": {
+                        "for": {
+                          "in": [
+                            1,
+                            2,
+                            3
+                          ]
+                        },
+                        "do": [
+                          {
+                            "append": {
+                              "set": {
+                                "steps": "${ .steps + [$item] }"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
                 """
             )
         ).isEqualTo(
@@ -61,31 +65,31 @@ final class ForTaskTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "loop": {
-                         "for": {
-                           "in": "${ .items }"
-                         },
-                         "do": [
-                           {
-                             "append": {
-                               "set": {
-                                 "steps": "${ .steps + [$item] }"
-                               }
-                             }
-                           }
-                         ]
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "loop": {
+                        "for": {
+                          "in": "${ .items }"
+                        },
+                        "do": [
+                          {
+                            "append": {
+                              "set": {
+                                "steps": "${ .steps + [$item] }"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("items", List.of("a", "b"))
             )
@@ -102,38 +106,41 @@ final class ForTaskTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "prepare": {
-                         "set": {
-                           "items": [1, 2]
-                         }
-                       }
-                     },
-                     {
-                       "loop": {
-                         "for": {
-                           "in": "${ .items }"
-                         },
-                         "do": [
-                           {
-                             "append": {
-                               "set": {
-                                 "steps": "${ .steps + [$item] }"
-                               }
-                             }
-                           }
-                         ]
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "prepare": {
+                        "set": {
+                          "items": [
+                            1,
+                            2
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "loop": {
+                        "for": {
+                          "in": "${ .items }"
+                        },
+                        "do": [
+                          {
+                            "append": {
+                              "set": {
+                                "steps": "${ .steps + [$item] }"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
                 """
             )
         ).isEqualTo(new Execution(Map.of("steps", List.of(1, 2)), List.of()));
@@ -147,31 +154,35 @@ final class ForTaskTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "loop": {
-                         "for": {
-                           "in": ["a", "b", "c"]
-                         },
-                         "do": [
-                           {
-                             "append": {
-                               "set": {
-                                 "steps": "${ .steps + [$index] }"
-                               }
-                             }
-                           }
-                         ]
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "loop": {
+                        "for": {
+                          "in": [
+                            "a",
+                            "b",
+                            "c"
+                          ]
+                        },
+                        "do": [
+                          {
+                            "append": {
+                              "set": {
+                                "steps": "${ .steps + [$index] }"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
                 """
             )
         ).isEqualTo(
@@ -187,33 +198,36 @@ final class ForTaskTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "loop": {
-                         "for": {
-                           "each": "pet",
-                           "in": ["cat", "dog"],
-                           "at": "position"
-                         },
-                         "do": [
-                           {
-                             "append": {
-                               "set": {
-                                 "steps": "${ .steps + [{ \\"pet\\": $pet, \\"position\\": $position }] }"
-                               }
-                             }
-                           }
-                         ]
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "loop": {
+                        "for": {
+                          "each": "pet",
+                          "in": [
+                            "cat",
+                            "dog"
+                          ],
+                          "at": "position"
+                        },
+                        "do": [
+                          {
+                            "append": {
+                              "set": {
+                                "steps": "${ .steps + [{ \\"pet\\": $pet, \\"position\\": $position }] }"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
                 """
             )
         ).isEqualTo(
@@ -237,31 +251,38 @@ final class ForTaskTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "loop": {
-                         "for": {
-                           "in": [{ "id": 1 }, { "id": 2 }]
-                         },
-                         "do": [
-                           {
-                             "append": {
-                               "set": {
-                                 "steps": "${ .steps + [$item.id] }"
-                               }
-                             }
-                           }
-                         ]
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "loop": {
+                        "for": {
+                          "in": [
+                            {
+                              "id": 1
+                            },
+                            {
+                              "id": 2
+                            }
+                          ]
+                        },
+                        "do": [
+                          {
+                            "append": {
+                              "set": {
+                                "steps": "${ .steps + [$item.id] }"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
                 """
             )
         ).isEqualTo(new Execution(Map.of("steps", List.of(1, 2)), List.of()));
@@ -275,38 +296,41 @@ final class ForTaskTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "loop": {
-                         "for": {
-                           "in": ["a", "b"]
-                         },
-                         "do": [
-                           {
-                             "first": {
-                               "set": {
-                                 "steps": "${ .steps + [$item + \\"1\\"] }"
-                               }
-                             }
-                           },
-                           {
-                             "second": {
-                               "set": {
-                                 "steps": "${ .steps + [$item + \\"2\\"] }"
-                               }
-                             }
-                           }
-                         ]
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "loop": {
+                        "for": {
+                          "in": [
+                            "a",
+                            "b"
+                          ]
+                        },
+                        "do": [
+                          {
+                            "first": {
+                              "set": {
+                                "steps": "${ .steps + [$item + \\"1\\"] }"
+                              }
+                            }
+                          },
+                          {
+                            "second": {
+                              "set": {
+                                "steps": "${ .steps + [$item + \\"2\\"] }"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
                 """
             )
         ).isEqualTo(
@@ -324,31 +348,32 @@ final class ForTaskTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "loop": {
-                         "for": {
-                           "in": []
-                         },
-                         "do": [
-                           {
-                             "replace": {
-                               "set": {
-                                 "done": true
-                               }
-                             }
-                           }
-                         ]
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "loop": {
+                        "for": {
+                          "in": [
+                        ]
+                      },
+                      "do": [
+                        {
+                          "replace": {
+                            "set": {
+                              "done": true
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+                }
                 """,
                 Map.of("steps", List.of(1))
             )
@@ -363,31 +388,35 @@ final class ForTaskTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "loop": {
-                         "for": {
-                           "in": [1, 2, 3]
-                         },
-                         "do": [
-                           {
-                             "replace": {
-                               "set": {
-                                 "last": "${ $item }"
-                               }
-                             }
-                           }
-                         ]
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "loop": {
+                        "for": {
+                          "in": [
+                            1,
+                            2,
+                            3
+                          ]
+                        },
+                        "do": [
+                          {
+                            "replace": {
+                              "set": {
+                                "last": "${ $item }"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
                 """
             )
         ).isEqualTo(new Execution(Map.of("last", 3), List.of()));
@@ -401,32 +430,37 @@ final class ForTaskTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "loop": {
-                         "for": {
-                           "in": [1, 2, 3, 4]
-                         },
-                         "while": "${ (.steps | length) < 2 }",
-                         "do": [
-                           {
-                             "append": {
-                               "set": {
-                                 "steps": "${ .steps + [$item] }"
-                               }
-                             }
-                           }
-                         ]
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "loop": {
+                        "for": {
+                          "in": [
+                            1,
+                            2,
+                            3,
+                            4
+                          ]
+                        },
+                        "while": "${ (.steps | length) < 2 }",
+                        "do": [
+                          {
+                            "append": {
+                              "set": {
+                                "steps": "${ .steps + [$item] }"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
                 """
             )
         ).isEqualTo(new Execution(Map.of("steps", List.of(1, 2)), List.of()));
@@ -440,32 +474,37 @@ final class ForTaskTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "loop": {
-                         "for": {
-                           "in": [1, 2, 3, 4]
-                         },
-                         "while": "${ $item < 3 }",
-                         "do": [
-                           {
-                             "append": {
-                               "set": {
-                                 "steps": "${ .steps + [$item] }"
-                               }
-                             }
-                           }
-                         ]
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "loop": {
+                        "for": {
+                          "in": [
+                            1,
+                            2,
+                            3,
+                            4
+                          ]
+                        },
+                        "while": "${ $item < 3 }",
+                        "do": [
+                          {
+                            "append": {
+                              "set": {
+                                "steps": "${ .steps + [$item] }"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
                 """
             )
         ).isEqualTo(new Execution(Map.of("steps", List.of(1, 2)), List.of()));
@@ -478,32 +517,35 @@ final class ForTaskTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "loop": {
-                         "for": {
-                           "in": [1, 2]
-                         },
-                         "while": "${ .run }",
-                         "do": [
-                           {
-                             "replace": {
-                               "set": {
-                                 "done": true
-                               }
-                             }
-                           }
-                         ]
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "loop": {
+                        "for": {
+                          "in": [
+                            1,
+                            2
+                          ]
+                        },
+                        "while": "${ .run }",
+                        "do": [
+                          {
+                            "replace": {
+                              "set": {
+                                "done": true
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("run", false)
             )
@@ -518,42 +560,48 @@ final class ForTaskTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "rows": {
-                         "for": {
-                           "each": "row",
-                           "in": [1, 2]
-                         },
-                         "do": [
-                           {
-                             "columns": {
-                               "for": {
-                                 "each": "column",
-                                 "in": ["a", "b"]
-                               },
-                               "do": [
-                                 {
-                                   "append": {
-                                     "set": {
-                                       "steps": "${ .steps + [[$row, $column]] }"
-                                     }
-                                   }
-                                 }
-                               ]
-                             }
-                           }
-                         ]
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "rows": {
+                        "for": {
+                          "each": "row",
+                          "in": [
+                            1,
+                            2
+                          ]
+                        },
+                        "do": [
+                          {
+                            "columns": {
+                              "for": {
+                                "each": "column",
+                                "in": [
+                                  "a",
+                                  "b"
+                                ]
+                              },
+                              "do": [
+                                {
+                                  "append": {
+                                    "set": {
+                                      "steps": "${ .steps + [[$row, $column]] }"
+                                    }
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
                 """
             )
         ).isEqualTo(
@@ -580,30 +628,33 @@ final class ForTaskTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "loop": {
-                         "for": {
-                           "in": [1]
-                         },
-                         "do": [ ]
-                       }
-                     },
-                     {
-                       "after": {
-                         "set": {
-                           "value": "${ $item }"
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "loop": {
+                        "for": {
+                          "in": [
+                            1
+                          ]
+                        },
+                        "do": [
+                      ]
+                    }
+                  },
+                  {
+                    "after": {
+                      "set": {
+                        "value": "${ $item }"
+                      }
+                    }
+                  }
+                ]
+                }
                 """
             )
         )
@@ -625,23 +676,24 @@ final class ForTaskTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "loop": {
-                         "for": {
-                           "in": "${ .items }"
-                         },
-                         "do": [ ]
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "loop": {
+                        "for": {
+                          "in": "${ .items }"
+                        },
+                        "do": [
+                      ]
+                    }
+                  }
+                ]
+                }
                 """,
                 Map.of("items", Map.of("key", "value"))
             )
@@ -664,23 +716,24 @@ final class ForTaskTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "loop": {
-                         "for": {
-                           "in": "${ .items }"
-                         },
-                         "do": [ ]
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "loop": {
+                        "for": {
+                          "in": "${ .items }"
+                        },
+                        "do": [
+                      ]
+                    }
+                  }
+                ]
+                }
                 """,
                 Map.of("items", "abc")
             )
@@ -703,23 +756,24 @@ final class ForTaskTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "loop": {
-                         "for": {
-                           "in": "${ .missing }"
-                         },
-                         "do": [ ]
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "loop": {
+                        "for": {
+                          "in": "${ .missing }"
+                        },
+                        "do": [
+                      ]
+                    }
+                  }
+                ]
+                }
                 """
             )
         )
@@ -739,24 +793,27 @@ final class ForTaskTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "loop": {
-                         "for": {
-                           "in": [1]
-                         },
-                         "while": "${ .run }",
-                         "do": [ ]
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "loop": {
+                        "for": {
+                          "in": [
+                            1
+                          ]
+                        },
+                        "while": "${ .run }",
+                        "do": [
+                      ]
+                    }
+                  }
+                ]
+                }
                 """,
                 Map.of("run", "true")
             )
@@ -777,24 +834,27 @@ final class ForTaskTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "loop": {
-                         "for": {
-                           "in": [1]
-                         },
-                         "while": "${ .run }",
-                         "do": [ ]
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "loop": {
+                        "for": {
+                          "in": [
+                            1
+                          ]
+                        },
+                        "while": "${ .run }",
+                        "do": [
+                      ]
+                    }
+                  }
+                ]
+                }
                 """,
                 Map.of("run", 1)
             )
@@ -815,24 +875,27 @@ final class ForTaskTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "loop": {
-                         "for": {
-                           "in": [1]
-                         },
-                         "while": "${ .missing }",
-                         "do": [ ]
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "loop": {
+                        "for": {
+                          "in": [
+                            1
+                          ]
+                        },
+                        "while": "${ .missing }",
+                        "do": [
+                      ]
+                    }
+                  }
+                ]
+                }
                 """
             )
         )
@@ -854,34 +917,34 @@ final class ForTaskTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "loop": {
-                         "input": {
-                           "from": "${ .order }"
-                         },
-                         "for": {
-                           "in": "${ .items }"
-                         },
-                         "do": [
-                           {
-                             "append": {
-                               "set": {
-                                 "steps": "${ .steps + [$item] }"
-                               }
-                             }
-                           }
-                         ]
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "loop": {
+                        "input": {
+                          "from": "${ .order }"
+                        },
+                        "for": {
+                          "in": "${ .items }"
+                        },
+                        "do": [
+                          {
+                            "append": {
+                              "set": {
+                                "steps": "${ .steps + [$item] }"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("order", Map.of("items", List.of(1, 2, 3)))
             )
@@ -898,38 +961,38 @@ final class ForTaskTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "loop": {
-                         "input": {
-                           "from": "${ .wrapper }"
-                         },
-                         "for": {
-                           "in": [
-                             1,
-                             2
-                           ]
-                         },
-                         "while": "${ .stop != true }",
-                         "do": [
-                           {
-                             "markRan": {
-                               "set": {
-                                 "ran": true
-                               }
-                             }
-                           }
-                         ]
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "loop": {
+                        "input": {
+                          "from": "${ .wrapper }"
+                        },
+                        "for": {
+                          "in": [
+                            1,
+                            2
+                          ]
+                        },
+                        "while": "${ .stop != true }",
+                        "do": [
+                          {
+                            "markRan": {
+                              "set": {
+                                "ran": true
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("stop", false, "wrapper", Map.of("stop", true))
             )
@@ -954,7 +1017,10 @@ final class ForTaskTests {
                       "loop": {
                         "input": {
                           "from": {
-                            "items": [10, 20]
+                            "items": [
+                              10,
+                              20
+                            ]
                           }
                         },
                         "for": {
@@ -999,28 +1065,32 @@ final class ForTaskTests {
                         "input": {
                           "from": {
                             "transformed": "yes",
-                            "steps": []
-                          }
-                        },
-                        "for": {
-                          "each": "entry",
-                          "in": ["a", "b"],
-                          "at": "idx"
-                        },
-                        "while": "${ ($context.key == \\"value\\") and ($input.transformed == \\"yes\\") and ($workflow.id | type == \\"string\\") and ($workflow.definition.document.name == \\"workflow\\") and ($workflow.input.key == \\"value\\") and ($workflow.startedAt.iso8601 | type == \\"string\\") and ($workflow.startedAt.epoch.seconds | type == \\"number\\") and ($workflow.startedAt.epoch.milliseconds | type == \\"number\\") and ($task.name == \\"loop\\") and ($task.input.key == \\"value\\") and ($task.startedAt.iso8601 | type == \\"string\\") and ($task.startedAt.epoch.seconds | type == \\"number\\") and ($task.startedAt.epoch.milliseconds | type == \\"number\\") and ($entry == \\"a\\" or $entry == \\"b\\") and ($idx >= 0) and ((.steps | length) < 2) }",
-                        "do": [
-                          {
-                            "append": {
-                              "set": {
-                                "transformed": "yes",
-                                "steps": "${ .steps + [[$entry, $idx]] }"
-                              }
+                            "steps": [
+                          ]
+                        }
+                      },
+                      "for": {
+                        "each": "entry",
+                        "in": [
+                          "a",
+                          "b"
+                        ],
+                        "at": "idx"
+                      },
+                      "while": "${ ($context.key == \\"value\\") and ($input.transformed == \\"yes\\") and ($workflow.id | type == \\"string\\") and ($workflow.definition.document.name == \\"workflow\\") and ($workflow.input.key == \\"value\\") and ($workflow.startedAt.iso8601 | type == \\"string\\") and ($workflow.startedAt.epoch.seconds | type == \\"number\\") and ($workflow.startedAt.epoch.milliseconds | type == \\"number\\") and ($task.name == \\"loop\\") and ($task.input.key == \\"value\\") and ($task.startedAt.iso8601 | type == \\"string\\") and ($task.startedAt.epoch.seconds | type == \\"number\\") and ($task.startedAt.epoch.milliseconds | type == \\"number\\") and ($entry == \\"a\\" or $entry == \\"b\\") and ($idx >= 0) and ((.steps | length) < 2) }",
+                      "do": [
+                        {
+                          "append": {
+                            "set": {
+                              "transformed": "yes",
+                              "steps": "${ .steps + [[$entry, $idx]] }"
                             }
                           }
-                        ]
-                      }
+                        }
+                      ]
                     }
-                  ]
+                  }
+                ]
                 }
                 """,
                 Map.of("key", "value")

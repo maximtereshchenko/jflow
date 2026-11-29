@@ -20,15 +20,19 @@ final class DefaultSetActivity
     }
 
     @Override
-    JsonNode output(
+    ExecutionResult executionResult(
+        JsonNode context,
         SetTask taskDefinition,
         JsonNode input,
         ExpressionScope expressionScope
     ) {
-        return smartExpressions.evaluated(
-            taskDefinition.getSet().get(),
-            input,
-            expressionScope
+        return new ExecutionResult(
+            context,
+            smartExpressions.evaluated(
+                taskDefinition.getSet().get(),
+                input,
+                expressionScope
+            )
         );
     }
 }

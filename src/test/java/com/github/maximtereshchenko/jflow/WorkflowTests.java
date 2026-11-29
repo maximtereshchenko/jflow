@@ -21,14 +21,15 @@ final class WorkflowTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [ ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                ]
+                }
                 """,
                 Map.of("key", "value")
             )
@@ -42,22 +43,22 @@ final class WorkflowTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "setTask": {
-                         "set": {
-                           "key": "value"
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setTask": {
+                        "set": {
+                          "key": "value"
+                        }
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("inputKey", "inputValue")
             )
@@ -72,29 +73,29 @@ final class WorkflowTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "first": {
-                         "set": {
-                           "first": "value"
-                         }
-                       }
-                     },
-                     {
-                       "second": {
-                         "set": {
-                           "second": "other"
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "first": {
+                        "set": {
+                          "first": "value"
+                        }
+                      }
+                    },
+                    {
+                      "second": {
+                        "set": {
+                          "second": "other"
+                        }
+                      }
+                    }
+                  ]
+                }
                 """
             )
         ).isEqualTo(new Execution(Map.of("second", "other"), List.of()));
@@ -108,38 +109,38 @@ final class WorkflowTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "first": {
-                         "set": {
-                           "key": "first",
-                           "run": false
-                         }
-                       }
-                     },
-                     {
-                       "second": {
-                         "if": "${ .run }",
-                         "set": {
-                           "key": "second"
-                         }
-                       }
-                     },
-                     {
-                       "third": {
-                         "set": {
-                           "result": "${ .key }"
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "first": {
+                        "set": {
+                          "key": "first",
+                          "run": false
+                        }
+                      }
+                    },
+                    {
+                      "second": {
+                        "if": "${ .run }",
+                        "set": {
+                          "key": "second"
+                        }
+                      }
+                    },
+                    {
+                      "third": {
+                        "set": {
+                          "result": "${ .key }"
+                        }
+                      }
+                    }
+                  ]
+                }
                 """
             )
         ).isEqualTo(new Execution(Map.of("result", "first"), List.of()));
@@ -153,30 +154,30 @@ final class WorkflowTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "first": {
-                         "set": {
-                           "run": false
-                         }
-                       }
-                     },
-                     {
-                       "second": {
-                         "if": "${ .run }",
-                         "set": {
-                           "ran": true
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "first": {
+                        "set": {
+                          "run": false
+                        }
+                      }
+                    },
+                    {
+                      "second": {
+                        "if": "${ .run }",
+                        "set": {
+                          "ran": true
+                        }
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("run", true)
             )
@@ -191,34 +192,34 @@ final class WorkflowTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "first": {
-                         "set": {
-                           "wrapped": {
-                             "key": "first"
-                           }
-                         }
-                       }
-                     },
-                     {
-                       "second": {
-                         "input": {
-                           "from": "${ .wrapped }"
-                         },
-                         "set": {
-                           "result": "${ .key }"
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "first": {
+                        "set": {
+                          "wrapped": {
+                            "key": "first"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "second": {
+                        "input": {
+                          "from": "${ .wrapped }"
+                        },
+                        "set": {
+                          "result": "${ .key }"
+                        }
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("wrapped", Map.of("key", "input"))
             )
@@ -233,26 +234,26 @@ final class WorkflowTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "setValue": {
-                         "if": "${ .key }",
-                         "input": {
-                           "from": "${ .nested }"
-                         },
-                         "set": {
-                           "key": "${ .key }"
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "if": "${ .key }",
+                        "input": {
+                          "from": "${ .nested }"
+                        },
+                        "set": {
+                          "key": "${ .key }"
+                        }
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("key", true, "nested", Map.of("key", false))
             )
@@ -266,34 +267,38 @@ final class WorkflowTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                      "dsl": "1.1.0",
-                      "namespace": "namespace",
-                      "name": "workflow",
-                      "version": "1.0.0"
-                    },
-                    "do": [
-                      {
-                        "setValue": {
-                          "input": {
-                            "schema": {
-                              "format": "json",
-                              "document": {
-                                "type": "object",
-                                "required": ["name"],
-                                "properties": {
-                                  "name": { "type": "string" }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "input": {
+                          "schema": {
+                            "format": "json",
+                            "document": {
+                              "type": "object",
+                              "required": [
+                                "name"
+                              ],
+                              "properties": {
+                                "name": {
+                                  "type": "string"
                                 }
                               }
                             }
-                          },
-                          "set": {
-                            "validated": true
                           }
+                        },
+                        "set": {
+                          "validated": true
                         }
                       }
-                    ]
-                  }
+                    }
+                  ]
+                }
                 """,
                 Map.of("name", "test")
             )
@@ -308,34 +313,38 @@ final class WorkflowTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                      "dsl": "1.1.0",
-                      "namespace": "namespace",
-                      "name": "workflow",
-                      "version": "1.0.0"
-                    },
-                    "do": [
-                      {
-                        "setValue": {
-                          "input": {
-                            "schema": {
-                              "format": "json",
-                              "document": {
-                                "type": "object",
-                                "required": ["name"],
-                                "properties": {
-                                  "name": { "type": "string" }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "input": {
+                          "schema": {
+                            "format": "json",
+                            "document": {
+                              "type": "object",
+                              "required": [
+                                "name"
+                              ],
+                              "properties": {
+                                "name": {
+                                  "type": "string"
                                 }
                               }
                             }
-                          },
-                          "set": {
-                            "validated": true
                           }
+                        },
+                        "set": {
+                          "validated": true
                         }
                       }
-                    ]
-                  }
+                    }
+                  ]
+                }
                 """,
                 Map.of("name", 123)
             )
@@ -372,9 +381,13 @@ final class WorkflowTests {
                             "format": "json",
                             "document": {
                               "type": "object",
-                              "required": ["id"],
+                              "required": [
+                                "id"
+                              ],
                               "properties": {
-                                "id": { "type": "string" }
+                                "id": {
+                                  "type": "string"
+                                }
                               }
                             }
                           },
@@ -403,35 +416,39 @@ final class WorkflowTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                      "dsl": "1.1.0",
-                      "namespace": "namespace",
-                      "name": "workflow",
-                      "version": "1.0.0"
-                    },
-                    "do": [
-                      {
-                        "setValue": {
-                          "input": {
-                            "from": "${ .order }",
-                            "schema": {
-                              "format": "json",
-                              "document": {
-                                "type": "object",
-                                "required": ["id"],
-                                "properties": {
-                                  "id": { "type": "string" }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "input": {
+                          "from": "${ .order }",
+                          "schema": {
+                            "format": "json",
+                            "document": {
+                              "type": "object",
+                              "required": [
+                                "id"
+                              ],
+                              "properties": {
+                                "id": {
+                                  "type": "string"
                                 }
                               }
                             }
-                          },
-                          "set": {
-                            "validated": true
                           }
+                        },
+                        "set": {
+                          "validated": true
                         }
                       }
-                    ]
-                  }
+                    }
+                  ]
+                }
                 """,
                 Map.of("order", Map.of("id", "123"))
             )
@@ -453,35 +470,39 @@ final class WorkflowTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                      "dsl": "1.1.0",
-                      "namespace": "namespace",
-                      "name": "workflow",
-                      "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "set": {
-                         "if": "${ .run }",
-                         "input": {
-                           "schema": {
-                             "format": "json",
-                             "document": {
-                               "type": "object",
-                               "required": ["missing"],
-                               "properties": {
-                                 "missing": { "type": "string" }
-                               }
-                             }
-                           }
-                         },
-                         "set": {
-                           "ran": true
-                         }
-                       }
-                     }
-                   ]
-                  }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "set": {
+                        "if": "${ .run }",
+                        "input": {
+                          "schema": {
+                            "format": "json",
+                            "document": {
+                              "type": "object",
+                              "required": [
+                                "missing"
+                              ],
+                              "properties": {
+                                "missing": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "set": {
+                          "ran": true
+                        }
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("run", false)
             )
@@ -496,26 +517,26 @@ final class WorkflowTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "setValue": {
-                         "output": {
-                           "as": "${ .key }"
-                         },
-                         "set": {
-                           "key": "value",
-                           "ignored": true
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "output": {
+                          "as": "${ .key }"
+                        },
+                        "set": {
+                          "key": "value",
+                          "ignored": true
+                        }
+                      }
+                    }
+                  ]
+                }
                 """
             )
         ).isEqualTo(new Execution("value", List.of()));
@@ -529,28 +550,28 @@ final class WorkflowTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "setValue": {
-                         "output": {
-                           "as": {
-                             "result": "${ .key }"
-                           }
-                         },
-                         "set": {
-                           "key": "value",
-                           "ignored": true
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "output": {
+                          "as": {
+                            "result": "${ .key }"
+                          }
+                        },
+                        "set": {
+                          "key": "value",
+                          "ignored": true
+                        }
+                      }
+                    }
+                  ]
+                }
                 """
             )
         ).isEqualTo(new Execution(Map.of("result", "value"), List.of()));
@@ -597,34 +618,38 @@ final class WorkflowTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                      "dsl": "1.1.0",
-                      "namespace": "namespace",
-                      "name": "workflow",
-                      "version": "1.0.0"
-                    },
-                    "do": [
-                      {
-                        "setValue": {
-                          "set": {
-                            "name": "John"
-                          },
-                          "output": {
-                            "schema": {
-                              "format": "json",
-                              "document": {
-                                "type": "object",
-                                "required": ["name"],
-                                "properties": {
-                                  "name": { "type": "string" }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "set": {
+                          "name": "John"
+                        },
+                        "output": {
+                          "schema": {
+                            "format": "json",
+                            "document": {
+                              "type": "object",
+                              "required": [
+                                "name"
+                              ],
+                              "properties": {
+                                "name": {
+                                  "type": "string"
                                 }
                               }
                             }
                           }
                         }
                       }
-                    ]
-                  }
+                    }
+                  ]
+                }
                 """,
                 Map.of()
             )
@@ -639,32 +664,36 @@ final class WorkflowTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                      "dsl": "1.1.0",
-                      "namespace": "namespace",
-                      "name": "workflow",
-                      "version": "1.0.0"
-                    },
-                    "do": [
-                      {
-                        "setValue": {
-                          "set": "invalid",
-                          "output": {
-                            "schema": {
-                              "format": "json",
-                              "document": {
-                                "type": "object",
-                                "required": ["name"],
-                                "properties": {
-                                  "name": { "type": "string" }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "set": "invalid",
+                        "output": {
+                          "schema": {
+                            "format": "json",
+                            "document": {
+                              "type": "object",
+                              "required": [
+                                "name"
+                              ],
+                              "properties": {
+                                "name": {
+                                  "type": "string"
                                 }
                               }
                             }
                           }
                         }
                       }
-                    ]
-                  }
+                    }
+                  ]
+                }
                 """,
                 Map.of()
             )
@@ -707,9 +736,13 @@ final class WorkflowTests {
                             "format": "json",
                             "document": {
                               "type": "object",
-                              "required": ["id"],
+                              "required": [
+                                "id"
+                              ],
                               "properties": {
-                                "id": { "type": "string" }
+                                "id": {
+                                  "type": "string"
+                                }
                               }
                             }
                           }
@@ -732,35 +765,39 @@ final class WorkflowTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                      "dsl": "1.1.0",
-                      "namespace": "namespace",
-                      "name": "workflow",
-                      "version": "1.0.0"
-                    },
-                    "do": [
-                      {
-                        "setValue": {
-                          "output": {
-                            "as": "${ .order }",
-                            "schema": {
-                              "format": "json",
-                              "document": {
-                                "type": "object",
-                                "required": ["id"],
-                                "properties": {
-                                  "id": { "type": "string" }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "output": {
+                          "as": "${ .order }",
+                          "schema": {
+                            "format": "json",
+                            "document": {
+                              "type": "object",
+                              "required": [
+                                "id"
+                              ],
+                              "properties": {
+                                "id": {
+                                  "type": "string"
                                 }
                               }
                             }
-                          },
-                          "set": {
-                            "order": "invalid"
                           }
+                        },
+                        "set": {
+                          "order": "invalid"
                         }
                       }
-                    ]
-                  }
+                    }
+                  ]
+                }
                 """,
                 Map.of("order", Map.of("id", "123"))
             )
@@ -773,5 +810,80 @@ final class WorkflowTests {
                     "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
                 )
             );
+    }
+
+    @Test
+    void givenExportAs_thenWorkflowOutputEqualsContext(Workflows workflows)
+        throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "export": {
+                          "as": "${ .key }"
+                        },
+                        "set": {
+                          "key": "value"
+                        }
+                      }
+                    },
+                    {
+                      "outputContext": {
+                        "set": "${ $context }"
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        ).isEqualTo(new Execution("value", List.of()));
+    }
+
+    @Test
+    void givenObjectExportAs_thenWorkflowOutputEqualsContext(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "export": {
+                          "as": {
+                            "result": "${ .key }"
+                          }
+                        },
+                        "set": {
+                          "key": "value"
+                        }
+                      }
+                    },
+                    {
+                      "outputContext": {
+                        "set": "${ $context }"
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        ).isEqualTo(new Execution(Map.of("result", "value"), List.of()));
     }
 }

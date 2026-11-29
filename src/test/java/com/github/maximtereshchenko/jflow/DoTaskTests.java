@@ -18,28 +18,28 @@ final class DoTaskTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "outer": {
-                         "do": [
-                           {
-                             "first": {
-                               "set": {
-                                 "steps": "${ .steps + [1] }"
-                               }
-                             }
-                           }
-                         ]
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "outer": {
+                        "do": [
+                          {
+                            "first": {
+                              "set": {
+                                "steps": "${ .steps + [1] }"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
                 """
             )
         ).isEqualTo(new Execution(Map.of("steps", List.of(1)), List.of()));
@@ -52,20 +52,21 @@ final class DoTaskTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "outer": {
-                         "do": [ ]
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "outer": {
+                        "do": [
+                      ]
+                    }
+                  }
+                ]
+                }
                 """,
                 Map.of("steps", List.of(1))
             )
@@ -79,28 +80,28 @@ final class DoTaskTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "outer": {
-                         "do": [
-                           {
-                             "second": {
-                               "set": {
-                                 "steps": "${ .steps + [2] }"
-                               }
-                             }
-                           }
-                         ]
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "outer": {
+                        "do": [
+                          {
+                            "second": {
+                              "set": {
+                                "steps": "${ .steps + [2] }"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("steps", List.of(1))
             )
@@ -115,42 +116,42 @@ final class DoTaskTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "outer": {
-                         "do": [
-                           {
-                             "first": {
-                               "set": {
-                                 "steps": "${ .steps + [1] }"
-                               }
-                             }
-                           },
-                           {
-                             "second": {
-                               "set": {
-                                 "steps": "${ .steps + [2] }"
-                               }
-                             }
-                           },
-                           {
-                             "third": {
-                               "set": {
-                                 "steps": "${ .steps + [3] }"
-                               }
-                             }
-                           }
-                         ]
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "outer": {
+                        "do": [
+                          {
+                            "first": {
+                              "set": {
+                                "steps": "${ .steps + [1] }"
+                              }
+                            }
+                          },
+                          {
+                            "second": {
+                              "set": {
+                                "steps": "${ .steps + [2] }"
+                              }
+                            }
+                          },
+                          {
+                            "third": {
+                              "set": {
+                                "steps": "${ .steps + [3] }"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
                 """
             )
         ).isEqualTo(

@@ -18,22 +18,22 @@ final class SetTaskTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "setState": {
-                         "set": {
-                           "key": "value"
-                         }
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setState": {
+                        "set": {
+                          "key": "value"
+                        }
+                      }
+                    }
+                  ]
+                }
                 """
             )
         ).isEqualTo(new Execution(Map.of("key", "value"), List.of()));
@@ -47,20 +47,20 @@ final class SetTaskTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "setColor": {
-                         "set": "${ .color }"
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setColor": {
+                        "set": "${ .color }"
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("color", "red")
             )
@@ -75,20 +75,20 @@ final class SetTaskTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "setUser": {
-                         "set": "${ .user }"
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setUser": {
+                        "set": "${ .user }"
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("user", Map.of("id", 1, "name", "John"))
             )
@@ -103,20 +103,20 @@ final class SetTaskTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "setItems": {
-                         "set": "${ .items }"
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setItems": {
+                        "set": "${ .items }"
+                      }
+                    }
+                  ]
+                }
                 """,
                 Map.of("items", List.of("a", "b"))
             )
@@ -130,20 +130,20 @@ final class SetTaskTests {
             workflows.execution(
                 """
                 {
-                   "document": {
-                     "dsl": "1.1.0",
-                     "namespace": "namespace",
-                     "name": "workflow",
-                     "version": "1.0.0"
-                   },
-                   "do": [
-                     {
-                       "setGreeting": {
-                         "set": "hello"
-                       }
-                     }
-                   ]
-                 }
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setGreeting": {
+                        "set": "hello"
+                      }
+                    }
+                  ]
+                }
                 """
             )
         ).isEqualTo(new Execution("hello", List.of()));

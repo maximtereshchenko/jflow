@@ -25,12 +25,14 @@ public final class DefaultDoWorkflow
     }
 
     @Override
-    JsonNode output(
+    ExecutionResult executionResult(
+        JsonNode context,
         DoTask taskDefinition,
         JsonNode input,
         ExpressionScope expressionScope
     ) {
-        return sequentialWorkflow.output(
+        return sequentialWorkflow.executionResult(
+            context,
             taskDefinition.getDo(),
             input,
             expressionScope

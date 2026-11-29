@@ -23,44 +23,56 @@ final class SequentialWorkflow {
         this.waitActivity = waitActivity;
     }
 
-    JsonNode output(
+    ExecutionResult executionResult(
+        JsonNode context,
         List<TaskItem> taskItems,
         JsonNode input,
         ExpressionScope expressionScope
     ) {
-        var output = input;
+        var executionResult = new ExecutionResult(context, input);
+        var taskScope = expressionScope;
         for (var taskItem : taskItems) {
-            output = output(
+            executionResult = executionResult(
+                executionResult.context(),
                 taskItem.getTask(),
-                new NotStartedTaskDescriptor(taskItem.getName(), output),
-                expressionScope
+                new NotStartedTaskDescriptor(
+                    taskItem.getName(),
+                    executionResult.output()
+                ),
+                taskScope
             );
+            taskScope = taskScope.withContext(executionResult.context());
         }
-        return output;
+        return executionResult;
     }
 
-    private JsonNode output(
+    private ExecutionResult executionResult(
+        JsonNode context,
         Task task,
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         ExpressionScope expressionScope
     ) {
         return switch (task.get()) {
-            case SetTask setTask -> setActivity.output(
+            case SetTask setTask -> setActivity.executionResult(
+                context,
                 setTask,
                 notStartedTaskDescriptor,
                 expressionScope
             );
-            case WaitTask waitTask -> waitActivity.output(
+            case WaitTask waitTask -> waitActivity.executionResult(
+                context,
                 waitTask,
                 notStartedTaskDescriptor,
                 expressionScope
             );
-            case DoTask doTask -> doWorkflow.output(
+            case DoTask doTask -> doWorkflow.executionResult(
+                context,
                 doTask,
                 notStartedTaskDescriptor,
                 expressionScope
             );
-            case ForTask forTask -> forWorkflow.output(
+            case ForTask forTask -> forWorkflow.executionResult(
+                context,
                 forTask,
                 notStartedTaskDescriptor,
                 expressionScope

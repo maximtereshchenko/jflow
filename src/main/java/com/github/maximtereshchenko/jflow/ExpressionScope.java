@@ -25,6 +25,10 @@ public record ExpressionScope(Map<String, Object> value) {
         return with("input", input);
     }
 
+    ExpressionScope withOutput(JsonNode input) {
+        return with("output", input);
+    }
+
     ExpressionScope withContext(JsonNode context) {
         return with("context", context);
     }
