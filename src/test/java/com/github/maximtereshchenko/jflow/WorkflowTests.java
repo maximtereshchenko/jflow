@@ -650,8 +650,7 @@ final class WorkflowTests {
                     }
                   ]
                 }
-                """,
-                Map.of()
+                """
             )
         ).isEqualTo(new Execution(Map.of("name", "John"), List.of()));
     }
@@ -694,8 +693,7 @@ final class WorkflowTests {
                     }
                   ]
                 }
-                """,
-                Map.of()
+                """
             )
         )
             .isInstanceOf(WorkflowFailedException.class)
@@ -885,5 +883,152 @@ final class WorkflowTests {
                 """
             )
         ).isEqualTo(new Execution(Map.of("result", "value"), List.of()));
+    }
+
+    @Test
+    void givenExportSchema_thenValidExportedContextPassesValidation(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "set": "ignored",
+                        "export": {
+                          "schema": {
+                            "format": "json",
+                            "document": {
+                              "type": "object",
+                              "required": [
+                                "count"
+                              ],
+                              "properties": {
+                                "count": {
+                                  "type": "integer"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+                """,
+                Map.of("count", 42)
+            )
+        ).isEqualTo(new Execution("ignored", List.of()));
+    }
+
+    @Test
+    void givenExportSchema_thenInvalidExportedContextFailsWithValidationError(
+        Workflows workflows
+    ) {
+        assertThatThrownBy(() ->
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "set": "ignored",
+                        "export": {
+                          "schema": {
+                            "format": "json",
+                            "document": {
+                              "type": "object",
+                              "required": [
+                                "count"
+                              ],
+                              "properties": {
+                                "count": {
+                                  "type": "integer"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "readContext": {
+                        "set": "${ $context }"
+                      }
+                    }
+                  ]
+                }
+                """,
+                Map.of("count", "value")
+            )
+        )
+            .isInstanceOf(WorkflowFailedException.class)
+            .cause()
+            .cause()
+            .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
+                assertThat(failure.getType()).isEqualTo(
+                    "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
+                )
+            );
+    }
+
+    @Test
+    void givenExportSchemaWithAs_thenValidationOccursAfterContextUpdate(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "set": "ignored",
+                        "export": {
+                          "as": {
+                            "status": "exported"
+                          },
+                          "schema": {
+                            "format": "json",
+                            "document": {
+                              "type": "object",
+                              "required": [
+                                "status"
+                              ],
+                              "properties": {
+                                "status": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        ).isEqualTo(new Execution("ignored", List.of()));
     }
 }

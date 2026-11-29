@@ -32,7 +32,7 @@ abstract class BaseActivity<T extends TaskBase> {
         if (!enabled(taskDefinition, startedTaskDescriptor, taskScope)) {
             return new ExecutionResult(context, startedTaskDescriptor.input());
         }
-        validate(taskDefinition, startedTaskDescriptor);
+        validate(taskDefinition.getInput(), startedTaskDescriptor);
         var transformedInput = transformed(
             taskDefinition.getInput(),
             startedTaskDescriptor,
@@ -56,15 +56,14 @@ abstract class BaseActivity<T extends TaskBase> {
             executionResult.output(),
             taskScope
         );
-        validate(taskDefinition, transformedOutput);
-        return new ExecutionResult(
-            transformed(
-                taskDefinition.getExport(),
-                transformedOutput,
-                taskScope.withOutput(transformedOutput)
-            ).orElse(executionResult.context()),
-            transformedOutput
-        );
+        validate(taskDefinition.getOutput(), transformedOutput);
+        var transformedContext = transformed(
+            taskDefinition.getExport(),
+            transformedOutput,
+            taskScope.withOutput(transformedOutput)
+        ).orElse(executionResult.context());
+        validate(taskDefinition.getExport(), transformedContext);
+        return new ExecutionResult(transformedContext, transformedOutput);
     }
 
     abstract long startedTimestampEpochMilliseconds();
@@ -93,45 +92,45 @@ abstract class BaseActivity<T extends TaskBase> {
     }
 
     private void validate(
-        T taskDefinition,
+        Input inputDefinition,
         StartedTaskDescriptor startedTaskDescriptor
     ) {
-        var input = taskDefinition.getInput();
-        if (input == null) {
+        if (inputDefinition == null) {
             return;
         }
-        var schema = input.getSchema();
-        if (schema == null) {
-            return;
-        }
-        var schemaInline = schema.getSchemaInline();
-        if (schemaInline == null) {
-            return;
-        }
-        validate("Input", schemaInline, startedTaskDescriptor.input());
+        validate(
+            "Input",
+            inputDefinition.getSchema(),
+            startedTaskDescriptor.input()
+        );
     }
 
-    private void validate(T taskDefinition, JsonNode output) {
-        var outputDefinition = taskDefinition.getOutput();
+    private void validate(Output outputDefinition, JsonNode output) {
         if (outputDefinition == null) {
             return;
         }
-        var schema = outputDefinition.getSchema();
-        if (schema == null) {
+        validate("Output", outputDefinition.getSchema(), output);
+    }
+
+    private void validate(Export exportDefinition, JsonNode context) {
+        if (exportDefinition == null) {
             return;
         }
-        var schemaInline = schema.getSchemaInline();
-        if (schemaInline == null) {
-            return;
-        }
-        validate("Output", schemaInline, output);
+        validate("Context", exportDefinition.getSchema(), context);
     }
 
     private void validate(
         String name,
-        SchemaInline schemaInline,
+        SchemaUnion schemaUnion,
         JsonNode value
     ) {
+        if (schemaUnion == null) {
+            return;
+        }
+        var schemaInline = schemaUnion.getSchemaInline();
+        if (schemaInline == null) {
+            return;
+        }
         var errors = SchemaRegistry.withDefaultDialect(
             SpecificationVersion.DRAFT_2020_12
         )
