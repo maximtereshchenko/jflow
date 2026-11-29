@@ -589,4 +589,189 @@ final class WorkflowTests {
             new Execution(Map.of("fromTaskOutput", "raw-value"), List.of())
         );
     }
+
+    @Test
+    void givenOutputSchema_thenValidOutputPassesValidation(Workflows workflows)
+        throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                   "document": {
+                      "dsl": "1.1.0",
+                      "namespace": "namespace",
+                      "name": "workflow",
+                      "version": "1.0.0"
+                    },
+                    "do": [
+                      {
+                        "setValue": {
+                          "set": {
+                            "name": "John"
+                          },
+                          "output": {
+                            "schema": {
+                              "format": "json",
+                              "document": {
+                                "type": "object",
+                                "required": ["name"],
+                                "properties": {
+                                  "name": { "type": "string" }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                """,
+                Map.of()
+            )
+        ).isEqualTo(new Execution(Map.of("name", "John"), List.of()));
+    }
+
+    @Test
+    void givenOutputSchema_thenInvalidOutputFailsWithValidationError(
+        Workflows workflows
+    ) {
+        assertThatThrownBy(() ->
+            workflows.execution(
+                """
+                {
+                   "document": {
+                      "dsl": "1.1.0",
+                      "namespace": "namespace",
+                      "name": "workflow",
+                      "version": "1.0.0"
+                    },
+                    "do": [
+                      {
+                        "setValue": {
+                          "set": "invalid",
+                          "output": {
+                            "schema": {
+                              "format": "json",
+                              "document": {
+                                "type": "object",
+                                "required": ["name"],
+                                "properties": {
+                                  "name": { "type": "string" }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                """,
+                Map.of()
+            )
+        )
+            .isInstanceOf(WorkflowFailedException.class)
+            .cause()
+            .cause()
+            .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
+                assertThat(failure.getType()).isEqualTo(
+                    "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
+                )
+            );
+    }
+
+    @Test
+    void givenOutputSchemaWithAs_thenValidationOccursAfterTransformation(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "set": {
+                          "id": "${ .id }"
+                        },
+                        "output": {
+                          "as": {
+                            "id": "123"
+                          },
+                          "schema": {
+                            "format": "json",
+                            "document": {
+                              "type": "object",
+                              "required": ["id"],
+                              "properties": {
+                                "id": { "type": "string" }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+                """,
+                Map.of("id", 123)
+            )
+        ).isEqualTo(new Execution(Map.of("id", "123"), List.of()));
+    }
+
+    @Test
+    void givenOutputSchemaWithAs_thenInvalidTransformedOutputFails(
+        Workflows workflows
+    ) {
+        assertThatThrownBy(() ->
+            workflows.execution(
+                """
+                {
+                   "document": {
+                      "dsl": "1.1.0",
+                      "namespace": "namespace",
+                      "name": "workflow",
+                      "version": "1.0.0"
+                    },
+                    "do": [
+                      {
+                        "setValue": {
+                          "output": {
+                            "as": "${ .order }",
+                            "schema": {
+                              "format": "json",
+                              "document": {
+                                "type": "object",
+                                "required": ["id"],
+                                "properties": {
+                                  "id": { "type": "string" }
+                                }
+                              }
+                            }
+                          },
+                          "set": {
+                            "order": "invalid"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                """,
+                Map.of("order", Map.of("id", "123"))
+            )
+        )
+            .isInstanceOf(WorkflowFailedException.class)
+            .cause()
+            .cause()
+            .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
+                assertThat(failure.getType()).isEqualTo(
+                    "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
+                )
+            );
+    }
 }

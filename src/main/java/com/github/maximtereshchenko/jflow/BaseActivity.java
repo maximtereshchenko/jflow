@@ -6,6 +6,7 @@ import com.networknt.schema.SchemaRegistry;
 import com.networknt.schema.SpecificationVersion;
 import io.serverlessworkflow.api.types.Input;
 import io.serverlessworkflow.api.types.Output;
+import io.serverlessworkflow.api.types.SchemaInline;
 import io.serverlessworkflow.api.types.TaskBase;
 import io.temporal.failure.ApplicationFailure;
 
@@ -40,13 +41,15 @@ abstract class BaseActivity<T extends TaskBase> {
         );
         taskScope = taskScope.withInput(transformedInput);
         var output = output(taskDefinition, transformedInput, taskScope);
-        return transformed(
+        var transformedOutput = transformed(
             taskDefinition.getOutput(),
             output,
             taskScope.with(
                 new CompletedTaskDescriptor(startedTaskDescriptor, output)
             )
         );
+        validate(taskDefinition, transformedOutput);
+        return transformedOutput;
     }
 
     abstract long startedTimestampEpochMilliseconds();
@@ -89,15 +92,40 @@ abstract class BaseActivity<T extends TaskBase> {
         if (schemaInline == null) {
             return;
         }
+        validate("Input", schemaInline, startedTaskDescriptor.input());
+    }
+
+    private void validate(T taskDefinition, JsonNode output) {
+        var outputDefinition = taskDefinition.getOutput();
+        if (outputDefinition == null) {
+            return;
+        }
+        var schema = outputDefinition.getSchema();
+        if (schema == null) {
+            return;
+        }
+        var schemaInline = schema.getSchemaInline();
+        if (schemaInline == null) {
+            return;
+        }
+        validate("Output", schemaInline, output);
+    }
+
+    private void validate(
+        String name,
+        SchemaInline schemaInline,
+        JsonNode value
+    ) {
         var errors = SchemaRegistry.withDefaultDialect(
             SpecificationVersion.DRAFT_2020_12
         )
             .getSchema(objectMapper.valueToTree(schemaInline.getDocument()))
-            .validate(startedTaskDescriptor.input());
+            .validate(value);
         if (!errors.isEmpty()) {
             throw ApplicationFailure.newNonRetryableFailure(
-                "Input is not compliant with schema:%n%s%n%s".formatted(
-                    startedTaskDescriptor.input().toPrettyString(),
+                "%s is not compliant with schema:%n%s%n%s".formatted(
+                    name,
+                    value.toPrettyString(),
                     errors
                 ),
                 ErrorCode.VALIDATION
