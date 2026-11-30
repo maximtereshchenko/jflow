@@ -12,33 +12,13 @@ import java.util.UUID;
 
 public final class SpecificationWorkflow implements DynamicWorkflow {
 
-    private final WorkflowDefinitionActivity workflowDefinitionActivity;
-    private final SequentialWorkflow sequentialWorkflow;
-
-    public SpecificationWorkflow() {
-        this.workflowDefinitionActivity = Workflow.newLocalActivityStub(
-            WorkflowDefinitionActivity.class
-        );
-        this.sequentialWorkflow = new SequentialWorkflow(
-            Workflow.newActivityStub(SetActivity.class),
-            Workflow.newChildWorkflowStub(DoWorkflow.class),
-            Workflow.newChildWorkflowStub(ForWorkflow.class),
-            new WaitActivity(
-                new SmartExpressions(
-                    new Expressions(JFlowPlugin.OBJECT_MAPPER)
-                ),
-                JFlowPlugin.OBJECT_MAPPER
-            )
-        );
-    }
-
     @Override
     public Object execute(EncodedValues args) {
         var workflowDescriptor = workflowDescriptor(args);
         var workflowDefinition = workflowDescriptor.definition();
         var context = workflowDescriptor.input();
         try {
-            return sequentialWorkflow
+            return Dependencies.INSTANCE.sequentialWorkflow
                 .executionResult(
                     context,
                     WorkflowReader.readWorkflowFromString(
@@ -67,11 +47,10 @@ public final class SpecificationWorkflow implements DynamicWorkflow {
         var chunks = workflowInfo.getWorkflowType().split(":");
         return new WorkflowDescriptor(
             UUID.fromString(workflowInfo.getRunId()),
-            workflowDefinitionActivity.workflowDefinition(
-                chunks[0],
-                chunks[1],
-                chunks[2]
-            ),
+            Workflow.newLocalActivityStub(
+                WorkflowDefinitionActivity.class,
+                Dependencies.INSTANCE.localActivityOptions
+            ).workflowDefinition(chunks[0], chunks[1], chunks[2]),
             args.get(JsonNode.class),
             new DateTimeDescriptor(workflowInfo.getRunStartedTimestampMillis())
         );

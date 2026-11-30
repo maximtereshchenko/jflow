@@ -2,24 +2,14 @@ package com.github.maximtereshchenko.jflow;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import io.serverlessworkflow.api.types.*;
+import io.temporal.workflow.Workflow;
 import java.util.List;
 
 final class SequentialWorkflow {
 
-    private final SetActivity setActivity;
-    private final DoWorkflow doWorkflow;
-    private final ForWorkflow forWorkflow;
     private final WaitActivity waitActivity;
 
-    SequentialWorkflow(
-        SetActivity setActivity,
-        DoWorkflow doWorkflow,
-        ForWorkflow forWorkflow,
-        WaitActivity waitActivity
-    ) {
-        this.setActivity = setActivity;
-        this.doWorkflow = doWorkflow;
-        this.forWorkflow = forWorkflow;
+    SequentialWorkflow(WaitActivity waitActivity) {
         this.waitActivity = waitActivity;
     }
 
@@ -53,7 +43,10 @@ final class SequentialWorkflow {
         ExpressionScope expressionScope
     ) {
         return switch (task.get()) {
-            case SetTask setTask -> setActivity.executionResult(
+            case SetTask setTask -> Workflow.newActivityStub(
+                SetActivity.class,
+                Dependencies.INSTANCE.activityOptions
+            ).executionResult(
                 context,
                 setTask,
                 notStartedTaskDescriptor,
@@ -65,13 +58,19 @@ final class SequentialWorkflow {
                 notStartedTaskDescriptor,
                 expressionScope
             );
-            case DoTask doTask -> doWorkflow.executionResult(
+            case DoTask doTask -> Workflow.newChildWorkflowStub(
+                DoWorkflow.class,
+                Dependencies.INSTANCE.childWorkflowOptions
+            ).executionResult(
                 context,
                 doTask,
                 notStartedTaskDescriptor,
                 expressionScope
             );
-            case ForTask forTask -> forWorkflow.executionResult(
+            case ForTask forTask -> Workflow.newChildWorkflowStub(
+                ForWorkflow.class,
+                Dependencies.INSTANCE.childWorkflowOptions
+            ).executionResult(
                 context,
                 forTask,
                 notStartedTaskDescriptor,

@@ -18,11 +18,11 @@ final class JFlowExtension
 {
 
     private final InMemoryWorkflowDefinitionsActivity inMemorySpecificationActivity =
-        new InMemoryWorkflowDefinitionsActivity(JFlowPlugin.OBJECT_MAPPER);
+        new InMemoryWorkflowDefinitionsActivity(
+            Dependencies.INSTANCE.objectMapper
+        );
     private final TestWorkflowExtension testWorkflowExtension =
         TestWorkflowExtension.newBuilder()
-            .registerWorkflowImplementationTypes()
-            .setActivityImplementations()
             .setWorkflowClientOptions(
                 WorkflowClientOptions.newBuilder()
                     .setPlugins(new JFlowPlugin(inMemorySpecificationActivity))
