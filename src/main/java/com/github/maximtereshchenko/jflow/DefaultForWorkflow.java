@@ -9,6 +9,15 @@ public final class DefaultForWorkflow
     implements ForWorkflow
 {
 
+    public DefaultForWorkflow() {
+        super(
+            Dependencies.INSTANCE.smartExpressions,
+            Dependencies.INSTANCE.durations,
+            StartedTimestampSource.WORKFLOW_RUN,
+            Dependencies.INSTANCE.objectMapper
+        );
+    }
+
     @Override
     ExecutionResult executionResult(
         JsonNode context,

@@ -15,7 +15,7 @@ final class DefaultSetActivity
         SmartExpressions smartExpressions,
         ObjectMapper objectMapper
     ) {
-        super(smartExpressions, objectMapper);
+        super(smartExpressions, objectMapper, StartedTimestampSource.ACTIVITY);
         this.smartExpressions = smartExpressions;
     }
 

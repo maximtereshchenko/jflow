@@ -8,6 +8,15 @@ public final class DefaultDoWorkflow
     implements DoWorkflow
 {
 
+    public DefaultDoWorkflow() {
+        super(
+            Dependencies.INSTANCE.smartExpressions,
+            Dependencies.INSTANCE.durations,
+            StartedTimestampSource.WORKFLOW_RUN,
+            Dependencies.INSTANCE.objectMapper
+        );
+    }
+
     @Override
     ExecutionResult executionResult(
         JsonNode context,

@@ -59,8 +59,7 @@ final class SequentialWorkflow {
                 expressionScope
             );
             case DoTask doTask -> Workflow.newChildWorkflowStub(
-                DoWorkflow.class,
-                Dependencies.INSTANCE.childWorkflowOptions
+                DoWorkflow.class
             ).executionResult(
                 context,
                 doTask,
@@ -68,8 +67,7 @@ final class SequentialWorkflow {
                 expressionScope
             );
             case ForTask forTask -> Workflow.newChildWorkflowStub(
-                ForWorkflow.class,
-                Dependencies.INSTANCE.childWorkflowOptions
+                ForWorkflow.class
             ).executionResult(
                 context,
                 forTask,

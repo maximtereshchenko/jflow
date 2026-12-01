@@ -12,13 +12,19 @@ abstract class BaseActivity<T extends TaskBase> {
 
     private final SmartExpressions smartExpressions;
     private final ObjectMapper objectMapper;
+    private final StartedTimestampSource startedTimestampSource;
 
-    BaseActivity(SmartExpressions smartExpressions, ObjectMapper objectMapper) {
+    BaseActivity(
+        SmartExpressions smartExpressions,
+        ObjectMapper objectMapper,
+        StartedTimestampSource startedTimestampSource
+    ) {
         this.smartExpressions = smartExpressions;
         this.objectMapper = objectMapper;
+        this.startedTimestampSource = startedTimestampSource;
     }
 
-    public final ExecutionResult executionResult(
+    final ExecutionResult executionResultWithoutTimeout(
         JsonNode context,
         T taskDefinition,
         NotStartedTaskDescriptor notStartedTaskDescriptor,
@@ -26,7 +32,7 @@ abstract class BaseActivity<T extends TaskBase> {
     ) {
         var startedTaskDescriptor = new StartedTaskDescriptor(
             notStartedTaskDescriptor,
-            startedTimestampEpochMilliseconds()
+            startedTimestampSource.epochMilliseconds()
         );
         var taskScope = expressionScope.with(startedTaskDescriptor);
         if (!enabled(taskDefinition, startedTaskDescriptor, taskScope)) {
@@ -66,7 +72,12 @@ abstract class BaseActivity<T extends TaskBase> {
         return new ExecutionResult(transformedContext, transformedOutput);
     }
 
-    abstract long startedTimestampEpochMilliseconds();
+    abstract ExecutionResult executionResult(
+        JsonNode context,
+        T taskDefinition,
+        NotStartedTaskDescriptor notStartedTaskDescriptor,
+        ExpressionScope expressionScope
+    );
 
     abstract ExecutionResult executionResult(
         JsonNode context,

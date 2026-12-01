@@ -1,18 +1,31 @@
 package com.github.maximtereshchenko.jflow;
 
+import io.temporal.activity.LocalActivityOptions;
 import io.temporal.common.SimplePlugin;
 import io.temporal.common.converter.DefaultDataConverter;
 import io.temporal.common.converter.JacksonJsonPayloadConverter;
+import io.temporal.worker.WorkflowImplementationOptions;
 
 final class JFlowPlugin extends SimplePlugin {
 
     JFlowPlugin(WorkflowDefinitionActivity workflowDefinitionActivity) {
         super(
             SimplePlugin.newBuilder("jflow-plugin")
-                .registerWorkflowImplementationTypes(
-                    SpecificationWorkflow.class,
-                    DefaultDoWorkflow.class,
-                    DefaultForWorkflow.class
+                .initializeWorker((_, worker) ->
+                    worker.registerWorkflowImplementationTypes(
+                        WorkflowImplementationOptions.newBuilder()
+                            .setDefaultLocalActivityOptions(
+                                LocalActivityOptions.newBuilder()
+                                    .setStartToCloseTimeout(
+                                        Dependencies.INSTANCE.activityOptions.getStartToCloseTimeout()
+                                    )
+                                    .build()
+                            )
+                            .build(),
+                        SpecificationWorkflow.class,
+                        DefaultDoWorkflow.class,
+                        DefaultForWorkflow.class
+                    )
                 )
                 .registerActivitiesImplementations(
                     workflowDefinitionActivity,

@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import io.temporal.client.WorkflowFailedException;
 import io.temporal.failure.ApplicationFailure;
 import java.io.IOException;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -1031,4 +1032,133 @@ final class WorkflowTests {
             )
         ).isEqualTo(new Execution("ignored", List.of()));
     }
+
+    @Test
+    void givenTaskWithinTimeout_thenCompletesNormally(Workflows workflows)
+        throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "quickWait": {
+                        "timeout": {
+                          "after": {
+                            "seconds": 5
+                          }
+                        },
+                        "wait": {
+                          "seconds": 1
+                        }
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        ).isEqualTo(
+            new Execution(
+                Map.of(),
+                List.of(Duration.ofSeconds(5), Duration.ofSeconds(1))
+            )
+        );
+    }
+
+    @Test
+    void givenWaitWorkflowActivityExceedingTimeout_thenFaultsWithTimeoutError(
+        Workflows workflows
+    ) {
+        assertThatThrownBy(() ->
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "slowWait": {
+                        "timeout": {
+                          "after": {
+                            "seconds": 1
+                          }
+                        },
+                        "wait": {
+                          "seconds": 5
+                        }
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        )
+            .isInstanceOf(WorkflowFailedException.class)
+            .cause()
+            .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
+                assertThat(failure.getType()).isEqualTo(
+                    "https://open-workflow-specification.org/spec/1.0.0/errors/timeout"
+                )
+            );
+    }
+
+    @Test
+    void givenWorkflowExceedingTimeout_thenFaultsWithTimeoutError(
+        Workflows workflows
+    ) {
+        assertThatThrownBy(() ->
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "timedDo": {
+                        "timeout": {
+                          "after": {
+                            "seconds": 1
+                          }
+                        },
+                        "do": [
+                          {
+                            "slowWait": {
+                              "wait": {
+                                "seconds": 5
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        )
+            .isInstanceOf(WorkflowFailedException.class)
+            .cause()
+            .cause()
+            .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
+                assertThat(failure.getType()).isEqualTo(
+                    "https://open-workflow-specification.org/spec/1.0.0/errors/timeout"
+                )
+            );
+    }
+
+    //todo activity timeout
 }

@@ -1,20 +1,31 @@
 package com.github.maximtereshchenko.jflow;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.serverlessworkflow.api.types.TaskBase;
-import io.temporal.activity.Activity;
 
 abstract class StandaloneActivity<T extends TaskBase> extends BaseActivity<T> {
 
     StandaloneActivity(
         SmartExpressions smartExpressions,
-        ObjectMapper objectMapper
+        ObjectMapper objectMapper,
+        StartedTimestampSource startedTimestampSource
     ) {
-        super(smartExpressions, objectMapper);
+        super(smartExpressions, objectMapper, startedTimestampSource);
     }
 
     @Override
-    final long startedTimestampEpochMilliseconds() {
-        return Activity.getExecutionContext().getInfo().getStartedTimestamp();
+    public final ExecutionResult executionResult(
+        JsonNode context,
+        T taskDefinition,
+        NotStartedTaskDescriptor notStartedTaskDescriptor,
+        ExpressionScope expressionScope
+    ) {
+        return executionResultWithoutTimeout(
+            context,
+            taskDefinition,
+            notStartedTaskDescriptor,
+            expressionScope
+        );
     }
 }

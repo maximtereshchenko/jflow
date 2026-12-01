@@ -48,8 +48,7 @@ public final class SpecificationWorkflow implements DynamicWorkflow {
         return new WorkflowDescriptor(
             UUID.fromString(workflowInfo.getRunId()),
             Workflow.newLocalActivityStub(
-                WorkflowDefinitionActivity.class,
-                Dependencies.INSTANCE.localActivityOptions
+                WorkflowDefinitionActivity.class
             ).workflowDefinition(chunks[0], chunks[1], chunks[2]),
             args.get(JsonNode.class),
             new DateTimeDescriptor(workflowInfo.getRunStartedTimestampMillis())
