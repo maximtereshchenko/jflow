@@ -1,5 +1,6 @@
 package com.github.maximtereshchenko.jflow;
 
+import com.fasterxml.jackson.core.JsonPointer;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.serverlessworkflow.api.types.DoTask;
 
@@ -10,10 +11,11 @@ public final class DefaultDoWorkflow
 
     public DefaultDoWorkflow() {
         super(
+            DoTask.class,
             Dependencies.INSTANCE.smartExpressions,
-            Dependencies.INSTANCE.durations,
+            Dependencies.INSTANCE.objectMapper,
             StartedTimestampSource.WORKFLOW_RUN,
-            Dependencies.INSTANCE.objectMapper
+            Dependencies.INSTANCE.durations
         );
     }
 
@@ -21,11 +23,15 @@ public final class DefaultDoWorkflow
     ExecutionResult executionResult(
         JsonNode context,
         DoTask taskDefinition,
+        StartedTaskDescriptor startedTaskDescriptor,
         JsonNode input,
         ExpressionScope expressionScope
     ) {
         return Dependencies.INSTANCE.sequentialWorkflow.executionResult(
             context,
+            startedTaskDescriptor.reference(),
+            JsonPointer.empty().appendProperty("do"),
+            startedTaskDescriptor.definition(),
             taskDefinition.getDo(),
             input,
             expressionScope

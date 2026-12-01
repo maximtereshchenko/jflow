@@ -1,5 +1,6 @@
 package com.github.maximtereshchenko.jflow;
 
+import com.fasterxml.jackson.core.JsonPointer;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.serverlessworkflow.api.types.*;
 import io.temporal.workflow.Workflow;
@@ -15,18 +16,29 @@ final class SequentialWorkflow {
 
     ExecutionResult executionResult(
         JsonNode context,
+        JsonPointer head,
+        JsonPointer jsonPointer,
+        JsonNode definition,
         List<TaskItem> taskItems,
         JsonNode input,
         ExpressionScope expressionScope
     ) {
         var executionResult = new ExecutionResult(context, input);
         var taskScope = expressionScope;
-        for (var taskItem : taskItems) {
+        var taskHead = head.append(jsonPointer);
+        var taskItemArray = definition.at(jsonPointer);
+        for (var i = 0; i < taskItems.size(); i++) {
+            var taskItem = taskItems.get(i);
+            var innerJsonPointer = JsonPointer.empty()
+                .appendIndex(i)
+                .appendProperty(taskItem.getName());
             executionResult = executionResult(
                 executionResult.context(),
                 taskItem.getTask(),
                 new NotStartedTaskDescriptor(
                     taskItem.getName(),
+                    taskHead.append(innerJsonPointer),
+                    taskItemArray.at(innerJsonPointer),
                     executionResult.output()
                 ),
                 taskScope
@@ -43,34 +55,30 @@ final class SequentialWorkflow {
         ExpressionScope expressionScope
     ) {
         return switch (task.get()) {
-            case SetTask setTask -> Workflow.newActivityStub(
+            case SetTask _ -> Workflow.newActivityStub(
                 SetActivity.class,
                 Dependencies.INSTANCE.activityOptions
             ).executionResult(
                 context,
-                setTask,
                 notStartedTaskDescriptor,
                 expressionScope
             );
-            case WaitTask waitTask -> waitActivity.executionResult(
+            case WaitTask _ -> waitActivity.executionResult(
                 context,
-                waitTask,
                 notStartedTaskDescriptor,
                 expressionScope
             );
-            case DoTask doTask -> Workflow.newChildWorkflowStub(
+            case DoTask _ -> Workflow.newChildWorkflowStub(
                 DoWorkflow.class
             ).executionResult(
                 context,
-                doTask,
                 notStartedTaskDescriptor,
                 expressionScope
             );
-            case ForTask forTask -> Workflow.newChildWorkflowStub(
+            case ForTask _ -> Workflow.newChildWorkflowStub(
                 ForWorkflow.class
             ).executionResult(
                 context,
-                forTask,
                 notStartedTaskDescriptor,
                 expressionScope
             );

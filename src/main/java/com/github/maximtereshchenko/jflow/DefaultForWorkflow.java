@@ -1,5 +1,6 @@
 package com.github.maximtereshchenko.jflow;
 
+import com.fasterxml.jackson.core.JsonPointer;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.serverlessworkflow.api.types.ForTask;
 import java.util.List;
@@ -11,10 +12,11 @@ public final class DefaultForWorkflow
 
     public DefaultForWorkflow() {
         super(
+            ForTask.class,
             Dependencies.INSTANCE.smartExpressions,
-            Dependencies.INSTANCE.durations,
+            Dependencies.INSTANCE.objectMapper,
             StartedTimestampSource.WORKFLOW_RUN,
-            Dependencies.INSTANCE.objectMapper
+            Dependencies.INSTANCE.durations
         );
     }
 
@@ -22,6 +24,7 @@ public final class DefaultForWorkflow
     ExecutionResult executionResult(
         JsonNode context,
         ForTask taskDefinition,
+        StartedTaskDescriptor startedTaskDescriptor,
         JsonNode input,
         ExpressionScope expressionScope
     ) {
@@ -44,6 +47,9 @@ public final class DefaultForWorkflow
             executionResult =
                 Dependencies.INSTANCE.sequentialWorkflow.executionResult(
                     executionResult.context(),
+                    startedTaskDescriptor.reference(),
+                    JsonPointer.empty().appendProperty("do"),
+                    startedTaskDescriptor.definition(),
                     taskDefinition.getDo(),
                     executionResult.output(),
                     taskScope

@@ -1,11 +1,12 @@
 package com.github.maximtereshchenko.jflow;
 
+import com.fasterxml.jackson.core.JsonPointer;
 import com.fasterxml.jackson.databind.JsonNode;
 
 public record StartedTaskDescriptor(
     String name,
-    //TODO String reference,
-    //TODO JsonNode definition,
+    JsonPointer reference,
+    JsonNode definition,
     JsonNode input,
     DateTimeDescriptor startedAt
 ) {
@@ -15,6 +16,8 @@ public record StartedTaskDescriptor(
     ) {
         this(
             notStartedTaskDescriptor.name(),
+            notStartedTaskDescriptor.reference(),
+            notStartedTaskDescriptor.definition(),
             notStartedTaskDescriptor.input(),
             new DateTimeDescriptor(epochMilliseconds)
         );

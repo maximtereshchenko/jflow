@@ -1,10 +1,11 @@
 package com.github.maximtereshchenko.jflow;
 
+import com.fasterxml.jackson.core.JsonPointer;
 import com.fasterxml.jackson.databind.JsonNode;
 
 public record NotStartedTaskDescriptor(
     String name,
-    //TODO String reference,
-    //TODO JsonNode definition,
+    JsonPointer reference,
+    JsonNode definition,
     JsonNode input
 ) {}

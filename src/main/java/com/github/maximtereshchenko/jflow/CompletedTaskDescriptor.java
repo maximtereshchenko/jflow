@@ -1,11 +1,12 @@
 package com.github.maximtereshchenko.jflow;
 
+import com.fasterxml.jackson.core.JsonPointer;
 import com.fasterxml.jackson.databind.JsonNode;
 
 record CompletedTaskDescriptor(
     String name,
-    //TODO String reference,
-    //TODO JsonNode definition,
+    JsonPointer reference,
+    JsonNode definition,
     JsonNode input,
     JsonNode output,
     DateTimeDescriptor startedAt
@@ -16,6 +17,8 @@ record CompletedTaskDescriptor(
     ) {
         this(
             startedTaskDescriptor.name(),
+            startedTaskDescriptor.reference(),
+            startedTaskDescriptor.definition(),
             startedTaskDescriptor.input(),
             output,
             startedTaskDescriptor.startedAt()

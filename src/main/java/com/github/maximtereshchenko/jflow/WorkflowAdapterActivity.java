@@ -14,50 +14,52 @@ abstract class WorkflowAdapterActivity<T extends TaskBase> extends BaseActivity<
     private final Durations durations;
 
     WorkflowAdapterActivity(
+        Class<T> type,
         SmartExpressions smartExpressions,
-        Durations durations,
+        ObjectMapper objectMapper,
         StartedTimestampSource startedTimestampSource,
-        ObjectMapper objectMapper
+        Durations durations
     ) {
-        super(smartExpressions, objectMapper, startedTimestampSource);
+        super(type, smartExpressions, objectMapper, startedTimestampSource);
         this.durations = durations;
     }
 
-    public final ExecutionResult executionResult(
+    @Override
+    ExecutionResult executionResultWithTimeout(
         JsonNode context,
         T taskDefinition,
-        NotStartedTaskDescriptor notStartedTaskDescriptor,
+        StartedTaskDescriptor startedTaskDescriptor,
         ExpressionScope expressionScope
     ) {
         var timeout = taskDefinition.getTimeout();
         if (timeout == null) {
-            return executionResultWithoutTimeout(
+            return executionResult(
                 context,
                 taskDefinition,
-                notStartedTaskDescriptor,
+                startedTaskDescriptor,
                 expressionScope
             );
         }
         return durations
             .duration(
                 timeout.getTaskTimeoutDefinition().getAfter(),
-                notStartedTaskDescriptor.input(),
+                startedTaskDescriptor.input(),
                 expressionScope
             )
             .map(duration ->
                 executionResultWithTimeout(
                     context,
                     taskDefinition,
-                    notStartedTaskDescriptor,
+                    startedTaskDescriptor,
                     expressionScope,
                     duration
                 )
             )
             .orElseGet(() ->
-                executionResultWithoutTimeout(
+                executionResult(
                     context,
                     taskDefinition,
-                    notStartedTaskDescriptor,
+                    startedTaskDescriptor,
                     expressionScope
                 )
             );
@@ -66,17 +68,17 @@ abstract class WorkflowAdapterActivity<T extends TaskBase> extends BaseActivity<
     private ExecutionResult executionResultWithTimeout(
         JsonNode context,
         T taskDefinition,
-        NotStartedTaskDescriptor notStartedTaskDescriptor,
+        StartedTaskDescriptor startedTaskDescriptor,
         ExpressionScope expressionScope,
         Duration timeout
     ) {
         var reference = new AtomicReference<ExecutionResult>();
         var scope = Workflow.newCancellationScope(() ->
             reference.set(
-                executionResultWithoutTimeout(
+                executionResult(
                     context,
                     taskDefinition,
-                    notStartedTaskDescriptor,
+                    startedTaskDescriptor,
                     expressionScope
                 )
             )
@@ -90,7 +92,7 @@ abstract class WorkflowAdapterActivity<T extends TaskBase> extends BaseActivity<
         } catch (CanceledFailure e) {
             throw ApplicationFailure.newNonRetryableFailureWithCause(
                 "Task '%s' timed out after '%s'".formatted(
-                    notStartedTaskDescriptor.name(),
+                    startedTaskDescriptor.name(),
                     timeout
                 ),
                 ErrorCode.TIMEOUT,

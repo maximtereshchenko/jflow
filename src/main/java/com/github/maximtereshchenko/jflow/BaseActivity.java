@@ -1,5 +1,6 @@
 package com.github.maximtereshchenko.jflow;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.networknt.schema.SchemaRegistry;
@@ -10,23 +11,25 @@ import java.util.Optional;
 
 abstract class BaseActivity<T extends TaskBase> {
 
+    private final Class<T> type;
     private final SmartExpressions smartExpressions;
     private final ObjectMapper objectMapper;
     private final StartedTimestampSource startedTimestampSource;
 
     BaseActivity(
+        Class<T> type,
         SmartExpressions smartExpressions,
         ObjectMapper objectMapper,
         StartedTimestampSource startedTimestampSource
     ) {
+        this.type = type;
         this.smartExpressions = smartExpressions;
         this.objectMapper = objectMapper;
         this.startedTimestampSource = startedTimestampSource;
     }
 
-    final ExecutionResult executionResultWithoutTimeout(
+    public final ExecutionResult executionResult(
         JsonNode context,
-        T taskDefinition,
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         ExpressionScope expressionScope
     ) {
@@ -34,7 +37,21 @@ abstract class BaseActivity<T extends TaskBase> {
             notStartedTaskDescriptor,
             startedTimestampSource.epochMilliseconds()
         );
-        var taskScope = expressionScope.with(startedTaskDescriptor);
+        return executionResultWithTimeout(
+            context,
+            taskDefinition(startedTaskDescriptor),
+            startedTaskDescriptor,
+            expressionScope.with(startedTaskDescriptor)
+        );
+    }
+
+    final ExecutionResult executionResult(
+        JsonNode context,
+        T taskDefinition,
+        StartedTaskDescriptor startedTaskDescriptor,
+        ExpressionScope expressionScope
+    ) {
+        var taskScope = expressionScope;
         if (!enabled(taskDefinition, startedTaskDescriptor, taskScope)) {
             return new ExecutionResult(context, startedTaskDescriptor.input());
         }
@@ -48,6 +65,7 @@ abstract class BaseActivity<T extends TaskBase> {
         var executionResult = executionResult(
             context,
             taskDefinition,
+            startedTaskDescriptor,
             transformedInput,
             taskScope
         );
@@ -72,19 +90,38 @@ abstract class BaseActivity<T extends TaskBase> {
         return new ExecutionResult(transformedContext, transformedOutput);
     }
 
-    abstract ExecutionResult executionResult(
+    abstract ExecutionResult executionResultWithTimeout(
         JsonNode context,
         T taskDefinition,
-        NotStartedTaskDescriptor notStartedTaskDescriptor,
+        StartedTaskDescriptor startedTaskDescriptor,
         ExpressionScope expressionScope
     );
 
     abstract ExecutionResult executionResult(
         JsonNode context,
         T taskDefinition,
+        StartedTaskDescriptor startedTaskDescriptor,
         JsonNode input,
         ExpressionScope expressionScope
     );
+
+    private T taskDefinition(StartedTaskDescriptor startedTaskDescriptor) {
+        try {
+            return objectMapper.treeToValue(
+                startedTaskDescriptor.definition(),
+                type
+            );
+        } catch (JsonProcessingException e) {
+            throw ApplicationFailure.newNonRetryableFailureWithCause(
+                "Could not read task definition of type '%s':%n%s".formatted(
+                    type,
+                    startedTaskDescriptor.definition().toPrettyString()
+                ),
+                ErrorCode.RUNTIME,
+                e
+            );
+        }
+    }
 
     private boolean enabled(
         T taskDefinition,

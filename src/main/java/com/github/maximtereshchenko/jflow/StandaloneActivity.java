@@ -7,24 +7,25 @@ import io.serverlessworkflow.api.types.TaskBase;
 abstract class StandaloneActivity<T extends TaskBase> extends BaseActivity<T> {
 
     StandaloneActivity(
+        Class<T> type,
         SmartExpressions smartExpressions,
         ObjectMapper objectMapper,
         StartedTimestampSource startedTimestampSource
     ) {
-        super(smartExpressions, objectMapper, startedTimestampSource);
+        super(type, smartExpressions, objectMapper, startedTimestampSource);
     }
 
     @Override
-    public final ExecutionResult executionResult(
+    final ExecutionResult executionResultWithTimeout(
         JsonNode context,
         T taskDefinition,
-        NotStartedTaskDescriptor notStartedTaskDescriptor,
+        StartedTaskDescriptor startedTaskDescriptor,
         ExpressionScope expressionScope
     ) {
-        return executionResultWithoutTimeout(
+        return executionResult(
             context,
             taskDefinition,
-            notStartedTaskDescriptor,
+            startedTaskDescriptor,
             expressionScope
         );
     }

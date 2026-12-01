@@ -1,5 +1,6 @@
 package com.github.maximtereshchenko.jflow;
 
+import com.fasterxml.jackson.core.JsonPointer;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.serverlessworkflow.api.WorkflowFormat;
 import io.serverlessworkflow.api.WorkflowReader;
@@ -15,26 +16,27 @@ public final class SpecificationWorkflow implements DynamicWorkflow {
     @Override
     public Object execute(EncodedValues args) {
         var workflowDescriptor = workflowDescriptor(args);
-        var workflowDefinition = workflowDescriptor.definition();
-        var context = workflowDescriptor.input();
         try {
             return Dependencies.INSTANCE.sequentialWorkflow
                 .executionResult(
-                    context,
+                    workflowDescriptor.input(),
+                    JsonPointer.empty(),
+                    JsonPointer.empty().appendProperty("do"),
+                    workflowDescriptor.definition(),
                     WorkflowReader.readWorkflowFromString(
-                        workflowDefinition.toString(),
+                        workflowDescriptor.definition().toString(),
                         WorkflowFormat.JSON
                     ).getDo(),
                     workflowDescriptor.input(),
                     new ExpressionScope()
                         .with(workflowDescriptor)
-                        .withContext(context)
+                        .withContext(workflowDescriptor.input())
                 )
                 .output();
         } catch (IOException e) {
             throw ApplicationFailure.newNonRetryableFailureWithCause(
                 "Could not parse workflow definition:%n%s".formatted(
-                    workflowDefinition
+                    workflowDescriptor.definition()
                 ),
                 ErrorCode.CONFIGURATION,
                 e

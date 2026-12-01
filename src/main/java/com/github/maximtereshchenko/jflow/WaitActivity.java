@@ -15,10 +15,11 @@ final class WaitActivity extends WorkflowAdapterActivity<WaitTask> {
         Durations durations
     ) {
         super(
+            WaitTask.class,
             smartExpressions,
-            durations,
+            objectMapper,
             StartedTimestampSource.WORKFLOW_CURRENT_TIME,
-            objectMapper
+            durations
         );
         this.durations = durations;
     }
@@ -27,6 +28,7 @@ final class WaitActivity extends WorkflowAdapterActivity<WaitTask> {
     ExecutionResult executionResult(
         JsonNode context,
         WaitTask taskDefinition,
+        StartedTaskDescriptor startedTaskDescriptor,
         JsonNode input,
         ExpressionScope expressionScope
     ) {

@@ -15,7 +15,12 @@ final class DefaultSetActivity
         SmartExpressions smartExpressions,
         ObjectMapper objectMapper
     ) {
-        super(smartExpressions, objectMapper, StartedTimestampSource.ACTIVITY);
+        super(
+            SetTask.class,
+            smartExpressions,
+            objectMapper,
+            StartedTimestampSource.ACTIVITY
+        );
         this.smartExpressions = smartExpressions;
     }
 
@@ -23,6 +28,7 @@ final class DefaultSetActivity
     ExecutionResult executionResult(
         JsonNode context,
         SetTask taskDefinition,
+        StartedTaskDescriptor startedTaskDescriptor,
         JsonNode input,
         ExpressionScope expressionScope
     ) {

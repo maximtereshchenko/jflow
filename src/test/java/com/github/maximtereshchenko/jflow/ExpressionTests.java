@@ -1123,7 +1123,7 @@ final class ExpressionTests {
                   "do": [
                     {
                       "setValue": {
-                        "if": "${ ($context.key == \\"value\\") and ($workflow.id | type == \\"string\\") and ($workflow.definition.document.name == \\"workflow\\") and ($workflow.input.key == \\"value\\") and ($workflow.startedAt.iso8601 | type == \\"string\\") and ($workflow.startedAt.epoch.seconds | type == \\"number\\") and ($workflow.startedAt.epoch.milliseconds | type == \\"number\\") and ($task.name == \\"setValue\\") and ($task.input.key == \\"value\\") and ($task.startedAt.iso8601 | type == \\"string\\") and ($task.startedAt.epoch.seconds | type == \\"number\\") and ($task.startedAt.epoch.milliseconds | type == \\"number\\") }",
+                        "if": "${ ($context.key == \\"value\\") and ($workflow.id | type == \\"string\\") and ($workflow.definition.document.name == \\"workflow\\") and ($workflow.input.key == \\"value\\") and ($workflow.startedAt.iso8601 | type == \\"string\\") and ($workflow.startedAt.epoch.seconds | type == \\"number\\") and ($workflow.startedAt.epoch.milliseconds | type == \\"number\\") and ($task.name == \\"setValue\\") and ($task.reference == \\"/do/0/setValue\\") and ($task.definition | type == \\"object\\") and ($task.definition.set.success == true) and ($task.input.key == \\"value\\") and ($task.startedAt.iso8601 | type == \\"string\\") and ($task.startedAt.epoch.seconds | type == \\"number\\") and ($task.startedAt.epoch.milliseconds | type == \\"number\\") }",
                         "set": {
                           "success": true
                         }
@@ -1154,7 +1154,7 @@ final class ExpressionTests {
                     {
                       "setValue": {
                         "input": {
-                          "from": "${ { hasContext: ($context.key == \\"value\\"), hasWorkflowId: ($workflow.id | type == \\"string\\"), hasWorkflowDefinition: ($workflow.definition.document.name == \\"workflow\\"), hasWorkflowInput: ($workflow.input.key == \\"value\\"), hasWorkflowStartedAt: (($workflow.startedAt.iso8601 | type == \\"string\\") and ($workflow.startedAt.epoch.seconds | type == \\"number\\") and ($workflow.startedAt.epoch.milliseconds | type == \\"number\\")), hasTaskName: ($task.name == \\"setValue\\"), hasTaskInput: ($task.input.key == \\"value\\"), hasTaskStartedAt: (($task.startedAt.iso8601 | type == \\"string\\") and ($task.startedAt.epoch.seconds | type == \\"number\\") and ($task.startedAt.epoch.milliseconds | type == \\"number\\")) } }"
+                          "from": "${ { hasContext: ($context.key == \\"value\\"), hasWorkflowId: ($workflow.id | type == \\"string\\"), hasWorkflowDefinition: ($workflow.definition.document.name == \\"workflow\\"), hasWorkflowInput: ($workflow.input.key == \\"value\\"), hasWorkflowStartedAt: (($workflow.startedAt.iso8601 | type == \\"string\\") and ($workflow.startedAt.epoch.seconds | type == \\"number\\") and ($workflow.startedAt.epoch.milliseconds | type == \\"number\\")), hasTaskName: ($task.name == \\"setValue\\"), hasTaskReference: ($task.reference == \\"/do/0/setValue\\"), hasTaskDefinition: (($task.definition | type == \\"object\\") and ($task.definition.set == \\"${ . }\\")), hasTaskInput: ($task.input.key == \\"value\\"), hasTaskStartedAt: (($task.startedAt.iso8601 | type == \\"string\\") and ($task.startedAt.epoch.seconds | type == \\"number\\") and ($task.startedAt.epoch.milliseconds | type == \\"number\\")) } }"
                         },
                         "set": "${ . }"
                       }
@@ -1179,6 +1179,10 @@ final class ExpressionTests {
                     true,
                     "hasTaskName",
                     true,
+                    "hasTaskReference",
+                    true,
+                    "hasTaskDefinition",
+                    true,
                     "hasTaskInput",
                     true,
                     "hasTaskStartedAt",
@@ -1192,6 +1196,19 @@ final class ExpressionTests {
     @Test
     void givenOutputAs_thenExpressionHasArguments(Workflows workflows)
         throws IOException {
+        var expected = new HashMap<>();
+        expected.put("hasContext", true);
+        expected.put("hasInput", true);
+        expected.put("hasWorkflowId", true);
+        expected.put("hasWorkflowDefinition", true);
+        expected.put("hasWorkflowInput", true);
+        expected.put("hasWorkflowStartedAt", true);
+        expected.put("hasTaskName", true);
+        expected.put("hasTaskReference", true);
+        expected.put("hasTaskDefinition", true);
+        expected.put("hasTaskInput", true);
+        expected.put("hasTaskOutput", true);
+        expected.put("hasTaskStartedAt", true);
         assertThat(
             workflows.execution(
                 """
@@ -1222,6 +1239,8 @@ final class ExpressionTests {
                             "hasWorkflowInput": "${ $workflow.input.key == \\"value\\" }",
                             "hasWorkflowStartedAt": "${ ($workflow.startedAt.iso8601 | type == \\"string\\") and ($workflow.startedAt.epoch.seconds | type == \\"number\\") and ($workflow.startedAt.epoch.milliseconds | type == \\"number\\") }",
                             "hasTaskName": "${ $task.name == \\"setValue\\" }",
+                            "hasTaskReference": "${ $task.reference == \\"/do/0/setValue\\" }",
+                            "hasTaskDefinition": "${ ($task.definition | type == \\"object\\") and ($task.definition.set.raw == \\"output\\") }",
                             "hasTaskInput": "${ $task.input.key == \\"value\\" }",
                             "hasTaskOutput": "${ $task.output.raw == \\"output\\" }",
                             "hasTaskStartedAt": "${ ($task.startedAt.iso8601 | type == \\"string\\") and ($task.startedAt.epoch.seconds | type == \\"number\\") and ($task.startedAt.epoch.milliseconds | type == \\"number\\") }"
@@ -1234,33 +1253,7 @@ final class ExpressionTests {
                 """,
                 Map.of("key", "value")
             )
-        ).isEqualTo(
-            new Execution(
-                Map.of(
-                    "hasContext",
-                    true,
-                    "hasInput",
-                    true,
-                    "hasWorkflowId",
-                    true,
-                    "hasWorkflowDefinition",
-                    true,
-                    "hasWorkflowInput",
-                    true,
-                    "hasWorkflowStartedAt",
-                    true,
-                    "hasTaskName",
-                    true,
-                    "hasTaskInput",
-                    true,
-                    "hasTaskOutput",
-                    true,
-                    "hasTaskStartedAt",
-                    true
-                ),
-                List.of()
-            )
-        );
+        ).isEqualTo(new Execution(expected, List.of()));
     }
 
     @Test
@@ -1462,6 +1455,8 @@ final class ExpressionTests {
         expected.put("hasWorkflowInput", true);
         expected.put("hasWorkflowStartedAt", true);
         expected.put("hasTaskName", true);
+        expected.put("hasTaskReference", true);
+        expected.put("hasTaskDefinition", true);
         expected.put("hasTaskInput", true);
         expected.put("hasTaskOutput", true);
         expected.put("hasTaskStartedAt", true);
@@ -1496,6 +1491,8 @@ final class ExpressionTests {
                             "hasWorkflowInput": "${ $workflow.input.in == \\"value\\" }",
                             "hasWorkflowStartedAt": "${ ($workflow.startedAt.iso8601 | type == \\"string\\") and ($workflow.startedAt.epoch.seconds | type == \\"number\\") and ($workflow.startedAt.epoch.milliseconds | type == \\"number\\") }",
                             "hasTaskName": "${ $task.name == \\"setValue\\" }",
+                            "hasTaskReference": "${ $task.reference == \\"/do/0/setValue\\" }",
+                            "hasTaskDefinition": "${ ($task.definition | type == \\"object\\") and ($task.definition.set.raw == \\"value\\" ) }",
                             "hasTaskInput": "${ $task.input.in == \\"value\\" }",
                             "hasTaskOutput": "${ $task.output.raw == \\"value\\" }",
                             "hasTaskStartedAt": "${ ($task.startedAt.iso8601 | type == \\"string\\") and ($task.startedAt.epoch.seconds | type == \\"number\\") and ($task.startedAt.epoch.milliseconds | type == \\"number\\") }",
