@@ -34,17 +34,21 @@ public final class SpecificationWorkflow implements DynamicWorkflow {
             workflowDescriptor.input(),
             expressionScope
         );
-        return sequentialWorkflow
-            .executionResult(
-                transformedInput,
-                JsonPointer.empty(),
-                JsonPointer.empty().appendProperty("do"),
-                workflowDescriptor.definition(),
-                workflow.getDo(),
-                transformedInput,
-                expressionScope.withContext(transformedInput)
-            )
-            .output();
+        expressionScope = expressionScope.withContext(transformedInput);
+        var executionResult = sequentialWorkflow.executionResult(
+            transformedInput,
+            JsonPointer.empty(),
+            JsonPointer.empty().appendProperty("do"),
+            workflowDescriptor.definition(),
+            workflow.getDo(),
+            transformedInput,
+            expressionScope
+        );
+        return transformation.transformed(
+            workflow.getOutput(),
+            executionResult.output(),
+            expressionScope.withContext(executionResult.context())
+        );
     }
 
     private io.serverlessworkflow.api.types.Workflow workflow(
