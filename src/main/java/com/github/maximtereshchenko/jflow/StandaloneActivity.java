@@ -10,6 +10,7 @@ abstract class StandaloneActivity<T extends TaskBase> extends BaseActivity<T> {
         Class<T> type,
         SmartExpressions smartExpressions,
         Transformation transformation,
+        Validation validation,
         ObjectMapper objectMapper,
         StartedTimestampSource startedTimestampSource
     ) {
@@ -17,6 +18,7 @@ abstract class StandaloneActivity<T extends TaskBase> extends BaseActivity<T> {
             type,
             smartExpressions,
             transformation,
+            validation,
             objectMapper,
             startedTimestampSource
         );

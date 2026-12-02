@@ -17,6 +17,7 @@ abstract class WorkflowAdapterActivity<T extends TaskBase> extends BaseActivity<
         Class<T> type,
         SmartExpressions smartExpressions,
         Transformation transformation,
+        Validation validation,
         ObjectMapper objectMapper,
         StartedTimestampSource startedTimestampSource,
         Durations durations
@@ -25,6 +26,7 @@ abstract class WorkflowAdapterActivity<T extends TaskBase> extends BaseActivity<
             type,
             smartExpressions,
             transformation,
+            validation,
             objectMapper,
             startedTimestampSource
         );

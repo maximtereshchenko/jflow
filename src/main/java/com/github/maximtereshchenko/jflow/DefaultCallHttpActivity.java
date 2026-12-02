@@ -31,6 +31,7 @@ final class DefaultCallHttpActivity
     DefaultCallHttpActivity(
         SmartExpressions smartExpressions,
         Transformation transformation,
+        Validation validation,
         ObjectMapper objectMapper,
         Uris uris
     ) {
@@ -38,6 +39,7 @@ final class DefaultCallHttpActivity
             CallHTTP.class,
             smartExpressions,
             transformation,
+            validation,
             objectMapper,
             StartedTimestampSource.ACTIVITY
         );

@@ -14,6 +14,7 @@ enum Dependencies {
     final ObjectMapper objectMapper;
     final SmartExpressions smartExpressions;
     final Transformation transformation;
+    final Validation validation;
     final Durations durations;
     final Uris uris;
     final SequentialWorkflow sequentialWorkflow;
@@ -31,6 +32,7 @@ enum Dependencies {
             new Expressions(objectMapper)
         );
         this.transformation = new Transformation(smartExpressions);
+        this.validation = new Validation(objectMapper);
         this.durations = new Durations(smartExpressions);
         this.uris = new Uris();
         this.activityOptions = ActivityOptions.newBuilder()
@@ -43,6 +45,7 @@ enum Dependencies {
             new WaitActivity(
                 smartExpressions,
                 transformation,
+                validation,
                 objectMapper,
                 durations
             ),

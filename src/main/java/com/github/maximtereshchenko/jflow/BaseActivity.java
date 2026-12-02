@@ -3,9 +3,7 @@ package com.github.maximtereshchenko.jflow;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.networknt.schema.SchemaRegistry;
-import com.networknt.schema.SpecificationVersion;
-import io.serverlessworkflow.api.types.*;
+import io.serverlessworkflow.api.types.TaskBase;
 import io.temporal.failure.ApplicationFailure;
 
 abstract class BaseActivity<T extends TaskBase> {
@@ -13,6 +11,7 @@ abstract class BaseActivity<T extends TaskBase> {
     private final Class<T> type;
     private final SmartExpressions smartExpressions;
     private final Transformation transformation;
+    private final Validation validation;
     private final ObjectMapper objectMapper;
     private final StartedTimestampSource startedTimestampSource;
 
@@ -20,12 +19,14 @@ abstract class BaseActivity<T extends TaskBase> {
         Class<T> type,
         SmartExpressions smartExpressions,
         Transformation transformation,
+        Validation validation,
         ObjectMapper objectMapper,
         StartedTimestampSource startedTimestampSource
     ) {
         this.type = type;
         this.smartExpressions = smartExpressions;
         this.transformation = transformation;
+        this.validation = validation;
         this.objectMapper = objectMapper;
         this.startedTimestampSource = startedTimestampSource;
     }
@@ -57,7 +58,10 @@ abstract class BaseActivity<T extends TaskBase> {
         if (!enabled(taskDefinition, startedTaskDescriptor, taskScope)) {
             return new ExecutionResult(context, startedTaskDescriptor.input());
         }
-        validate(taskDefinition.getInput(), startedTaskDescriptor);
+        validation.validate(
+            taskDefinition.getInput(),
+            startedTaskDescriptor.input()
+        );
         var transformedInput = transformation.transformed(
             taskDefinition.getInput(),
             startedTaskDescriptor.input(),
@@ -82,7 +86,7 @@ abstract class BaseActivity<T extends TaskBase> {
             executionResult.output(),
             taskScope
         );
-        validate(taskDefinition.getOutput(), transformedOutput);
+        validation.validate(taskDefinition.getOutput(), transformedOutput);
         var transformedContext = transformation
             .transformed(
                 taskDefinition.getExport(),
@@ -90,7 +94,7 @@ abstract class BaseActivity<T extends TaskBase> {
                 taskScope.withOutput(transformedOutput)
             )
             .orElse(executionResult.context());
-        validate(taskDefinition.getExport(), transformedContext);
+        validation.validate(taskDefinition.getExport(), transformedContext);
         return new ExecutionResult(transformedContext, transformedOutput);
     }
 
@@ -141,62 +145,5 @@ abstract class BaseActivity<T extends TaskBase> {
             startedTaskDescriptor.input(),
             expressionScope
         );
-    }
-
-    private void validate(
-        Input inputDefinition,
-        StartedTaskDescriptor startedTaskDescriptor
-    ) {
-        if (inputDefinition == null) {
-            return;
-        }
-        validate(
-            "Input",
-            inputDefinition.getSchema(),
-            startedTaskDescriptor.input()
-        );
-    }
-
-    private void validate(Output outputDefinition, JsonNode output) {
-        if (outputDefinition == null) {
-            return;
-        }
-        validate("Output", outputDefinition.getSchema(), output);
-    }
-
-    private void validate(Export exportDefinition, JsonNode context) {
-        if (exportDefinition == null) {
-            return;
-        }
-        validate("Context", exportDefinition.getSchema(), context);
-    }
-
-    private void validate(
-        String name,
-        SchemaUnion schemaUnion,
-        JsonNode value
-    ) {
-        if (schemaUnion == null) {
-            return;
-        }
-        var schemaInline = schemaUnion.getSchemaInline();
-        if (schemaInline == null) {
-            return;
-        }
-        var errors = SchemaRegistry.withDefaultDialect(
-            SpecificationVersion.DRAFT_2020_12
-        )
-            .getSchema(objectMapper.valueToTree(schemaInline.getDocument()))
-            .validate(value);
-        if (!errors.isEmpty()) {
-            throw ApplicationFailure.newNonRetryableFailure(
-                "%s is not compliant with schema:%n%s%n%s".formatted(
-                    name,
-                    value.toPrettyString(),
-                    errors
-                ),
-                ErrorCode.VALIDATION
-            );
-        }
     }
 }

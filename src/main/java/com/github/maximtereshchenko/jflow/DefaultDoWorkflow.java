@@ -16,6 +16,7 @@ public final class DefaultDoWorkflow
             DoTask.class,
             Dependencies.INSTANCE.smartExpressions,
             Dependencies.INSTANCE.transformation,
+            Dependencies.INSTANCE.validation,
             Dependencies.INSTANCE.objectMapper,
             StartedTimestampSource.WORKFLOW_RUN,
             Dependencies.INSTANCE.durations

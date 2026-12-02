@@ -11,7 +11,6 @@ import java.io.IOException;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -293,7 +292,6 @@ final class WorkflowTests {
                       "setValue": {
                         "input": {
                           "schema": {
-                            "format": "json",
                             "document": {
                               "type": "object",
                               "required": [
@@ -339,7 +337,6 @@ final class WorkflowTests {
                       "setValue": {
                         "input": {
                           "schema": {
-                            "format": "json",
                             "document": {
                               "type": "object",
                               "required": [
@@ -393,7 +390,6 @@ final class WorkflowTests {
                       "setValue": {
                         "input": {
                           "schema": {
-                            "format": "json",
                             "document": {
                               "type": "object",
                               "required": [
@@ -443,7 +439,6 @@ final class WorkflowTests {
                         "input": {
                           "from": "${ .order }",
                           "schema": {
-                            "format": "json",
                             "document": {
                               "type": "object",
                               "required": [
@@ -497,7 +492,6 @@ final class WorkflowTests {
                         "if": "${ .run }",
                         "input": {
                           "schema": {
-                            "format": "json",
                             "document": {
                               "type": "object",
                               "required": [
@@ -647,7 +641,6 @@ final class WorkflowTests {
                         },
                         "output": {
                           "schema": {
-                            "format": "json",
                             "document": {
                               "type": "object",
                               "required": [
@@ -690,7 +683,6 @@ final class WorkflowTests {
                         "set": "invalid",
                         "output": {
                           "schema": {
-                            "format": "json",
                             "document": {
                               "type": "object",
                               "required": [
@@ -746,7 +738,6 @@ final class WorkflowTests {
                             "id": "123"
                           },
                           "schema": {
-                            "format": "json",
                             "document": {
                               "type": "object",
                               "required": [
@@ -790,7 +781,6 @@ final class WorkflowTests {
                         "output": {
                           "as": "${ .order }",
                           "schema": {
-                            "format": "json",
                             "document": {
                               "type": "object",
                               "required": [
@@ -920,7 +910,6 @@ final class WorkflowTests {
                         "set": "ignored",
                         "export": {
                           "schema": {
-                            "format": "json",
                             "document": {
                               "type": "object",
                               "required": [
@@ -964,7 +953,6 @@ final class WorkflowTests {
                         "set": "ignored",
                         "export": {
                           "schema": {
-                            "format": "json",
                             "document": {
                               "type": "object",
                               "required": [
@@ -1024,7 +1012,6 @@ final class WorkflowTests {
                             "status": "exported"
                           },
                           "schema": {
-                            "format": "json",
                             "document": {
                               "type": "object",
                               "required": [
@@ -1303,7 +1290,6 @@ final class WorkflowTests {
                   },
                   "input": {
                     "schema": {
-                      "format": "json",
                       "document": {
                         "type": "object",
                         "required": [
@@ -1326,7 +1312,6 @@ final class WorkflowTests {
     }
 
     @Test
-    @Disabled
     void givenWorkflowInputSchema_thenInvalidInputFailsWithValidationError(
         Workflows workflows
     ) {
@@ -1342,7 +1327,6 @@ final class WorkflowTests {
                   },
                   "input": {
                     "schema": {
-                      "format": "json",
                       "document": {
                         "type": "object",
                         "required": [
@@ -1372,7 +1356,6 @@ final class WorkflowTests {
     }
 
     @Test
-    @Disabled
     void givenWorkflowInputSchemaWithFrom_thenValidationOccursBeforeTransformation(
         Workflows workflows
     ) throws IOException {
@@ -1388,7 +1371,6 @@ final class WorkflowTests {
                   },
                   "input": {
                     "schema": {
-                      "format": "json",
                       "document": {
                         "type": "object",
                         "required": [

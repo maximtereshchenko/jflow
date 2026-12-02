@@ -14,12 +14,14 @@ final class DefaultSetActivity
     DefaultSetActivity(
         SmartExpressions smartExpressions,
         Transformation transformation,
+        Validation validation,
         ObjectMapper objectMapper
     ) {
         super(
             SetTask.class,
             smartExpressions,
             transformation,
+            validation,
             objectMapper,
             StartedTimestampSource.ACTIVITY
         );

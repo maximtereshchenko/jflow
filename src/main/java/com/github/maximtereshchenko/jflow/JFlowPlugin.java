@@ -36,11 +36,13 @@ final class JFlowPlugin extends SimplePlugin {
                     new DefaultSetActivity(
                         Dependencies.INSTANCE.smartExpressions,
                         Dependencies.INSTANCE.transformation,
+                        Dependencies.INSTANCE.validation,
                         Dependencies.INSTANCE.objectMapper
                     ),
                     new DefaultCallHttpActivity(
                         Dependencies.INSTANCE.smartExpressions,
                         Dependencies.INSTANCE.transformation,
+                        Dependencies.INSTANCE.validation,
                         Dependencies.INSTANCE.objectMapper,
                         Dependencies.INSTANCE.uris
                     )
