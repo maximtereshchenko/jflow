@@ -44,11 +44,13 @@ public final class SpecificationWorkflow implements DynamicWorkflow {
             transformedInput,
             expressionScope
         );
-        return transformation.transformed(
+        var transformedOutput = transformation.transformed(
             workflow.getOutput(),
             executionResult.output(),
             expressionScope.withContext(executionResult.context())
         );
+        validation.validate(workflow.getOutput(), transformedOutput);
+        return transformedOutput;
     }
 
     private io.serverlessworkflow.api.types.Workflow workflow(

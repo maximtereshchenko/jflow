@@ -11,7 +11,6 @@ import java.io.IOException;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -1579,7 +1578,6 @@ final class WorkflowTests {
     }
 
     @Test
-    @Disabled
     void givenWorkflowOutputSchema_thenInvalidOutputFailsWithValidationError(
         Workflows workflows
     ) {
@@ -1629,7 +1627,6 @@ final class WorkflowTests {
     }
 
     @Test
-    @Disabled
     void givenWorkflowOutputSchemaWithAs_thenValidationOccursAfterTransformation(
         Workflows workflows
     ) throws IOException {
@@ -1677,7 +1674,6 @@ final class WorkflowTests {
     }
 
     @Test
-    @Disabled
     void givenWorkflowOutputSchemaWithAs_thenInvalidTransformedOutputFails(
         Workflows workflows
     ) {
