@@ -13,26 +13,45 @@ import java.util.UUID;
 
 public final class SpecificationWorkflow implements DynamicWorkflow {
 
+    private final Transformation transformation;
+    private final SequentialWorkflow sequentialWorkflow;
+
+    public SpecificationWorkflow() {
+        this.transformation = Dependencies.INSTANCE.transformation;
+        this.sequentialWorkflow = Dependencies.INSTANCE.sequentialWorkflow;
+    }
+
     @Override
     public Object execute(EncodedValues args) {
         var workflowDescriptor = workflowDescriptor(args);
+        var workflow = workflow(workflowDescriptor);
+        var expressionScope = new ExpressionScope().with(workflowDescriptor);
+        var transformedInput = transformation.transformed(
+            workflow.getInput(),
+            workflowDescriptor.input(),
+            expressionScope
+        );
+        return sequentialWorkflow
+            .executionResult(
+                transformedInput,
+                JsonPointer.empty(),
+                JsonPointer.empty().appendProperty("do"),
+                workflowDescriptor.definition(),
+                workflow.getDo(),
+                transformedInput,
+                expressionScope.withContext(transformedInput)
+            )
+            .output();
+    }
+
+    private io.serverlessworkflow.api.types.Workflow workflow(
+        WorkflowDescriptor workflowDescriptor
+    ) {
         try {
-            return Dependencies.INSTANCE.sequentialWorkflow
-                .executionResult(
-                    workflowDescriptor.input(),
-                    JsonPointer.empty(),
-                    JsonPointer.empty().appendProperty("do"),
-                    workflowDescriptor.definition(),
-                    WorkflowReader.readWorkflowFromString(
-                        workflowDescriptor.definition().toString(),
-                        WorkflowFormat.JSON
-                    ).getDo(),
-                    workflowDescriptor.input(),
-                    new ExpressionScope()
-                        .with(workflowDescriptor)
-                        .withContext(workflowDescriptor.input())
-                )
-                .output();
+            return WorkflowReader.readWorkflowFromString(
+                workflowDescriptor.definition().toString(),
+                WorkflowFormat.JSON
+            );
         } catch (IOException e) {
             throw ApplicationFailure.newNonRetryableFailureWithCause(
                 "Could not parse workflow definition:%n%s".formatted(

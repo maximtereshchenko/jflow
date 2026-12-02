@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -1216,5 +1217,199 @@ final class WorkflowTests {
                     "https://open-workflow-specification.org/spec/1.0.0/errors/timeout"
                 )
             );
+    }
+
+    @Test
+    void givenWorkflowInputFrom_thenTransformedWorkflowInput(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "input": {
+                    "from": "${ .nested }"
+                  },
+                  "do": [ ]
+                }
+                """,
+                Map.of("nested", Map.of("key", "value"))
+            )
+        ).isEqualTo(new Execution(Map.of("key", "value"), List.of()));
+    }
+
+    @Test
+    void givenWorkflowInputFrom_thenInitialContextEqualsTransformedWorkflowInput(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "input": {
+                    "from": "${ .transformed }"
+                  },
+                  "do": [
+                    {
+                      "setContext": {
+                        "set": {
+                          "context": "${ $context }"
+                        }
+                      }
+                    }
+                  ]
+                }
+                """,
+                Map.of(
+                    "raw",
+                    "original",
+                    "transformed",
+                    Map.of("value", "updated")
+                )
+            )
+        ).isEqualTo(
+            new Execution(
+                Map.of("context", Map.of("value", "updated")),
+                List.of()
+            )
+        );
+    }
+
+    @Test
+    void givenWorkflowInputSchema_thenValidInputPassesValidation(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "input": {
+                    "schema": {
+                      "format": "json",
+                      "document": {
+                        "type": "object",
+                        "required": [
+                          "name"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "do": [ ]
+                }
+                """,
+                Map.of("name", "test")
+            )
+        ).isEqualTo(new Execution(Map.of("name", "test"), List.of()));
+    }
+
+    @Test
+    @Disabled
+    void givenWorkflowInputSchema_thenInvalidInputFailsWithValidationError(
+        Workflows workflows
+    ) {
+        assertThatThrownBy(() ->
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "input": {
+                    "schema": {
+                      "format": "json",
+                      "document": {
+                        "type": "object",
+                        "required": [
+                          "name"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "do": [ ]
+                }
+                """,
+                Map.of("name", 123)
+            )
+        )
+            .isInstanceOf(WorkflowFailedException.class)
+            .cause()
+            .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
+                assertThat(failure.getType()).isEqualTo(
+                    "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
+                )
+            );
+    }
+
+    @Test
+    @Disabled
+    void givenWorkflowInputSchemaWithFrom_thenValidationOccursBeforeTransformation(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "input": {
+                    "schema": {
+                      "format": "json",
+                      "document": {
+                        "type": "object",
+                        "required": [
+                          "id"
+                        ],
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "from": {
+                      "id": 1
+                    }
+                  },
+                  "do": [ ]
+                }
+                """,
+                Map.of("id", "123")
+            )
+        ).isEqualTo(new Execution(Map.of("id", 1), List.of()));
     }
 }

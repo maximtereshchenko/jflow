@@ -16,11 +16,18 @@ abstract class WorkflowAdapterActivity<T extends TaskBase> extends BaseActivity<
     WorkflowAdapterActivity(
         Class<T> type,
         SmartExpressions smartExpressions,
+        Transformation transformation,
         ObjectMapper objectMapper,
         StartedTimestampSource startedTimestampSource,
         Durations durations
     ) {
-        super(type, smartExpressions, objectMapper, startedTimestampSource);
+        super(
+            type,
+            smartExpressions,
+            transformation,
+            objectMapper,
+            startedTimestampSource
+        );
         this.durations = durations;
     }
 

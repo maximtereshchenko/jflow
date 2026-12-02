@@ -7,23 +7,25 @@ import com.networknt.schema.SchemaRegistry;
 import com.networknt.schema.SpecificationVersion;
 import io.serverlessworkflow.api.types.*;
 import io.temporal.failure.ApplicationFailure;
-import java.util.Optional;
 
 abstract class BaseActivity<T extends TaskBase> {
 
     private final Class<T> type;
     private final SmartExpressions smartExpressions;
+    private final Transformation transformation;
     private final ObjectMapper objectMapper;
     private final StartedTimestampSource startedTimestampSource;
 
     BaseActivity(
         Class<T> type,
         SmartExpressions smartExpressions,
+        Transformation transformation,
         ObjectMapper objectMapper,
         StartedTimestampSource startedTimestampSource
     ) {
         this.type = type;
         this.smartExpressions = smartExpressions;
+        this.transformation = transformation;
         this.objectMapper = objectMapper;
         this.startedTimestampSource = startedTimestampSource;
     }
@@ -56,9 +58,9 @@ abstract class BaseActivity<T extends TaskBase> {
             return new ExecutionResult(context, startedTaskDescriptor.input());
         }
         validate(taskDefinition.getInput(), startedTaskDescriptor);
-        var transformedInput = transformed(
+        var transformedInput = transformation.transformed(
             taskDefinition.getInput(),
-            startedTaskDescriptor,
+            startedTaskDescriptor.input(),
             taskScope
         );
         taskScope = taskScope.withInput(transformedInput);
@@ -75,17 +77,19 @@ abstract class BaseActivity<T extends TaskBase> {
                 executionResult.output()
             )
         );
-        var transformedOutput = transformed(
+        var transformedOutput = transformation.transformed(
             taskDefinition.getOutput(),
             executionResult.output(),
             taskScope
         );
         validate(taskDefinition.getOutput(), transformedOutput);
-        var transformedContext = transformed(
-            taskDefinition.getExport(),
-            transformedOutput,
-            taskScope.withOutput(transformedOutput)
-        ).orElse(executionResult.context());
+        var transformedContext = transformation
+            .transformed(
+                taskDefinition.getExport(),
+                transformedOutput,
+                taskScope.withOutput(transformedOutput)
+            )
+            .orElse(executionResult.context());
         validate(taskDefinition.getExport(), transformedContext);
         return new ExecutionResult(transformedContext, transformedOutput);
     }
@@ -194,60 +198,5 @@ abstract class BaseActivity<T extends TaskBase> {
                 ErrorCode.VALIDATION
             );
         }
-    }
-
-    private JsonNode transformed(
-        Input inputDefinition,
-        StartedTaskDescriptor startedTaskDescriptor,
-        ExpressionScope expressionScope
-    ) {
-        if (inputDefinition == null) {
-            return startedTaskDescriptor.input();
-        }
-        var from = inputDefinition.getFrom();
-        if (from == null) {
-            return startedTaskDescriptor.input();
-        }
-        return smartExpressions.evaluated(
-            from.get(),
-            startedTaskDescriptor.input(),
-            expressionScope
-        );
-    }
-
-    private JsonNode transformed(
-        Output outputDefinition,
-        JsonNode output,
-        ExpressionScope expressionScope
-    ) {
-        if (outputDefinition == null) {
-            return output;
-        }
-        var as = outputDefinition.getAs();
-        if (as == null) {
-            return output;
-        }
-        return smartExpressions.evaluated(as.get(), output, expressionScope);
-    }
-
-    private Optional<JsonNode> transformed(
-        Export export,
-        JsonNode transformedOutput,
-        ExpressionScope expressionScope
-    ) {
-        if (export == null) {
-            return Optional.empty();
-        }
-        var as = export.getAs();
-        if (as == null) {
-            return Optional.empty();
-        }
-        return Optional.of(
-            smartExpressions.evaluated(
-                as.get(),
-                transformedOutput,
-                expressionScope
-            )
-        );
     }
 }

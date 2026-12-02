@@ -2,6 +2,7 @@ package com.github.maximtereshchenko.jflow;
 
 import com.fasterxml.jackson.core.JsonPointer;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.serverlessworkflow.api.types.ForTask;
 import java.util.List;
 
@@ -10,14 +11,22 @@ public final class DefaultForWorkflow
     implements ForWorkflow
 {
 
+    private final SmartExpressions smartExpressions;
+    private final ObjectMapper objectMapper;
+    private final SequentialWorkflow sequentialWorkflow;
+
     public DefaultForWorkflow() {
         super(
             ForTask.class,
             Dependencies.INSTANCE.smartExpressions,
+            Dependencies.INSTANCE.transformation,
             Dependencies.INSTANCE.objectMapper,
             StartedTimestampSource.WORKFLOW_RUN,
             Dependencies.INSTANCE.durations
         );
+        this.smartExpressions = Dependencies.INSTANCE.smartExpressions;
+        this.objectMapper = Dependencies.INSTANCE.objectMapper;
+        this.sequentialWorkflow = Dependencies.INSTANCE.sequentialWorkflow;
     }
 
     @Override
@@ -44,16 +53,15 @@ public final class DefaultForWorkflow
             ) {
                 break;
             }
-            executionResult =
-                Dependencies.INSTANCE.sequentialWorkflow.executionResult(
-                    executionResult.context(),
-                    startedTaskDescriptor.reference(),
-                    JsonPointer.empty().appendProperty("do"),
-                    startedTaskDescriptor.definition(),
-                    taskDefinition.getDo(),
-                    executionResult.output(),
-                    taskScope
-                );
+            executionResult = sequentialWorkflow.executionResult(
+                executionResult.context(),
+                startedTaskDescriptor.reference(),
+                JsonPointer.empty().appendProperty("do"),
+                startedTaskDescriptor.definition(),
+                taskDefinition.getDo(),
+                executionResult.output(),
+                taskScope
+            );
         }
         return executionResult;
     }
@@ -67,11 +75,7 @@ public final class DefaultForWorkflow
         if (expression == null) {
             return true;
         }
-        return Dependencies.INSTANCE.smartExpressions.asBoolean(
-            expression,
-            input,
-            expressionScope
-        );
+        return smartExpressions.asBoolean(expression, input, expressionScope);
     }
 
     private List<JsonNode> items(
@@ -82,16 +86,12 @@ public final class DefaultForWorkflow
         var in = taskDefinition.getFor().getIn();
         var expression = in.getForInExpression();
         if (expression != null) {
-            return Dependencies.INSTANCE.smartExpressions.asList(
-                expression,
-                input,
-                expressionScope
-            );
+            return smartExpressions.asList(expression, input, expressionScope);
         }
         return in
             .getForInInlineArray()
             .stream()
-            .<JsonNode>map(Dependencies.INSTANCE.objectMapper::valueToTree)
+            .<JsonNode>map(objectMapper::valueToTree)
             .toList();
     }
 }

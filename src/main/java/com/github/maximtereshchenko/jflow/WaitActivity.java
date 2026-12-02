@@ -11,12 +11,14 @@ final class WaitActivity extends WorkflowAdapterActivity<WaitTask> {
 
     WaitActivity(
         SmartExpressions smartExpressions,
+        Transformation transformation,
         ObjectMapper objectMapper,
         Durations durations
     ) {
         super(
             WaitTask.class,
             smartExpressions,
+            transformation,
             objectMapper,
             StartedTimestampSource.WORKFLOW_CURRENT_TIME,
             durations

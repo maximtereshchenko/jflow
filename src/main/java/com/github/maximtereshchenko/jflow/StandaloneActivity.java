@@ -9,10 +9,17 @@ abstract class StandaloneActivity<T extends TaskBase> extends BaseActivity<T> {
     StandaloneActivity(
         Class<T> type,
         SmartExpressions smartExpressions,
+        Transformation transformation,
         ObjectMapper objectMapper,
         StartedTimestampSource startedTimestampSource
     ) {
-        super(type, smartExpressions, objectMapper, startedTimestampSource);
+        super(
+            type,
+            smartExpressions,
+            transformation,
+            objectMapper,
+            startedTimestampSource
+        );
     }
 
     @Override

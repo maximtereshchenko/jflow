@@ -13,6 +13,7 @@ enum Dependencies {
 
     final ObjectMapper objectMapper;
     final SmartExpressions smartExpressions;
+    final Transformation transformation;
     final Durations durations;
     final Uris uris;
     final SequentialWorkflow sequentialWorkflow;
@@ -29,6 +30,7 @@ enum Dependencies {
         this.smartExpressions = new SmartExpressions(
             new Expressions(objectMapper)
         );
+        this.transformation = new Transformation(smartExpressions);
         this.durations = new Durations(smartExpressions);
         this.uris = new Uris();
         this.activityOptions = ActivityOptions.newBuilder()
@@ -38,7 +40,12 @@ enum Dependencies {
             )
             .build();
         this.sequentialWorkflow = new SequentialWorkflow(
-            new WaitActivity(smartExpressions, objectMapper, durations),
+            new WaitActivity(
+                smartExpressions,
+                transformation,
+                objectMapper,
+                durations
+            ),
             durations,
             activityOptions
         );

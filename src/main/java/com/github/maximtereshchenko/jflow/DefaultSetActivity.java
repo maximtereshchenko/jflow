@@ -13,11 +13,13 @@ final class DefaultSetActivity
 
     DefaultSetActivity(
         SmartExpressions smartExpressions,
+        Transformation transformation,
         ObjectMapper objectMapper
     ) {
         super(
             SetTask.class,
             smartExpressions,
+            transformation,
             objectMapper,
             StartedTimestampSource.ACTIVITY
         );

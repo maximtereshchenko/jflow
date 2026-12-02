@@ -30,12 +30,14 @@ final class DefaultCallHttpActivity
 
     DefaultCallHttpActivity(
         SmartExpressions smartExpressions,
+        Transformation transformation,
         ObjectMapper objectMapper,
         Uris uris
     ) {
         super(
             CallHTTP.class,
             smartExpressions,
+            transformation,
             objectMapper,
             StartedTimestampSource.ACTIVITY
         );

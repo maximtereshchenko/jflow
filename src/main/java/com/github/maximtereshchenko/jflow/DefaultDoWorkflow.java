@@ -9,14 +9,18 @@ public final class DefaultDoWorkflow
     implements DoWorkflow
 {
 
+    private final SequentialWorkflow sequentialWorkflow;
+
     public DefaultDoWorkflow() {
         super(
             DoTask.class,
             Dependencies.INSTANCE.smartExpressions,
+            Dependencies.INSTANCE.transformation,
             Dependencies.INSTANCE.objectMapper,
             StartedTimestampSource.WORKFLOW_RUN,
             Dependencies.INSTANCE.durations
         );
+        this.sequentialWorkflow = Dependencies.INSTANCE.sequentialWorkflow;
     }
 
     @Override
@@ -27,7 +31,7 @@ public final class DefaultDoWorkflow
         JsonNode input,
         ExpressionScope expressionScope
     ) {
-        return Dependencies.INSTANCE.sequentialWorkflow.executionResult(
+        return sequentialWorkflow.executionResult(
             context,
             startedTaskDescriptor.reference(),
             JsonPointer.empty().appendProperty("do"),
