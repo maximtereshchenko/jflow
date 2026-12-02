@@ -3,15 +3,10 @@ package com.github.maximtereshchenko.jflow;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.serverlessworkflow.api.types.TaskBase;
-import io.temporal.failure.ApplicationFailure;
-import io.temporal.failure.CanceledFailure;
-import io.temporal.workflow.Workflow;
-import java.time.Duration;
-import java.util.concurrent.atomic.AtomicReference;
 
 abstract class WorkflowAdapterActivity<T extends TaskBase> extends BaseActivity<T> {
 
-    private final Durations durations;
+    private final Timeouts timeouts;
 
     WorkflowAdapterActivity(
         Class<T> type,
@@ -20,7 +15,7 @@ abstract class WorkflowAdapterActivity<T extends TaskBase> extends BaseActivity<
         Validation validation,
         ObjectMapper objectMapper,
         StartedTimestampSource startedTimestampSource,
-        Durations durations
+        Timeouts timeouts
     ) {
         super(
             type,
@@ -30,7 +25,7 @@ abstract class WorkflowAdapterActivity<T extends TaskBase> extends BaseActivity<
             objectMapper,
             startedTimestampSource
         );
-        this.durations = durations;
+        this.timeouts = timeouts;
     }
 
     @Override
@@ -49,65 +44,17 @@ abstract class WorkflowAdapterActivity<T extends TaskBase> extends BaseActivity<
                 expressionScope
             );
         }
-        return durations
-            .duration(
-                timeout.getTaskTimeoutDefinition().getAfter(),
-                startedTaskDescriptor.input(),
-                expressionScope
-            )
-            .map(duration ->
-                executionResultWithTimeout(
-                    context,
-                    taskDefinition,
-                    startedTaskDescriptor,
-                    expressionScope,
-                    duration
-                )
-            )
-            .orElseGet(() ->
+        return timeouts.execute(
+            timeout.getTaskTimeoutDefinition(),
+            startedTaskDescriptor.input(),
+            expressionScope,
+            () ->
                 executionResult(
                     context,
                     taskDefinition,
                     startedTaskDescriptor,
                     expressionScope
                 )
-            );
-    }
-
-    private ExecutionResult executionResultWithTimeout(
-        JsonNode context,
-        T taskDefinition,
-        StartedTaskDescriptor startedTaskDescriptor,
-        ExpressionScope expressionScope,
-        Duration timeout
-    ) {
-        var reference = new AtomicReference<ExecutionResult>();
-        var scope = Workflow.newCancellationScope(() ->
-            reference.set(
-                executionResult(
-                    context,
-                    taskDefinition,
-                    startedTaskDescriptor,
-                    expressionScope
-                )
-            )
         );
-        Workflow.newTimer(timeout).thenApply(ignore -> {
-            scope.cancel();
-            return null;
-        });
-        try {
-            scope.run();
-        } catch (CanceledFailure e) {
-            throw ApplicationFailure.newNonRetryableFailureWithCause(
-                "Task '%s' timed out after '%s'".formatted(
-                    startedTaskDescriptor.name(),
-                    timeout
-                ),
-                ErrorCode.TIMEOUT,
-                e
-            );
-        }
-        return reference.get();
     }
 }

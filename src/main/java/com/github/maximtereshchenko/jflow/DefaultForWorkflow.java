@@ -23,7 +23,7 @@ public final class DefaultForWorkflow
             Dependencies.INSTANCE.validation,
             Dependencies.INSTANCE.objectMapper,
             StartedTimestampSource.WORKFLOW_RUN,
-            Dependencies.INSTANCE.durations
+            Dependencies.INSTANCE.timeouts
         );
         this.smartExpressions = Dependencies.INSTANCE.smartExpressions;
         this.objectMapper = Dependencies.INSTANCE.objectMapper;

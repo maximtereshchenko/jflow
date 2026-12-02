@@ -19,7 +19,7 @@ public final class DefaultDoWorkflow
             Dependencies.INSTANCE.validation,
             Dependencies.INSTANCE.objectMapper,
             StartedTimestampSource.WORKFLOW_RUN,
-            Dependencies.INSTANCE.durations
+            Dependencies.INSTANCE.timeouts
         );
         this.sequentialWorkflow = Dependencies.INSTANCE.sequentialWorkflow;
     }

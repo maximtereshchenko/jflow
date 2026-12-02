@@ -13,11 +13,13 @@ import java.util.UUID;
 
 public final class SpecificationWorkflow implements DynamicWorkflow {
 
+    private final Timeouts timeouts;
     private final Transformation transformation;
     private final Validation validation;
     private final SequentialWorkflow sequentialWorkflow;
 
     public SpecificationWorkflow() {
+        this.timeouts = Dependencies.INSTANCE.timeouts;
         this.transformation = Dependencies.INSTANCE.transformation;
         this.validation = Dependencies.INSTANCE.validation;
         this.sequentialWorkflow = Dependencies.INSTANCE.sequentialWorkflow;
@@ -27,14 +29,32 @@ public final class SpecificationWorkflow implements DynamicWorkflow {
     public Object execute(EncodedValues args) {
         var workflowDescriptor = workflowDescriptor(args);
         var workflow = workflow(workflowDescriptor);
-        validation.validate(workflow.getInput(), workflowDescriptor.input());
         var expressionScope = new ExpressionScope().with(workflowDescriptor);
+        var timeout = workflow.getTimeout();
+        if (timeout == null) {
+            return output(workflow, workflowDescriptor, expressionScope);
+        }
+        return timeouts.execute(
+            timeout.getTimeoutDefinition(),
+            workflowDescriptor.input(),
+            expressionScope,
+            () -> output(workflow, workflowDescriptor, expressionScope)
+        );
+    }
+
+    private JsonNode output(
+        io.serverlessworkflow.api.types.Workflow workflow,
+        WorkflowDescriptor workflowDescriptor,
+        ExpressionScope expressionScope
+    ) {
+        validation.validate(workflow.getInput(), workflowDescriptor.input());
+        var workflowScope = expressionScope;
         var transformedInput = transformation.transformed(
             workflow.getInput(),
             workflowDescriptor.input(),
-            expressionScope
+            workflowScope
         );
-        expressionScope = expressionScope.withContext(transformedInput);
+        workflowScope = workflowScope.withContext(transformedInput);
         var executionResult = sequentialWorkflow.executionResult(
             transformedInput,
             JsonPointer.empty(),
@@ -42,12 +62,12 @@ public final class SpecificationWorkflow implements DynamicWorkflow {
             workflowDescriptor.definition(),
             workflow.getDo(),
             transformedInput,
-            expressionScope
+            workflowScope
         );
         var transformedOutput = transformation.transformed(
             workflow.getOutput(),
             executionResult.output(),
-            expressionScope.withContext(executionResult.context())
+            workflowScope.withContext(executionResult.context())
         );
         validation.validate(workflow.getOutput(), transformedOutput);
         return transformedOutput;

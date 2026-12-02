@@ -14,7 +14,8 @@ final class WaitActivity extends WorkflowAdapterActivity<WaitTask> {
         Transformation transformation,
         Validation validation,
         ObjectMapper objectMapper,
-        Durations durations
+        Durations durations,
+        Timeouts timeouts
     ) {
         super(
             WaitTask.class,
@@ -23,7 +24,7 @@ final class WaitActivity extends WorkflowAdapterActivity<WaitTask> {
             validation,
             objectMapper,
             StartedTimestampSource.WORKFLOW_CURRENT_TIME,
-            durations
+            timeouts
         );
         this.durations = durations;
     }

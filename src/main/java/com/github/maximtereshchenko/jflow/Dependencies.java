@@ -15,7 +15,7 @@ enum Dependencies {
     final SmartExpressions smartExpressions;
     final Transformation transformation;
     final Validation validation;
-    final Durations durations;
+    final Timeouts timeouts;
     final Uris uris;
     final SequentialWorkflow sequentialWorkflow;
     final ActivityOptions activityOptions;
@@ -33,7 +33,8 @@ enum Dependencies {
         );
         this.transformation = new Transformation(smartExpressions);
         this.validation = new Validation(objectMapper);
-        this.durations = new Durations(smartExpressions);
+        var durations = new Durations(smartExpressions);
+        this.timeouts = new Timeouts(durations);
         this.uris = new Uris();
         this.activityOptions = ActivityOptions.newBuilder()
             .setStartToCloseTimeout(Duration.ofSeconds(Integer.MAX_VALUE))
@@ -47,7 +48,8 @@ enum Dependencies {
                 transformation,
                 validation,
                 objectMapper,
-                durations
+                durations,
+                timeouts
             ),
             durations,
             activityOptions
