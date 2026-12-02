@@ -1,0 +1,14 @@
+{
+  "request": {
+    "urlPath": "/redirect"
+  },
+  "response": {
+    "status": 302,
+    "headers": {
+      "location": "{{jsonPath request.body '$.url'}}"
+    },
+    "transformers": [
+      "response-template"
+    ]
+  }
+}

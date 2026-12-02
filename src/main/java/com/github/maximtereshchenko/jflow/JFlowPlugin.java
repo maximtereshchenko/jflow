@@ -19,6 +19,9 @@ final class JFlowPlugin extends SimplePlugin {
                                     .setStartToCloseTimeout(
                                         Dependencies.INSTANCE.activityOptions.getStartToCloseTimeout()
                                     )
+                                    .setRetryOptions(
+                                        Dependencies.INSTANCE.activityOptions.getRetryOptions()
+                                    )
                                     .build()
                             )
                             .build(),
@@ -29,8 +32,16 @@ final class JFlowPlugin extends SimplePlugin {
                 )
                 .registerActivitiesImplementations(
                     workflowDefinitionActivity,
-                    Dependencies.INSTANCE.expressionsActivity,
-                    Dependencies.INSTANCE.setActivity
+                    Dependencies.INSTANCE.smartExpressions,
+                    new DefaultSetActivity(
+                        Dependencies.INSTANCE.smartExpressions,
+                        Dependencies.INSTANCE.objectMapper
+                    ),
+                    new DefaultCallHttpActivity(
+                        Dependencies.INSTANCE.smartExpressions,
+                        Dependencies.INSTANCE.objectMapper,
+                        Dependencies.INSTANCE.uris
+                    )
                 )
                 .customizeDataConverter(_ ->
                     DefaultDataConverter.newDefaultInstance().withPayloadConverterOverrides(

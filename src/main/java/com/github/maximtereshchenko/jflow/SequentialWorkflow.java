@@ -63,6 +63,17 @@ final class SequentialWorkflow {
                 notStartedTaskDescriptor,
                 expressionScope
             );
+            case CallTask callTask -> switch (callTask.get()) {
+                case CallHTTP _ -> Workflow.newActivityStub(
+                    CallHttpActivity.class,
+                    Dependencies.INSTANCE.activityOptions
+                ).executionResult(
+                    context,
+                    notStartedTaskDescriptor,
+                    expressionScope
+                );
+                default -> throw new IllegalStateException();
+            };
             case WaitTask _ -> waitActivity.executionResult(
                 context,
                 notStartedTaskDescriptor,

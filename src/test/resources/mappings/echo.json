@@ -1,0 +1,14 @@
+{
+  "id": "00000000-0000-0000-0000-000000000001",
+  "request": {
+    "urlPathPattern": "/echo.*"
+  },
+  "response": {
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "transformers": [
+      "echo"
+    ]
+  }
+}

@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.module.SimpleModule;
 import io.serverlessworkflow.api.WorkflowFormat;
 import io.temporal.activity.ActivityOptions;
+import io.temporal.common.RetryOptions;
 import java.time.Duration;
 
 enum Dependencies {
@@ -13,8 +14,7 @@ enum Dependencies {
     final ObjectMapper objectMapper;
     final SmartExpressions smartExpressions;
     final Durations durations;
-    final ExpressionsActivity expressionsActivity;
-    final SetActivity setActivity;
+    final Uris uris;
     final SequentialWorkflow sequentialWorkflow;
     final ActivityOptions activityOptions;
 
@@ -26,18 +26,19 @@ enum Dependencies {
             .registerModule(
                 new SimpleModule().addSerializer(new JsonPointerSerializer())
             );
-        this.expressionsActivity = new Expressions(objectMapper);
-        this.smartExpressions = new SmartExpressions(expressionsActivity);
-        this.durations = new Durations(smartExpressions);
-        this.setActivity = new DefaultSetActivity(
-            smartExpressions,
-            objectMapper
+        this.smartExpressions = new SmartExpressions(
+            new Expressions(objectMapper)
         );
+        this.durations = new Durations(smartExpressions);
+        this.uris = new Uris();
         this.sequentialWorkflow = new SequentialWorkflow(
             new WaitActivity(smartExpressions, objectMapper, durations)
         );
         this.activityOptions = ActivityOptions.newBuilder()
             .setStartToCloseTimeout(Duration.ofSeconds(Integer.MAX_VALUE))
+            .setRetryOptions(
+                RetryOptions.newBuilder().setMaximumAttempts(1).build()
+            )
             .build();
     }
 }

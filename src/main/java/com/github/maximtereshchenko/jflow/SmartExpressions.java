@@ -3,7 +3,9 @@ package com.github.maximtereshchenko.jflow;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.temporal.failure.ApplicationFailure;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 final class SmartExpressions implements ExpressionsActivity {
 
@@ -29,12 +31,7 @@ final class SmartExpressions implements ExpressionsActivity {
     ) {
         var jsonNode = evaluated(expression, input, expressionScope);
         if (!jsonNode.isBoolean()) {
-            throw ApplicationFailure.newNonRetryableFailure(
-                "Expression '%s' evaluated to non-boolean".formatted(
-                    expression
-                ),
-                ErrorCode.VALIDATION
-            );
+            throw applicationFailure("non-boolean", expression, jsonNode);
         }
         return jsonNode.asBoolean();
     }
@@ -46,12 +43,7 @@ final class SmartExpressions implements ExpressionsActivity {
     ) {
         var jsonNode = evaluated(expression, input, expressionScope);
         if (!jsonNode.isTextual()) {
-            throw ApplicationFailure.newNonRetryableFailure(
-                "Expression '%s' evaluated to non-boolean".formatted(
-                    expression
-                ),
-                ErrorCode.VALIDATION
-            );
+            throw applicationFailure("non-string", expression, jsonNode);
         }
         return jsonNode.asText();
     }
@@ -63,19 +55,54 @@ final class SmartExpressions implements ExpressionsActivity {
     ) {
         var jsonNode = evaluated(expression, input, expressionScope);
         if (!jsonNode.isArray()) {
-            throw ApplicationFailure.newNonRetryableFailure(
-                "Expression '%s' evaluated to non-array".formatted(expression),
-                ErrorCode.VALIDATION
-            );
+            throw applicationFailure("non-array", expression, jsonNode);
         }
-        return asList(jsonNode);
-    }
-
-    private List<JsonNode> asList(JsonNode array) {
         var list = new ArrayList<JsonNode>();
-        for (var jsonNode : array) {
-            list.add(jsonNode);
+        for (var item : jsonNode) {
+            list.add(item);
         }
         return list;
+    }
+
+    Map<String, String> asMap(
+        String expression,
+        Object input,
+        ExpressionScope expressionScope
+    ) {
+        var jsonNode = evaluated(expression, input, expressionScope);
+        if (!jsonNode.isObject()) {
+            throw nonObjectFailure(expression, jsonNode);
+        }
+        var map = new HashMap<String, String>();
+        for (var entry : jsonNode.properties()) {
+            var value = entry.getValue();
+            if (!value.isTextual()) {
+                throw nonObjectFailure(expression, jsonNode);
+            }
+            map.put(entry.getKey(), value.asText());
+        }
+        return map;
+    }
+
+    private ApplicationFailure applicationFailure(
+        String result,
+        String expression,
+        JsonNode jsonNode
+    ) {
+        return ApplicationFailure.newNonRetryableFailure(
+            "Expression '%s' evaluated to %s:%n%s".formatted(
+                expression,
+                result,
+                jsonNode.toPrettyString()
+            ),
+            ErrorCode.VALIDATION
+        );
+    }
+
+    private ApplicationFailure nonObjectFailure(
+        String expression,
+        JsonNode jsonNode
+    ) {
+        return applicationFailure("non-object", expression, jsonNode);
     }
 }
