@@ -31,14 +31,16 @@ enum Dependencies {
         );
         this.durations = new Durations(smartExpressions);
         this.uris = new Uris();
-        this.sequentialWorkflow = new SequentialWorkflow(
-            new WaitActivity(smartExpressions, objectMapper, durations)
-        );
         this.activityOptions = ActivityOptions.newBuilder()
             .setStartToCloseTimeout(Duration.ofSeconds(Integer.MAX_VALUE))
             .setRetryOptions(
                 RetryOptions.newBuilder().setMaximumAttempts(1).build()
             )
             .build();
+        this.sequentialWorkflow = new SequentialWorkflow(
+            new WaitActivity(smartExpressions, objectMapper, durations),
+            durations,
+            activityOptions
+        );
     }
 }

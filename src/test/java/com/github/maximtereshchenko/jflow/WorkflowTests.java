@@ -3,6 +3,8 @@ package com.github.maximtereshchenko.jflow;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.github.tomakehurst.wiremock.core.WireMockConfiguration;
+import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import io.temporal.client.WorkflowFailedException;
 import io.temporal.failure.ApplicationFailure;
 import java.io.IOException;
@@ -11,9 +13,20 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.extension.RegisterExtension;
 
 @ExtendWith(JFlowExtension.class)
 final class WorkflowTests {
+
+    @RegisterExtension
+    private final WireMockExtension wireMockExtension =
+        WireMockExtension.newInstance()
+            .options(
+                WireMockConfiguration.wireMockConfig()
+                    .dynamicPort()
+                    .extensionScanningEnabled(true)
+            )
+            .build();
 
     @Test
     void givenNoTasks_thenWorkflowOutputEqualsWorkflowInput(Workflows workflows)
@@ -1160,5 +1173,48 @@ final class WorkflowTests {
             );
     }
 
-    //todo activity timeout
+    @Test
+    void givenActivityExceedingTimeout_thenFaultsWithTimeoutError(
+        Workflows workflows
+    ) {
+        assertThatThrownBy(() ->
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "slowWait": {
+                        "timeout": {
+                          "after": {
+                            "seconds": 1
+                          }
+                        },
+                        "call": "http",
+                        "with": {
+                          "method": "get",
+                          "endpoint": "%s/wait"
+                        }
+                      }
+                    }
+                  ]
+                }
+                """.formatted(
+                    wireMockExtension.getRuntimeInfo().getHttpBaseUrl()
+                )
+            )
+        )
+            .isInstanceOf(WorkflowFailedException.class)
+            .cause()
+            .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
+                assertThat(failure.getType()).isEqualTo(
+                    "https://open-workflow-specification.org/spec/1.0.0/errors/timeout"
+                )
+            );
+    }
 }

@@ -1,0 +1,10 @@
+{
+  "request": {
+    "method": "GET",
+    "urlPath": "/wait"
+  },
+  "response": {
+    "status": 200,
+    "fixedDelayMilliseconds": 2000
+  }
+}
