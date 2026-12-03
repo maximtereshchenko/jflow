@@ -8,21 +8,27 @@ import io.temporal.api.enums.v1.TimeoutType;
 import io.temporal.failure.ActivityFailure;
 import io.temporal.failure.ApplicationFailure;
 import io.temporal.failure.TimeoutFailure;
+import io.temporal.workflow.Async;
+import io.temporal.workflow.Promise;
 import io.temporal.workflow.Workflow;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
 final class SequentialWorkflow {
 
+    private final ExecutionPolicy executionPolicy;
     private final WaitActivity waitActivity;
     private final Durations durations;
     private final ActivityOptions activityOptions;
 
     SequentialWorkflow(
+        ExecutionPolicy executionPolicy,
         WaitActivity waitActivity,
         Durations durations,
         ActivityOptions activityOptions
     ) {
+        this.executionPolicy = executionPolicy;
         this.waitActivity = waitActivity;
         this.durations = durations;
         this.activityOptions = activityOptions;
@@ -35,31 +41,69 @@ final class SequentialWorkflow {
         JsonNode definition,
         List<TaskItem> taskItems,
         JsonNode input,
+        ExpressionScope expressionScope,
+        AggregationPolicy aggregationPolicy
+    ) {
+        var promises = new ArrayList<Promise<ExecutionResult>>();
+        var cancellationScope = Workflow.newCancellationScope(() ->
+            collectPromises(
+                promises,
+                context,
+                head,
+                jsonPointer,
+                definition,
+                taskItems,
+                input,
+                expressionScope
+            )
+        );
+        cancellationScope.run();
+        if (promises.isEmpty()) {
+            return new ExecutionResult(context, input);
+        }
+        return aggregationPolicy.output(cancellationScope, promises, context);
+    }
+
+    private void collectPromises(
+        List<Promise<ExecutionResult>> promises,
+        JsonNode context,
+        JsonPointer head,
+        JsonPointer jsonPointer,
+        JsonNode definition,
+        List<TaskItem> taskItems,
+        JsonNode input,
         ExpressionScope expressionScope
     ) {
-        var executionResult = new ExecutionResult(context, input);
-        var taskScope = expressionScope;
         var taskHead = head.append(jsonPointer);
         var taskItemArray = definition.at(jsonPointer);
+        var promise = Async.function(() -> new ExecutionResult(context, input));
         for (var i = 0; i < taskItems.size(); i++) {
             var taskItem = taskItems.get(i);
             var innerJsonPointer = JsonPointer.empty()
                 .appendIndex(i)
                 .appendProperty(taskItem.getName());
-            executionResult = executionResultWithTimeout(
-                executionResult.context(),
-                taskItem.getTask(),
-                new NotStartedTaskDescriptor(
-                    taskItem.getName(),
-                    taskHead.append(innerJsonPointer),
-                    taskItemArray.at(innerJsonPointer),
-                    executionResult.output()
-                ),
-                taskScope
+            var executionResult = executionPolicy.executionResult(
+                promise,
+                context,
+                input
             );
-            taskScope = taskScope.withContext(executionResult.context());
+            promise = Async.function(() ->
+                executionResultWithTimeout(
+                    executionResult.context(),
+                    taskItem.getTask(),
+                    new NotStartedTaskDescriptor(
+                        taskItem.getName(),
+                        taskHead.append(innerJsonPointer),
+                        taskItemArray.at(innerJsonPointer),
+                        executionResult.output()
+                    ),
+                    expressionScope
+                        .withContext(executionResult.context())
+                        .withInput(executionResult.output())
+                )
+            );
+            promises.add(promise);
         }
-        return executionResult;
     }
 
     private ExecutionResult executionResultWithTimeout(
@@ -137,6 +181,13 @@ final class SequentialWorkflow {
             );
             case ForTask _ -> Workflow.newChildWorkflowStub(
                 ForWorkflow.class
+            ).executionResult(
+                context,
+                notStartedTaskDescriptor,
+                expressionScope
+            );
+            case ForkTask _ -> Workflow.newChildWorkflowStub(
+                ForkWorkflow.class
             ).executionResult(
                 context,
                 notStartedTaskDescriptor,

@@ -5,27 +5,36 @@ import com.fasterxml.jackson.databind.JsonNode;
 import io.serverlessworkflow.api.types.DoTask;
 
 public final class DefaultDoWorkflow
-    extends WorkflowAdapterActivity<DoTask>
-    implements DoWorkflow
+    implements TaskExecution<DoTask>, DoWorkflow
 {
 
+    private final Activity<DoTask> activity;
     private final SequentialWorkflow sequentialWorkflow;
+    private final AggregationPolicy aggregationPolicy;
 
     public DefaultDoWorkflow() {
-        super(
+        this.activity = new Activity<>(
             DoTask.class,
+            StartedTimestampSource.WORKFLOW_RUN,
+            Dependencies.INSTANCE.taskTimeoutPolicy,
+            this,
             Dependencies.INSTANCE.smartExpressions,
             Dependencies.INSTANCE.transformation,
             Dependencies.INSTANCE.validation,
-            Dependencies.INSTANCE.objectMapper,
-            StartedTimestampSource.WORKFLOW_RUN,
-            Dependencies.INSTANCE.timeouts
+            Dependencies.INSTANCE.objectMapper
         );
-        this.sequentialWorkflow = Dependencies.INSTANCE.sequentialWorkflow;
+        this.sequentialWorkflow = new SequentialWorkflow(
+            Dependencies.INSTANCE.synchronousExecutionPolicy,
+            Dependencies.INSTANCE.waitActivity,
+            Dependencies.INSTANCE.durations,
+            Dependencies.INSTANCE.activityOptions
+        );
+        this.aggregationPolicy =
+            Dependencies.INSTANCE.lastExecutionResultAggregationPolicy;
     }
 
     @Override
-    ExecutionResult executionResult(
+    public ExecutionResult executionResult(
         JsonNode context,
         DoTask taskDefinition,
         StartedTaskDescriptor startedTaskDescriptor,
@@ -39,6 +48,20 @@ public final class DefaultDoWorkflow
             startedTaskDescriptor.definition(),
             taskDefinition.getDo(),
             input,
+            expressionScope,
+            aggregationPolicy
+        );
+    }
+
+    @Override
+    public ExecutionResult executionResult(
+        JsonNode context,
+        NotStartedTaskDescriptor notStartedTaskDescriptor,
+        ExpressionScope expressionScope
+    ) {
+        return activity.executionResult(
+            context,
+            notStartedTaskDescriptor,
             expressionScope
         );
     }

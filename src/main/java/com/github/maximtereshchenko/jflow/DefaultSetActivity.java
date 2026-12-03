@@ -4,32 +4,33 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.serverlessworkflow.api.types.SetTask;
 
-final class DefaultSetActivity
-    extends StandaloneActivity<SetTask>
-    implements SetActivity
-{
+final class DefaultSetActivity implements TaskExecution<SetTask>, SetActivity {
 
+    private final Activity<SetTask> activity;
     private final SmartExpressions smartExpressions;
 
     DefaultSetActivity(
+        NoTimeoutPolicy noTimeoutPolicy,
         SmartExpressions smartExpressions,
         Transformation transformation,
         Validation validation,
         ObjectMapper objectMapper
     ) {
-        super(
+        this.activity = new Activity<>(
             SetTask.class,
+            StartedTimestampSource.ACTIVITY,
+            noTimeoutPolicy,
+            this,
             smartExpressions,
             transformation,
             validation,
-            objectMapper,
-            StartedTimestampSource.ACTIVITY
+            objectMapper
         );
         this.smartExpressions = smartExpressions;
     }
 
     @Override
-    ExecutionResult executionResult(
+    public ExecutionResult executionResult(
         JsonNode context,
         SetTask taskDefinition,
         StartedTaskDescriptor startedTaskDescriptor,
@@ -43,6 +44,19 @@ final class DefaultSetActivity
                 input,
                 expressionScope
             )
+        );
+    }
+
+    @Override
+    public ExecutionResult executionResult(
+        JsonNode context,
+        NotStartedTaskDescriptor notStartedTaskDescriptor,
+        ExpressionScope expressionScope
+    ) {
+        return activity.executionResult(
+            context,
+            notStartedTaskDescriptor,
+            expressionScope
         );
     }
 }

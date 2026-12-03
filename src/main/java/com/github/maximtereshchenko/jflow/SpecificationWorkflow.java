@@ -17,12 +17,20 @@ public final class SpecificationWorkflow implements DynamicWorkflow {
     private final Transformation transformation;
     private final Validation validation;
     private final SequentialWorkflow sequentialWorkflow;
+    private final AggregationPolicy aggregationPolicy;
 
     public SpecificationWorkflow() {
         this.timeouts = Dependencies.INSTANCE.timeouts;
         this.transformation = Dependencies.INSTANCE.transformation;
         this.validation = Dependencies.INSTANCE.validation;
-        this.sequentialWorkflow = Dependencies.INSTANCE.sequentialWorkflow;
+        this.sequentialWorkflow = new SequentialWorkflow(
+            Dependencies.INSTANCE.synchronousExecutionPolicy,
+            Dependencies.INSTANCE.waitActivity,
+            Dependencies.INSTANCE.durations,
+            Dependencies.INSTANCE.activityOptions
+        );
+        this.aggregationPolicy =
+            Dependencies.INSTANCE.lastExecutionResultAggregationPolicy;
     }
 
     @Override
@@ -62,7 +70,8 @@ public final class SpecificationWorkflow implements DynamicWorkflow {
             workflowDescriptor.definition(),
             workflow.getDo(),
             transformedInput,
-            workflowScope
+            workflowScope,
+            aggregationPolicy
         );
         var transformedOutput = transformation.transformed(
             workflow.getOutput(),

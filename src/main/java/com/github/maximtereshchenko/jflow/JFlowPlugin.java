@@ -27,19 +27,22 @@ final class JFlowPlugin extends SimplePlugin {
                             .build(),
                         SpecificationWorkflow.class,
                         DefaultDoWorkflow.class,
-                        DefaultForWorkflow.class
+                        DefaultForWorkflow.class,
+                        DefaultForkWorkflow.class
                     )
                 )
                 .registerActivitiesImplementations(
                     workflowDefinitionActivity,
                     Dependencies.INSTANCE.smartExpressions,
                     new DefaultSetActivity(
+                        Dependencies.INSTANCE.noTimeoutPolicy,
                         Dependencies.INSTANCE.smartExpressions,
                         Dependencies.INSTANCE.transformation,
                         Dependencies.INSTANCE.validation,
                         Dependencies.INSTANCE.objectMapper
                     ),
                     new DefaultCallHttpActivity(
+                        Dependencies.INSTANCE.noTimeoutPolicy,
                         Dependencies.INSTANCE.smartExpressions,
                         Dependencies.INSTANCE.transformation,
                         Dependencies.INSTANCE.validation,

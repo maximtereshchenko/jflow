@@ -2,13 +2,13 @@ package com.github.maximtereshchenko.jflow;
 
 import io.serverlessworkflow.api.WorkflowFormat;
 import io.serverlessworkflow.api.WorkflowReader;
-import io.temporal.api.history.v1.HistoryEvent;
-import io.temporal.api.history.v1.TimerStartedEventAttributes;
 import io.temporal.client.WorkflowClient;
 import io.temporal.client.WorkflowOptions;
 import io.temporal.worker.Worker;
 import java.io.IOException;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 final class Workflows {
@@ -55,18 +55,39 @@ final class Workflows {
         var workflowExecution = workflow.start(input);
         return new Execution(
             workflow.getResult(Object.class),
-            workflowClient
-                .streamHistory(workflowExecution.getWorkflowId())
-                .filter(HistoryEvent::hasTimerStartedEventAttributes)
-                .map(HistoryEvent::getTimerStartedEventAttributes)
-                .map(TimerStartedEventAttributes::getStartToFireTimeout)
-                .map(duration ->
+            timers(workflowExecution.getWorkflowId())
+        );
+    }
+
+    private List<Duration> timers(String workflowId) {
+        var timers = new ArrayList<Duration>();
+        for (var historyEvent : workflowClient
+            .fetchHistory(workflowId)
+            .getEvents()) {
+            if (historyEvent.hasTimerStartedEventAttributes()) {
+                var duration = historyEvent
+                    .getTimerStartedEventAttributes()
+                    .getStartToFireTimeout();
+                timers.add(
                     Duration.ofSeconds(
                         duration.getSeconds(),
                         duration.getNanos()
                     )
-                )
-                .toList()
-        );
+                );
+            }
+            if (
+                historyEvent.hasChildWorkflowExecutionStartedEventAttributes()
+            ) {
+                timers.addAll(
+                    timers(
+                        historyEvent
+                            .getChildWorkflowExecutionStartedEventAttributes()
+                            .getWorkflowExecution()
+                            .getWorkflowId()
+                    )
+                );
+            }
+        }
+        return timers;
     }
 }

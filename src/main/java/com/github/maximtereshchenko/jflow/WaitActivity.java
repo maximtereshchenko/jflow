@@ -5,32 +5,34 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import io.serverlessworkflow.api.types.WaitTask;
 import io.temporal.workflow.Workflow;
 
-final class WaitActivity extends WorkflowAdapterActivity<WaitTask> {
+final class WaitActivity implements TaskExecution<WaitTask> {
 
+    private final Activity<WaitTask> activity;
     private final Durations durations;
 
     WaitActivity(
+        TaskTimeoutPolicy taskTimeoutPolicy,
         SmartExpressions smartExpressions,
         Transformation transformation,
         Validation validation,
         ObjectMapper objectMapper,
-        Durations durations,
-        Timeouts timeouts
+        Durations durations
     ) {
-        super(
+        this.activity = new Activity<>(
             WaitTask.class,
+            StartedTimestampSource.WORKFLOW_CURRENT_TIME,
+            taskTimeoutPolicy,
+            this,
             smartExpressions,
             transformation,
             validation,
-            objectMapper,
-            StartedTimestampSource.WORKFLOW_CURRENT_TIME,
-            timeouts
+            objectMapper
         );
         this.durations = durations;
     }
 
     @Override
-    ExecutionResult executionResult(
+    public ExecutionResult executionResult(
         JsonNode context,
         WaitTask taskDefinition,
         StartedTaskDescriptor startedTaskDescriptor,
@@ -41,5 +43,17 @@ final class WaitActivity extends WorkflowAdapterActivity<WaitTask> {
             .duration(taskDefinition.getWait(), input, expressionScope)
             .ifPresent(Workflow::sleep);
         return new ExecutionResult(context, input);
+    }
+
+    ExecutionResult executionResult(
+        JsonNode context,
+        NotStartedTaskDescriptor notStartedTaskDescriptor,
+        ExpressionScope expressionScope
+    ) {
+        return activity.executionResult(
+            context,
+            notStartedTaskDescriptor,
+            expressionScope
+        );
     }
 }

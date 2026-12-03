@@ -12,13 +12,21 @@ enum Dependencies {
     INSTANCE;
 
     final ObjectMapper objectMapper;
+    final NoTimeoutPolicy noTimeoutPolicy;
+    final Uris uris;
+    final ActivityOptions activityOptions;
+    final SynchronousExecutionPolicy synchronousExecutionPolicy;
+    final AsynchronousExecutionPolicy asynchronousExecutionPolicy;
+    final LastExecutionResultAggregationPolicy lastExecutionResultAggregationPolicy;
+    final FirstExecutionResultAggregationPolicy firstExecutionResultAggregationPolicy;
+    final ArrayAggregationPolicy arrayAggregationPolicy;
     final SmartExpressions smartExpressions;
+    final Durations durations;
     final Transformation transformation;
     final Validation validation;
     final Timeouts timeouts;
-    final Uris uris;
-    final SequentialWorkflow sequentialWorkflow;
-    final ActivityOptions activityOptions;
+    final TaskTimeoutPolicy taskTimeoutPolicy;
+    final WaitActivity waitActivity;
 
     Dependencies() {
         this.objectMapper = WorkflowFormat.JSON.mapper()
@@ -28,13 +36,7 @@ enum Dependencies {
             .registerModule(
                 new SimpleModule().addSerializer(new JsonPointerSerializer())
             );
-        this.smartExpressions = new SmartExpressions(
-            new Expressions(objectMapper)
-        );
-        this.transformation = new Transformation(smartExpressions);
-        this.validation = new Validation(objectMapper);
-        var durations = new Durations(smartExpressions);
-        this.timeouts = new Timeouts(durations);
+        this.noTimeoutPolicy = new NoTimeoutPolicy();
         this.uris = new Uris();
         this.activityOptions = ActivityOptions.newBuilder()
             .setStartToCloseTimeout(Duration.ofSeconds(Integer.MAX_VALUE))
@@ -42,17 +44,28 @@ enum Dependencies {
                 RetryOptions.newBuilder().setMaximumAttempts(1).build()
             )
             .build();
-        this.sequentialWorkflow = new SequentialWorkflow(
-            new WaitActivity(
-                smartExpressions,
-                transformation,
-                validation,
-                objectMapper,
-                durations,
-                timeouts
-            ),
-            durations,
-            activityOptions
+        this.synchronousExecutionPolicy = new SynchronousExecutionPolicy();
+        this.asynchronousExecutionPolicy = new AsynchronousExecutionPolicy();
+        this.lastExecutionResultAggregationPolicy =
+            new LastExecutionResultAggregationPolicy();
+        this.firstExecutionResultAggregationPolicy =
+            new FirstExecutionResultAggregationPolicy();
+        this.arrayAggregationPolicy = new ArrayAggregationPolicy(objectMapper);
+        this.smartExpressions = new SmartExpressions(
+            new Expressions(objectMapper)
+        );
+        this.transformation = new Transformation(smartExpressions);
+        this.validation = new Validation(objectMapper);
+        this.durations = new Durations(smartExpressions);
+        this.timeouts = new Timeouts(durations);
+        this.taskTimeoutPolicy = new TaskTimeoutPolicy(timeouts);
+        this.waitActivity = new WaitActivity(
+            taskTimeoutPolicy,
+            smartExpressions,
+            transformation,
+            validation,
+            objectMapper,
+            durations
         );
     }
 }

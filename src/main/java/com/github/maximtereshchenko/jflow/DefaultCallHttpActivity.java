@@ -20,28 +20,31 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 final class DefaultCallHttpActivity
-    extends StandaloneActivity<CallHTTP>
-    implements CallHttpActivity
+    implements TaskExecution<CallHTTP>, CallHttpActivity
 {
 
+    private final Activity<CallHTTP> activity;
     private final SmartExpressions smartExpressions;
     private final ObjectMapper objectMapper;
     private final Uris uris;
 
     DefaultCallHttpActivity(
+        NoTimeoutPolicy noTimeoutPolicy,
         SmartExpressions smartExpressions,
         Transformation transformation,
         Validation validation,
         ObjectMapper objectMapper,
         Uris uris
     ) {
-        super(
+        this.activity = new Activity<>(
             CallHTTP.class,
+            StartedTimestampSource.ACTIVITY,
+            noTimeoutPolicy,
+            this,
             smartExpressions,
             transformation,
             validation,
-            objectMapper,
-            StartedTimestampSource.ACTIVITY
+            objectMapper
         );
         this.smartExpressions = smartExpressions;
         this.objectMapper = objectMapper;
@@ -49,7 +52,20 @@ final class DefaultCallHttpActivity
     }
 
     @Override
-    ExecutionResult executionResult(
+    public ExecutionResult executionResult(
+        JsonNode context,
+        NotStartedTaskDescriptor notStartedTaskDescriptor,
+        ExpressionScope expressionScope
+    ) {
+        return activity.executionResult(
+            context,
+            notStartedTaskDescriptor,
+            expressionScope
+        );
+    }
+
+    @Override
+    public ExecutionResult executionResult(
         JsonNode context,
         CallHTTP taskDefinition,
         StartedTaskDescriptor startedTaskDescriptor,

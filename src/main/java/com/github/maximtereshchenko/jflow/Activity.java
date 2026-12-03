@@ -6,32 +6,38 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import io.serverlessworkflow.api.types.TaskBase;
 import io.temporal.failure.ApplicationFailure;
 
-abstract class BaseActivity<T extends TaskBase> {
+final class Activity<T extends TaskBase> {
 
     private final Class<T> type;
+    private final StartedTimestampSource startedTimestampSource;
+    private final TimeoutPolicy timeoutPolicy;
+    private final TaskExecution<T> taskExecution;
     private final SmartExpressions smartExpressions;
     private final Transformation transformation;
     private final Validation validation;
     private final ObjectMapper objectMapper;
-    private final StartedTimestampSource startedTimestampSource;
 
-    BaseActivity(
+    Activity(
         Class<T> type,
+        StartedTimestampSource startedTimestampSource,
+        TimeoutPolicy timeoutPolicy,
+        TaskExecution<T> taskExecution,
         SmartExpressions smartExpressions,
         Transformation transformation,
         Validation validation,
-        ObjectMapper objectMapper,
-        StartedTimestampSource startedTimestampSource
+        ObjectMapper objectMapper
     ) {
         this.type = type;
+        this.startedTimestampSource = startedTimestampSource;
+        this.timeoutPolicy = timeoutPolicy;
+        this.taskExecution = taskExecution;
         this.smartExpressions = smartExpressions;
         this.transformation = transformation;
         this.validation = validation;
         this.objectMapper = objectMapper;
-        this.startedTimestampSource = startedTimestampSource;
     }
 
-    public final ExecutionResult executionResult(
+    ExecutionResult executionResult(
         JsonNode context,
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         ExpressionScope expressionScope
@@ -40,15 +46,23 @@ abstract class BaseActivity<T extends TaskBase> {
             notStartedTaskDescriptor,
             startedTimestampSource.epochMilliseconds()
         );
-        return executionResultWithTimeout(
-            context,
-            taskDefinition(startedTaskDescriptor),
-            startedTaskDescriptor,
-            expressionScope.with(startedTaskDescriptor)
+        var taskDefinition = taskDefinition(startedTaskDescriptor);
+        var taskScope = expressionScope.with(startedTaskDescriptor);
+        return timeoutPolicy.execute(
+            taskDefinition,
+            startedTaskDescriptor.input(),
+            taskScope,
+            () ->
+                executionResult(
+                    context,
+                    taskDefinition,
+                    startedTaskDescriptor,
+                    taskScope
+                )
         );
     }
 
-    final ExecutionResult executionResult(
+    private ExecutionResult executionResult(
         JsonNode context,
         T taskDefinition,
         StartedTaskDescriptor startedTaskDescriptor,
@@ -68,7 +82,7 @@ abstract class BaseActivity<T extends TaskBase> {
             taskScope
         );
         taskScope = taskScope.withInput(transformedInput);
-        var executionResult = executionResult(
+        var executionResult = taskExecution.executionResult(
             context,
             taskDefinition,
             startedTaskDescriptor,
@@ -97,21 +111,6 @@ abstract class BaseActivity<T extends TaskBase> {
         validation.validate(taskDefinition.getExport(), transformedContext);
         return new ExecutionResult(transformedContext, transformedOutput);
     }
-
-    abstract ExecutionResult executionResultWithTimeout(
-        JsonNode context,
-        T taskDefinition,
-        StartedTaskDescriptor startedTaskDescriptor,
-        ExpressionScope expressionScope
-    );
-
-    abstract ExecutionResult executionResult(
-        JsonNode context,
-        T taskDefinition,
-        StartedTaskDescriptor startedTaskDescriptor,
-        JsonNode input,
-        ExpressionScope expressionScope
-    );
 
     private T taskDefinition(StartedTaskDescriptor startedTaskDescriptor) {
         try {

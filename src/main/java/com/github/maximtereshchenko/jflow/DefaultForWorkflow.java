@@ -7,31 +7,40 @@ import io.serverlessworkflow.api.types.ForTask;
 import java.util.List;
 
 public final class DefaultForWorkflow
-    extends WorkflowAdapterActivity<ForTask>
-    implements ForWorkflow
+    implements TaskExecution<ForTask>, ForWorkflow
 {
 
+    private final Activity<ForTask> activity;
     private final SmartExpressions smartExpressions;
     private final ObjectMapper objectMapper;
     private final SequentialWorkflow sequentialWorkflow;
+    private final AggregationPolicy aggregationPolicy;
 
     public DefaultForWorkflow() {
-        super(
+        this.activity = new Activity<>(
             ForTask.class,
+            StartedTimestampSource.WORKFLOW_RUN,
+            Dependencies.INSTANCE.taskTimeoutPolicy,
+            this,
             Dependencies.INSTANCE.smartExpressions,
             Dependencies.INSTANCE.transformation,
             Dependencies.INSTANCE.validation,
-            Dependencies.INSTANCE.objectMapper,
-            StartedTimestampSource.WORKFLOW_RUN,
-            Dependencies.INSTANCE.timeouts
+            Dependencies.INSTANCE.objectMapper
         );
         this.smartExpressions = Dependencies.INSTANCE.smartExpressions;
         this.objectMapper = Dependencies.INSTANCE.objectMapper;
-        this.sequentialWorkflow = Dependencies.INSTANCE.sequentialWorkflow;
+        this.sequentialWorkflow = new SequentialWorkflow(
+            Dependencies.INSTANCE.synchronousExecutionPolicy,
+            Dependencies.INSTANCE.waitActivity,
+            Dependencies.INSTANCE.durations,
+            Dependencies.INSTANCE.activityOptions
+        );
+        this.aggregationPolicy =
+            Dependencies.INSTANCE.lastExecutionResultAggregationPolicy;
     }
 
     @Override
-    ExecutionResult executionResult(
+    public ExecutionResult executionResult(
         JsonNode context,
         ForTask taskDefinition,
         StartedTaskDescriptor startedTaskDescriptor,
@@ -61,10 +70,24 @@ public final class DefaultForWorkflow
                 startedTaskDescriptor.definition(),
                 taskDefinition.getDo(),
                 executionResult.output(),
-                taskScope
+                taskScope,
+                aggregationPolicy
             );
         }
         return executionResult;
+    }
+
+    @Override
+    public ExecutionResult executionResult(
+        JsonNode context,
+        NotStartedTaskDescriptor notStartedTaskDescriptor,
+        ExpressionScope expressionScope
+    ) {
+        return activity.executionResult(
+            context,
+            notStartedTaskDescriptor,
+            expressionScope
+        );
     }
 
     private boolean shouldContinue(

@@ -1,0 +1,15 @@
+package com.github.maximtereshchenko.jflow;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import io.temporal.workflow.WorkflowInterface;
+import io.temporal.workflow.WorkflowMethod;
+
+@WorkflowInterface
+public interface ForkWorkflow {
+    @WorkflowMethod
+    ExecutionResult executionResult(
+        JsonNode context,
+        NotStartedTaskDescriptor notStartedTaskDescriptor,
+        ExpressionScope expressionScope
+    );
+}
