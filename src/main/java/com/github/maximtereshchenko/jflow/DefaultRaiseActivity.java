@@ -4,7 +4,6 @@ import com.fasterxml.jackson.core.JsonPointer;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.serverlessworkflow.api.types.*;
-import io.serverlessworkflow.api.types.Error;
 import java.net.URI;
 
 final class DefaultRaiseActivity
@@ -35,6 +34,7 @@ final class DefaultRaiseActivity
             transformation,
             validation,
             flowDirectives,
+            applicationFailures,
             objectMapper
         );
         this.applicationFailures = applicationFailures;
@@ -67,18 +67,40 @@ final class DefaultRaiseActivity
             .getRaise()
             .getError()
             .getRaiseErrorDefinition();
+        var reference = startedTaskDescriptor.reference();
         throw applicationFailures.applicationFailure(
             new ErrorDescriptor(
-                type(error, input, expressionScope),
+                type(
+                    reference.appendProperty("type"),
+                    error.getType(),
+                    input,
+                    expressionScope
+                ),
                 error.getStatus(),
-                instance(error.getInstance(), input, expressionScope),
-                title(error.getTitle(), input, expressionScope),
-                detail(error.getDetail(), input, expressionScope)
+                instance(
+                    reference.appendProperty("instance"),
+                    error.getInstance(),
+                    input,
+                    expressionScope
+                ),
+                title(
+                    reference.appendProperty("title"),
+                    error.getTitle(),
+                    input,
+                    expressionScope
+                ),
+                detail(
+                    reference.appendProperty("details"),
+                    error.getDetail(),
+                    input,
+                    expressionScope
+                )
             )
         );
     }
 
     private String detail(
+        JsonPointer jsonPointer,
         ErrorDetails errorDetails,
         JsonNode input,
         ExpressionScope expressionScope
@@ -91,6 +113,7 @@ final class DefaultRaiseActivity
             return literalErrorDetails;
         }
         return smartExpressions.asString(
+            jsonPointer,
             errorDetails.getExpressionErrorDetails(),
             input,
             expressionScope
@@ -98,6 +121,7 @@ final class DefaultRaiseActivity
     }
 
     private String title(
+        JsonPointer jsonPointer,
         ErrorTitle errorTitle,
         JsonNode input,
         ExpressionScope expressionScope
@@ -110,6 +134,7 @@ final class DefaultRaiseActivity
             return literalErrorTitle;
         }
         return smartExpressions.asString(
+            jsonPointer,
             errorTitle.getExpressionErrorTitle(),
             input,
             expressionScope
@@ -117,6 +142,7 @@ final class DefaultRaiseActivity
     }
 
     private JsonPointer instance(
+        JsonPointer jsonPointer,
         ErrorInstance errorInstance,
         JsonNode input,
         ExpressionScope expressionScope
@@ -130,6 +156,7 @@ final class DefaultRaiseActivity
         }
         return JsonPointer.compile(
             smartExpressions.asString(
+                jsonPointer,
                 errorInstance.getExpressionErrorInstance(),
                 input,
                 expressionScope
@@ -138,18 +165,19 @@ final class DefaultRaiseActivity
     }
 
     private URI type(
-        Error error,
+        JsonPointer jsonPointer,
+        ErrorType errorType,
         JsonNode input,
         ExpressionScope expressionScope
     ) {
-        var type = error.getType();
-        var literalErrorType = type.getLiteralErrorType();
+        var literalErrorType = errorType.getLiteralErrorType();
         if (literalErrorType != null) {
-            return uris.uri(literalErrorType, input);
+            return uris.uri(jsonPointer, literalErrorType, input);
         }
         return URI.create(
             smartExpressions.asString(
-                type.getExpressionErrorType(),
+                jsonPointer,
+                errorType.getExpressionErrorType(),
                 input,
                 expressionScope
             )

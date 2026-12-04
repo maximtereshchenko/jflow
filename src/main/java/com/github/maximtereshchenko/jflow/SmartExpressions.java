@@ -1,6 +1,8 @@
 package com.github.maximtereshchenko.jflow;
 
+import com.fasterxml.jackson.core.JsonPointer;
 import com.fasterxml.jackson.databind.JsonNode;
+import io.serverlessworkflow.types.Errors;
 import io.temporal.failure.ApplicationFailure;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -10,52 +12,91 @@ import java.util.Map;
 final class SmartExpressions implements ExpressionsActivity {
 
     private final ExpressionsActivity original;
+    private final ApplicationFailures applicationFailures;
 
-    SmartExpressions(ExpressionsActivity original) {
+    SmartExpressions(
+        ExpressionsActivity original,
+        ApplicationFailures applicationFailures
+    ) {
         this.original = original;
+        this.applicationFailures = applicationFailures;
     }
 
     @Override
     public JsonNode evaluated(
+        JsonPointer jsonPointer,
         Object object,
         Object input,
         ExpressionScope expressionScope
     ) {
-        return original.evaluated(object, input, expressionScope);
+        return original.evaluated(jsonPointer, object, input, expressionScope);
     }
 
     boolean asBoolean(
+        JsonPointer jsonPointer,
         String expression,
         Object input,
         ExpressionScope expressionScope
     ) {
-        var jsonNode = evaluated(expression, input, expressionScope);
+        var jsonNode = evaluated(
+            jsonPointer,
+            expression,
+            input,
+            expressionScope
+        );
         if (!jsonNode.isBoolean()) {
-            throw applicationFailure("non-boolean", expression, jsonNode);
+            throw applicationFailure(
+                jsonPointer,
+                "non-boolean",
+                expression,
+                jsonNode
+            );
         }
         return jsonNode.asBoolean();
     }
 
     String asString(
+        JsonPointer jsonPointer,
         String expression,
         Object input,
         ExpressionScope expressionScope
     ) {
-        var jsonNode = evaluated(expression, input, expressionScope);
+        var jsonNode = evaluated(
+            jsonPointer,
+            expression,
+            input,
+            expressionScope
+        );
         if (!jsonNode.isTextual()) {
-            throw applicationFailure("non-string", expression, jsonNode);
+            throw applicationFailure(
+                jsonPointer,
+                "non-string",
+                expression,
+                jsonNode
+            );
         }
         return jsonNode.asText();
     }
 
     List<JsonNode> asList(
+        JsonPointer jsonPointer,
         String expression,
         Object input,
         ExpressionScope expressionScope
     ) {
-        var jsonNode = evaluated(expression, input, expressionScope);
+        var jsonNode = evaluated(
+            jsonPointer,
+            expression,
+            input,
+            expressionScope
+        );
         if (!jsonNode.isArray()) {
-            throw applicationFailure("non-array", expression, jsonNode);
+            throw applicationFailure(
+                jsonPointer,
+                "non-array",
+                expression,
+                jsonNode
+            );
         }
         var list = new ArrayList<JsonNode>();
         for (var item : jsonNode) {
@@ -65,19 +106,25 @@ final class SmartExpressions implements ExpressionsActivity {
     }
 
     Map<String, String> asMap(
+        JsonPointer jsonPointer,
         String expression,
         Object input,
         ExpressionScope expressionScope
     ) {
-        var jsonNode = evaluated(expression, input, expressionScope);
+        var jsonNode = evaluated(
+            jsonPointer,
+            expression,
+            input,
+            expressionScope
+        );
         if (!jsonNode.isObject()) {
-            throw nonObjectFailure(expression, jsonNode);
+            throw nonObjectFailure(jsonPointer, expression, jsonNode);
         }
         var map = new HashMap<String, String>();
         for (var entry : jsonNode.properties()) {
             var value = entry.getValue();
             if (!value.isTextual()) {
-                throw nonObjectFailure(expression, jsonNode);
+                throw nonObjectFailure(jsonPointer, expression, jsonNode);
             }
             map.put(entry.getKey(), value.asText());
         }
@@ -85,24 +132,35 @@ final class SmartExpressions implements ExpressionsActivity {
     }
 
     private ApplicationFailure applicationFailure(
+        JsonPointer jsonPointer,
         String result,
         String expression,
         JsonNode jsonNode
     ) {
-        return ApplicationFailure.newNonRetryableFailure(
-            "Expression '%s' evaluated to %s:%n%s".formatted(
-                expression,
-                result,
-                jsonNode.toPrettyString()
-            ),
-            ErrorCode.VALIDATION
+        return applicationFailures.applicationFailure(
+            new ErrorDescriptor(
+                Errors.VALIDATION,
+                jsonPointer,
+                "Invalid expression result",
+                "Expression '%s' evaluated to %s:%n%s".formatted(
+                    expression,
+                    result,
+                    jsonNode.toPrettyString()
+                )
+            )
         );
     }
 
     private ApplicationFailure nonObjectFailure(
+        JsonPointer jsonPointer,
         String expression,
         JsonNode jsonNode
     ) {
-        return applicationFailure("non-object", expression, jsonNode);
+        return applicationFailure(
+            jsonPointer,
+            "non-object",
+            expression,
+            jsonNode
+        );
     }
 }

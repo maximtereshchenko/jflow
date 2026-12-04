@@ -1,17 +1,22 @@
 package com.github.maximtereshchenko.jflow;
 
+import com.fasterxml.jackson.core.JsonPointer;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.serverlessworkflow.api.types.UriTemplate;
-import io.temporal.failure.ApplicationFailure;
 import java.net.URI;
 import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
 
 final class Uris {
 
+    private final ApplicationFailures applicationFailures;
     private final Pattern pattern = Pattern.compile("\\{(?<name>[^}]*)}");
 
-    URI uri(UriTemplate uriTemplate, JsonNode input) {
+    Uris(ApplicationFailures applicationFailures) {
+        this.applicationFailures = applicationFailures;
+    }
+
+    URI uri(JsonPointer jsonPointer, UriTemplate uriTemplate, JsonNode input) {
         var literalUri = uriTemplate.getLiteralUri();
         if (literalUri != null) {
             return literalUri;
@@ -21,12 +26,13 @@ final class Uris {
             pattern
                 .matcher(literalUriTemplate)
                 .replaceAll(matchResult ->
-                    value(literalUriTemplate, matchResult, input)
+                    value(jsonPointer, literalUriTemplate, matchResult, input)
                 )
         );
     }
 
     private String value(
+        JsonPointer jsonPointer,
         String template,
         MatchResult matchResult,
         JsonNode input
@@ -38,12 +44,16 @@ final class Uris {
         if (value.isTextual() || value.isNumber() || value.isBoolean()) {
             return value.asText();
         }
-        throw ApplicationFailure.newNonRetryableFailure(
-            "Could not template URI '%s' with input:%n%s".formatted(
-                template,
-                input.toPrettyString()
-            ),
-            ErrorCode.EXPRESSION
+        throw applicationFailures.applicationFailure(
+            new ErrorDescriptor(
+                ErrorDescriptor.Standard.EXPRESSION,
+                jsonPointer,
+                "Invalid URI template",
+                "Could not template URI '%s' with input:%n%s".formatted(
+                    template,
+                    input.toPrettyString()
+                )
+            )
         );
     }
 }

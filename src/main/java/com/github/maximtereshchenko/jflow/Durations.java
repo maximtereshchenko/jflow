@@ -1,8 +1,9 @@
 package com.github.maximtereshchenko.jflow;
 
+import com.fasterxml.jackson.core.JsonPointer;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.serverlessworkflow.api.types.TimeoutAfter;
-import io.temporal.failure.ApplicationFailure;
+import io.serverlessworkflow.types.Errors;
 import java.time.Duration;
 import java.time.format.DateTimeParseException;
 import java.util.Optional;
@@ -10,12 +11,18 @@ import java.util.Optional;
 final class Durations {
 
     private final SmartExpressions smartExpressions;
+    private final ApplicationFailures applicationFailures;
 
-    Durations(SmartExpressions smartExpressions) {
+    Durations(
+        SmartExpressions smartExpressions,
+        ApplicationFailures applicationFailures
+    ) {
         this.smartExpressions = smartExpressions;
+        this.applicationFailures = applicationFailures;
     }
 
     Optional<Duration> duration(
+        JsonPointer jsonPointer,
         TimeoutAfter timeoutAfter,
         JsonNode input,
         ExpressionScope expressionScope
@@ -35,11 +42,15 @@ final class Durations {
         }
         var durationLiteral = timeoutAfter.getDurationLiteral();
         if (durationLiteral != null) {
-            return Optional.of(isoLiteralDuration(durationLiteral));
+            return Optional.of(
+                isoLiteralDuration(jsonPointer, durationLiteral)
+            );
         }
         return Optional.of(
             isoLiteralDuration(
+                jsonPointer,
                 smartExpressions.asString(
+                    jsonPointer,
                     timeoutAfter.getDurationExpression(),
                     input,
                     expressionScope
@@ -48,13 +59,22 @@ final class Durations {
         );
     }
 
-    private Duration isoLiteralDuration(String isoLiteral) {
+    private Duration isoLiteralDuration(
+        JsonPointer jsonPointer,
+        String isoLiteral
+    ) {
         try {
             return Duration.parse(isoLiteral);
         } catch (DateTimeParseException e) {
-            throw ApplicationFailure.newNonRetryableFailureWithCause(
-                "Could not parse ISO-8601 literal '%s'".formatted(isoLiteral),
-                ErrorCode.VALIDATION,
+            throw applicationFailures.applicationFailure(
+                new ErrorDescriptor(
+                    Errors.VALIDATION,
+                    jsonPointer,
+                    "Invalid duration",
+                    "Could not parse ISO-8601 literal '%s'".formatted(
+                        isoLiteral
+                    )
+                ),
                 e
             );
         }

@@ -1,5 +1,6 @@
 package com.github.maximtereshchenko.jflow;
 
+import com.fasterxml.jackson.core.JsonPointer;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.serverlessworkflow.api.types.SwitchTask;
@@ -18,6 +19,7 @@ final class DefaultSwitchActivity
         Transformation transformation,
         Validation validation,
         FlowDirectives flowDirectives,
+        ApplicationFailures applicationFailures,
         ObjectMapper objectMapper
     ) {
         this.activity = new TaskActivity<>(
@@ -29,6 +31,7 @@ final class DefaultSwitchActivity
             transformation,
             validation,
             flowDirectives,
+            applicationFailures,
             objectMapper
         );
         this.smartExpressions = smartExpressions;
@@ -59,11 +62,17 @@ final class DefaultSwitchActivity
         return new ExecutionResult(
             context,
             input,
-            flowDirective(taskDefinition, input, expressionScope)
+            flowDirective(
+                startedTaskDescriptor.reference(),
+                taskDefinition,
+                input,
+                expressionScope
+            )
         );
     }
 
     private FlowDirective flowDirective(
+        JsonPointer jsonPointer,
         SwitchTask taskDefinition,
         JsonNode input,
         ExpressionScope expressionScope
@@ -77,7 +86,15 @@ final class DefaultSwitchActivity
                     switchCase.getThen()
                 );
             } else if (
-                smartExpressions.asBoolean(expression, input, expressionScope)
+                smartExpressions.asBoolean(
+                    jsonPointer
+                        .appendProperty("switch")
+                        .appendProperty(switchItem.getName())
+                        .appendProperty("when"),
+                    expression,
+                    input,
+                    expressionScope
+                )
             ) {
                 return flowDirectives.flowDirective(switchCase.getThen());
             }

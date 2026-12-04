@@ -1,10 +1,11 @@
 package com.github.maximtereshchenko.jflow;
 
+import com.fasterxml.jackson.core.JsonPointer;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.serverlessworkflow.api.types.TaskBase;
-import io.temporal.failure.ApplicationFailure;
+import io.serverlessworkflow.types.Errors;
 
 final class TaskActivity<T extends TaskBase> {
 
@@ -16,6 +17,7 @@ final class TaskActivity<T extends TaskBase> {
     private final Transformation transformation;
     private final Validation validation;
     private final FlowDirectives flowDirectives;
+    private final ApplicationFailures applicationFailures;
     private final ObjectMapper objectMapper;
 
     TaskActivity(
@@ -27,6 +29,7 @@ final class TaskActivity<T extends TaskBase> {
         Transformation transformation,
         Validation validation,
         FlowDirectives flowDirectives,
+        ApplicationFailures applicationFailures,
         ObjectMapper objectMapper
     ) {
         this.type = type;
@@ -37,6 +40,7 @@ final class TaskActivity<T extends TaskBase> {
         this.transformation = transformation;
         this.validation = validation;
         this.flowDirectives = flowDirectives;
+        this.applicationFailures = applicationFailures;
         this.objectMapper = objectMapper;
     }
 
@@ -52,6 +56,7 @@ final class TaskActivity<T extends TaskBase> {
         var taskDefinition = taskDefinition(startedTaskDescriptor);
         var taskScope = expressionScope.with(startedTaskDescriptor);
         return timeoutPolicy.execute(
+            startedTaskDescriptor.reference(),
             taskDefinition,
             startedTaskDescriptor.input(),
             taskScope,
@@ -79,11 +84,16 @@ final class TaskActivity<T extends TaskBase> {
                 FlowCommand.CONTINUE
             );
         }
+        var inputPointer = startedTaskDescriptor
+            .reference()
+            .appendProperty("input");
         validation.validate(
+            inputPointer,
             taskDefinition.getInput(),
             startedTaskDescriptor.input()
         );
         var transformedInput = transformation.transformed(
+            inputPointer,
             taskDefinition.getInput(),
             startedTaskDescriptor.input(),
             taskScope
@@ -102,20 +112,36 @@ final class TaskActivity<T extends TaskBase> {
                 executionResult.output()
             )
         );
+        var outputPointer = startedTaskDescriptor
+            .reference()
+            .appendProperty("output");
         var transformedOutput = transformation.transformed(
+            outputPointer,
             taskDefinition.getOutput(),
             executionResult.output(),
             taskScope
         );
-        validation.validate(taskDefinition.getOutput(), transformedOutput);
+        validation.validate(
+            outputPointer,
+            taskDefinition.getOutput(),
+            transformedOutput
+        );
+        var exportPointer = startedTaskDescriptor
+            .reference()
+            .appendProperty("export");
         var transformedContext = transformation
             .transformed(
+                exportPointer,
                 taskDefinition.getExport(),
                 transformedOutput,
                 taskScope.withOutput(transformedOutput)
             )
             .orElse(executionResult.context());
-        validation.validate(taskDefinition.getExport(), transformedContext);
+        validation.validate(
+            exportPointer,
+            taskDefinition.getExport(),
+            transformedContext
+        );
         return new ExecutionResult(
             transformedContext,
             transformedOutput,
@@ -140,12 +166,16 @@ final class TaskActivity<T extends TaskBase> {
                 type
             );
         } catch (JsonProcessingException e) {
-            throw ApplicationFailure.newNonRetryableFailureWithCause(
-                "Could not read task definition of type '%s':%n%s".formatted(
-                    type,
-                    startedTaskDescriptor.definition().toPrettyString()
+            throw applicationFailures.applicationFailure(
+                new ErrorDescriptor(
+                    Errors.RUNTIME,
+                    JsonPointer.empty(),
+                    "Invalid workflow",
+                    "Could not read task definition of type '%s':%n%s".formatted(
+                        type,
+                        startedTaskDescriptor.definition().toPrettyString()
+                    )
                 ),
-                ErrorCode.RUNTIME,
                 e
             );
         }
@@ -161,6 +191,7 @@ final class TaskActivity<T extends TaskBase> {
             return true;
         }
         return smartExpressions.asBoolean(
+            startedTaskDescriptor.reference().appendProperty("if"),
             expression,
             startedTaskDescriptor.input(),
             expressionScope

@@ -1,5 +1,6 @@
 package com.github.maximtereshchenko.jflow;
 
+import com.fasterxml.jackson.core.JsonPointer;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.serverlessworkflow.api.types.Export;
 import io.serverlessworkflow.api.types.Input;
@@ -15,6 +16,7 @@ final class Transformation {
     }
 
     JsonNode transformed(
+        JsonPointer jsonPointer,
         Input inputDefinition,
         JsonNode input,
         ExpressionScope expressionScope
@@ -26,10 +28,16 @@ final class Transformation {
         if (from == null) {
             return input;
         }
-        return smartExpressions.evaluated(from.get(), input, expressionScope);
+        return smartExpressions.evaluated(
+            jsonPointer.appendProperty("from"),
+            from.get(),
+            input,
+            expressionScope
+        );
     }
 
     JsonNode transformed(
+        JsonPointer jsonPointer,
         Output outputDefinition,
         JsonNode output,
         ExpressionScope expressionScope
@@ -41,10 +49,16 @@ final class Transformation {
         if (as == null) {
             return output;
         }
-        return smartExpressions.evaluated(as.get(), output, expressionScope);
+        return smartExpressions.evaluated(
+            jsonPointer.appendProperty("as"),
+            as.get(),
+            output,
+            expressionScope
+        );
     }
 
     Optional<JsonNode> transformed(
+        JsonPointer jsonPointer,
         Export export,
         JsonNode transformedOutput,
         ExpressionScope expressionScope
@@ -58,6 +72,7 @@ final class Transformation {
         }
         return Optional.of(
             smartExpressions.evaluated(
+                jsonPointer.appendProperty("as"),
                 as.get(),
                 transformedOutput,
                 expressionScope

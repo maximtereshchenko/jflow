@@ -2,10 +2,13 @@ package com.github.maximtereshchenko.jflow;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.InstanceOfAssertFactories.type;
 
+import com.fasterxml.jackson.core.JsonPointer;
 import io.temporal.client.WorkflowFailedException;
 import io.temporal.failure.ApplicationFailure;
 import java.io.IOException;
+import java.net.URI;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -554,10 +557,21 @@ final class SwitchTaskTests {
         )
             .isInstanceOf(WorkflowFailedException.class)
             .cause()
-            .cause()
-            .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
-                assertThat(failure.getType()).isEqualTo(
-                    "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
+                    ),
+                    400,
+                    JsonPointer.compile("/do/0/route/switch/invalid/when"),
+                    "Invalid expression result",
+                    """
+                    Expression '${ .condition }' evaluated to non-boolean:
+                    "true"\
+                    """
                 )
             );
     }

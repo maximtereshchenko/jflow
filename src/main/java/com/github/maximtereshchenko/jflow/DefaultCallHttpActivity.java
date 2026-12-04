@@ -1,9 +1,10 @@
 package com.github.maximtereshchenko.jflow;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.JsonPointer;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.serverlessworkflow.api.types.*;
+import io.serverlessworkflow.types.Errors;
 import io.temporal.failure.ApplicationFailure;
 import java.io.IOException;
 import java.net.URI;
@@ -25,8 +26,9 @@ final class DefaultCallHttpActivity
 
     private final TaskActivity<CallHTTP> activity;
     private final SmartExpressions smartExpressions;
-    private final ObjectMapper objectMapper;
     private final Uris uris;
+    private final ApplicationFailures applicationFailures;
+    private final ObjectMapper objectMapper;
 
     DefaultCallHttpActivity(
         NoTimeoutPolicy noTimeoutPolicy,
@@ -34,6 +36,7 @@ final class DefaultCallHttpActivity
         Transformation transformation,
         Validation validation,
         FlowDirectives flowDirectives,
+        ApplicationFailures applicationFailures,
         ObjectMapper objectMapper,
         Uris uris
     ) {
@@ -46,11 +49,13 @@ final class DefaultCallHttpActivity
             transformation,
             validation,
             flowDirectives,
+            applicationFailures,
             objectMapper
         );
         this.smartExpressions = smartExpressions;
-        this.objectMapper = objectMapper;
         this.uris = uris;
+        this.applicationFailures = applicationFailures;
+        this.objectMapper = objectMapper;
     }
 
     @Override
@@ -74,65 +79,69 @@ final class DefaultCallHttpActivity
         JsonNode input,
         ExpressionScope expressionScope
     ) {
-        try {
-            var httpArguments = taskDefinition.getWith();
-            var httpRequest = httpRequest(
-                httpArguments,
-                input,
-                expressionScope
-            );
-            var httpResponse = httpResponse(httpRequest, httpArguments);
-            if (
-                httpResponse.statusCode() < 200 ||
-                httpResponse.statusCode() > 299
-            ) {
-                throw ApplicationFailure.newNonRetryableFailure(
+        var httpArguments = taskDefinition.getWith();
+        var httpRequest = httpRequest(
+            startedTaskDescriptor.reference().appendProperty("with"),
+            httpArguments,
+            input,
+            expressionScope
+        );
+        var httpResponse = httpResponse(
+            startedTaskDescriptor.reference(),
+            httpRequest,
+            httpArguments
+        );
+        if (
+            httpResponse.statusCode() < 200 || httpResponse.statusCode() > 299
+        ) {
+            throw applicationFailures.applicationFailure(
+                new ErrorDescriptor(
+                    Errors.COMMUNICATION,
+                    startedTaskDescriptor.reference(),
+                    "Request failed",
                     "Request '%s' failed with response '%s'".formatted(
                         httpRequest,
                         httpResponse
-                    ),
-                    ErrorCode.COMMUNICATION
-                );
-            }
-            return executionResult(
-                context,
-                httpArguments,
-                httpResponse,
-                httpRequest
-            );
-        } catch (IOException e) {
-            throw ApplicationFailure.newNonRetryableFailureWithCause(
-                "Could not write request body or read response body",
-                ErrorCode.RUNTIME,
-                e
+                    )
+                )
             );
         }
+        return executionResult(
+            startedTaskDescriptor.reference(),
+            context,
+            httpArguments,
+            httpResponse,
+            httpRequest
+        );
     }
 
     private ExecutionResult executionResult(
+        JsonPointer jsonPointer,
         JsonNode context,
         HTTPArguments httpArguments,
         HttpResponse<byte[]> httpResponse,
         HttpRequest httpRequest
-    ) throws IOException {
+    ) {
         return new ExecutionResult(
             context,
             switch (httpArguments.getOutput()) {
                 case RAW -> base64Encoded(httpResponse);
-                case CONTENT -> content(httpResponse);
+                case CONTENT -> content(jsonPointer, httpResponse);
                 case RESPONSE -> objectMapper.valueToTree(
                     httpResponseDescriptor(
+                        jsonPointer,
                         httpRequestDescriptor(httpRequest),
                         httpResponse
                     )
                 );
-                case null -> content(httpResponse);
+                case null -> content(jsonPointer, httpResponse);
             },
             FlowCommand.CONTINUE
         );
     }
 
     private HttpResponse<byte[]> httpResponse(
+        JsonPointer jsonPointer,
         HttpRequest httpRequest,
         HTTPArguments httpArguments
     ) {
@@ -142,20 +151,25 @@ final class DefaultCallHttpActivity
                 HttpResponse.BodyHandlers.ofByteArray()
             );
         } catch (IOException e) {
-            throw connectionFailure(httpRequest, e);
+            throw connectionFailure(jsonPointer, httpRequest, e);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw connectionFailure(httpRequest, e);
+            throw connectionFailure(jsonPointer, httpRequest, e);
         }
     }
 
     private ApplicationFailure connectionFailure(
+        JsonPointer jsonPointer,
         HttpRequest httpRequest,
         Exception cause
     ) {
-        return ApplicationFailure.newNonRetryableFailureWithCause(
-            "Request '%s' failed".formatted(httpRequest),
-            ErrorCode.COMMUNICATION,
+        return applicationFailures.applicationFailure(
+            new ErrorDescriptor(
+                Errors.COMMUNICATION,
+                jsonPointer,
+                "Connection failed",
+                "Request '%s' failed".formatted(httpRequest)
+            ),
             cause
         );
     }
@@ -174,14 +188,15 @@ final class DefaultCallHttpActivity
     }
 
     private HttpResponseDescriptor httpResponseDescriptor(
+        JsonPointer jsonPointer,
         HttpRequestDescriptor httpRequestDescriptor,
         HttpResponse<byte[]> httpResponse
-    ) throws IOException {
+    ) {
         return new HttpResponseDescriptor(
             httpRequestDescriptor,
             httpResponse.statusCode(),
             headers(httpResponse.headers()),
-            content(httpResponse)
+            content(jsonPointer, httpResponse)
         );
     }
 
@@ -191,10 +206,24 @@ final class DefaultCallHttpActivity
         );
     }
 
-    private JsonNode content(HttpResponse<byte[]> httpResponse)
-        throws IOException {
+    private JsonNode content(
+        JsonPointer jsonPointer,
+        HttpResponse<byte[]> httpResponse
+    ) {
         if (isJson(httpResponse)) {
-            return objectMapper.readTree(httpResponse.body());
+            try {
+                return objectMapper.readTree(httpResponse.body());
+            } catch (IOException e) {
+                throw applicationFailures.applicationFailure(
+                    new ErrorDescriptor(
+                        Errors.RUNTIME,
+                        jsonPointer,
+                        "Deserialization failed",
+                        "Could not read response body"
+                    ),
+                    e
+                );
+            }
         }
         return base64Encoded(httpResponse);
     }
@@ -230,45 +259,69 @@ final class DefaultCallHttpActivity
     }
 
     private HttpRequest httpRequest(
+        JsonPointer jsonPointer,
         HTTPArguments httpArguments,
         JsonNode input,
         ExpressionScope expressionScope
-    ) throws JsonProcessingException {
+    ) {
         var builder = HttpRequest.newBuilder()
             .method(
                 httpArguments.getMethod(),
                 HttpRequest.BodyPublishers.ofByteArray(
-                    body(httpArguments.getBody(), input, expressionScope)
+                    body(
+                        jsonPointer.appendProperty("body"),
+                        httpArguments.getBody(),
+                        input,
+                        expressionScope
+                    )
                 )
             )
-            .uri(
-                uri(
-                    httpArguments.getEndpoint(),
-                    httpArguments.getQuery(),
-                    input,
-                    expressionScope
-                )
-            );
-        return headers(httpArguments.getHeaders(), input, expressionScope)
+            .uri(uri(jsonPointer, httpArguments, input, expressionScope));
+        return headers(
+            jsonPointer.appendProperty("headers"),
+            httpArguments.getHeaders(),
+            input,
+            expressionScope
+        )
             .map(builder::headers)
             .orElse(builder)
             .build();
     }
 
     private byte[] body(
+        JsonPointer jsonPointer,
         Object body,
         JsonNode input,
         ExpressionScope expressionScope
-    ) throws JsonProcessingException {
+    ) {
         if (body == null) {
             return new byte[0];
         }
-        return objectMapper.writeValueAsBytes(
-            smartExpressions.evaluated(body, input, expressionScope)
+        var jsonNode = smartExpressions.evaluated(
+            jsonPointer,
+            body,
+            input,
+            expressionScope
         );
+        try {
+            return objectMapper.writeValueAsBytes(jsonNode);
+        } catch (IOException e) {
+            throw applicationFailures.applicationFailure(
+                new ErrorDescriptor(
+                    Errors.RUNTIME,
+                    jsonPointer,
+                    "Serialization failed",
+                    "Could not write request body:%n%s".formatted(
+                        jsonNode.toPrettyString()
+                    )
+                ),
+                e
+            );
+        }
     }
 
     private Optional<String[]> headers(
+        JsonPointer jsonPointer,
         Headers headers,
         JsonNode input,
         ExpressionScope expressionScope
@@ -279,7 +332,12 @@ final class DefaultCallHttpActivity
         var expression = headers.getRuntimeExpression();
         if (expression != null) {
             return headers(
-                smartExpressions.asMap(expression, input, expressionScope)
+                smartExpressions.asMap(
+                    jsonPointer,
+                    expression,
+                    input,
+                    expressionScope
+                )
             );
         }
         return headers(
@@ -291,6 +349,7 @@ final class DefaultCallHttpActivity
                 .collect(
                     Collectors.toMap(Map.Entry::getKey, entry ->
                         smartExpressions.asString(
+                            jsonPointer.appendProperty(entry.getKey()),
                             entry.getValue(),
                             input,
                             expressionScope
@@ -311,20 +370,31 @@ final class DefaultCallHttpActivity
     }
 
     private URI uri(
-        Endpoint endpoint,
-        Query query,
+        JsonPointer jsonPointer,
+        HTTPArguments httpArguments,
         JsonNode input,
         ExpressionScope expressionScope
     ) {
-        var baseUri = baseUri(endpoint, input, expressionScope);
+        var baseUri = baseUri(
+            jsonPointer.appendProperty("endpoint"),
+            httpArguments.getEndpoint(),
+            input,
+            expressionScope
+        );
         return URI.create(
-            query(query, input, expressionScope)
+            query(
+                jsonPointer.appendProperty("query"),
+                httpArguments.getQuery(),
+                input,
+                expressionScope
+            )
                 .map(queryString -> "%s?%s".formatted(baseUri, queryString))
                 .orElse(baseUri)
         );
     }
 
     private Optional<String> query(
+        JsonPointer jsonPointer,
         Query query,
         JsonNode input,
         ExpressionScope expressionScope
@@ -335,7 +405,12 @@ final class DefaultCallHttpActivity
         var expression = query.getRuntimeExpression();
         if (expression != null) {
             return Optional.of(
-                smartExpressions.asString(expression, input, expressionScope)
+                smartExpressions.asString(
+                    jsonPointer,
+                    expression,
+                    input,
+                    expressionScope
+                )
             );
         }
         return Optional.of(
@@ -349,6 +424,7 @@ final class DefaultCallHttpActivity
                         encoded(parameter.getKey()),
                         encoded(
                             smartExpressions.asString(
+                                jsonPointer.appendProperty(parameter.getKey()),
                                 parameter.getValue(),
                                 input,
                                 expressionScope
@@ -361,21 +437,25 @@ final class DefaultCallHttpActivity
     }
 
     private String baseUri(
+        JsonPointer jsonPointer,
         Endpoint endpoint,
         JsonNode input,
         ExpressionScope expressionScope
     ) {
         return switch (endpoint.get()) {
             case String expression -> smartExpressions.asString(
+                jsonPointer,
                 expression,
                 input,
                 expressionScope
             );
             case UriTemplate uriTemplate -> uris.uri(
+                jsonPointer,
                 uriTemplate,
                 input
             ).toString();
             case EndpointConfiguration endpointConfiguration -> baseUri(
+                jsonPointer.appendProperty("uri"),
                 endpointConfiguration.getUri(),
                 input,
                 expressionScope
@@ -385,6 +465,7 @@ final class DefaultCallHttpActivity
     }
 
     private String baseUri(
+        JsonPointer jsonPointer,
         EndpointUri endpointUri,
         JsonNode input,
         ExpressionScope expressionScope
@@ -392,12 +473,15 @@ final class DefaultCallHttpActivity
         var expression = endpointUri.getExpressionEndpointURI();
         if (expression != null) {
             return smartExpressions.asString(
+                jsonPointer,
                 expression,
                 input,
                 expressionScope
             );
         }
-        return uris.uri(endpointUri.getLiteralEndpointURI(), input).toString();
+        return uris
+            .uri(jsonPointer, endpointUri.getLiteralEndpointURI(), input)
+            .toString();
     }
 
     private String encoded(String value) {

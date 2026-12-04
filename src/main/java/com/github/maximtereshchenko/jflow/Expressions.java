@@ -1,11 +1,9 @@
 package com.github.maximtereshchenko.jflow;
 
+import com.fasterxml.jackson.core.JsonPointer;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.NullNode;
-import com.fasterxml.jackson.databind.node.TextNode;
-import io.temporal.failure.ApplicationFailure;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -17,21 +15,28 @@ import net.thisptr.jackson.jq.Versions;
 
 final class Expressions implements ExpressionsActivity {
 
+    private final ApplicationFailures applicationFailures;
     private final ObjectMapper objectMapper;
     private final Pattern pattern;
 
-    Expressions(ObjectMapper objectMapper) {
+    Expressions(
+        ApplicationFailures applicationFailures,
+        ObjectMapper objectMapper
+    ) {
+        this.applicationFailures = applicationFailures;
         this.objectMapper = objectMapper;
         this.pattern = Pattern.compile("^\\s*\\$\\{(?<expression>.+)}\\s*$");
     }
 
     @Override
     public JsonNode evaluated(
+        JsonPointer jsonPointer,
         Object object,
         Object input,
         ExpressionScope expressionScope
     ) {
         return evaluated(
+            jsonPointer,
             objectMapper.valueToTree(object),
             input,
             expressionScope
@@ -39,43 +44,61 @@ final class Expressions implements ExpressionsActivity {
     }
 
     private JsonNode evaluated(
+        JsonPointer jsonPointer,
         JsonNode jsonNode,
         Object input,
         ExpressionScope expressionScope
     ) {
         if (jsonNode.isObject()) {
-            return evaluatedObject(jsonNode, input, expressionScope);
+            return evaluatedObject(
+                jsonPointer,
+                jsonNode,
+                input,
+                expressionScope
+            );
         }
         if (jsonNode.isArray()) {
-            return evaluatedArray(jsonNode, input, expressionScope);
+            return evaluatedArray(
+                jsonPointer,
+                jsonNode,
+                input,
+                expressionScope
+            );
         }
         if (!jsonNode.isTextual()) {
             return jsonNode;
         }
-        return evaluated(jsonNode.asText(), input, expressionScope);
+        return evaluated(
+            jsonPointer,
+            jsonNode.asText(),
+            input,
+            expressionScope
+        );
     }
 
     private JsonNode evaluated(
+        JsonPointer jsonPointer,
         String value,
         Object input,
         ExpressionScope expressionScope
     ) {
         var matcher = pattern.matcher(value);
         if (!matcher.find()) {
-            return new TextNode(value);
+            return objectMapper.valueToTree(value);
         }
         var expression = matcher.group("expression");
-        var values = values(expression, input, expressionScope);
+        var values = values(jsonPointer, expression, input, expressionScope);
         if (values.isEmpty()) {
             return NullNode.getInstance();
         }
         if (values.size() == 1) {
             return values.getFirst();
         }
-        return new ArrayNode(null, values);
+        return objectMapper.valueToTree(values);
     }
 
     private List<JsonNode> values(
+        JsonPointer jsonPointer,
         String expression,
         Object input,
         ExpressionScope expressionScope
@@ -89,9 +112,13 @@ final class Expressions implements ExpressionsActivity {
             );
             return values;
         } catch (IOException e) {
-            throw ApplicationFailure.newNonRetryableFailureWithCause(
-                "Could not execute expression '%s'".formatted(expression),
-                ErrorCode.EXPRESSION,
+            throw applicationFailures.applicationFailure(
+                new ErrorDescriptor(
+                    ErrorDescriptor.Standard.EXPRESSION,
+                    jsonPointer,
+                    "Invalid expression",
+                    "Could not evaluate expression '%s'".formatted(expression)
+                ),
                 e
             );
         }
@@ -113,6 +140,7 @@ final class Expressions implements ExpressionsActivity {
     }
 
     private JsonNode evaluatedObject(
+        JsonPointer jsonPointer,
         JsonNode objectNode,
         Object input,
         ExpressionScope expressionScope
@@ -120,22 +148,34 @@ final class Expressions implements ExpressionsActivity {
         var copy = objectNode.deepCopy();
         for (var property : copy.properties()) {
             property.setValue(
-                evaluated(property.getValue(), input, expressionScope)
+                evaluated(
+                    jsonPointer.appendProperty(property.getKey()),
+                    property.getValue(),
+                    input,
+                    expressionScope
+                )
             );
         }
         return copy;
     }
 
     private JsonNode evaluatedArray(
+        JsonPointer jsonPointer,
         JsonNode arrayNode,
         Object input,
         ExpressionScope expressionScope
     ) {
         var values = new ArrayList<JsonNode>();
-        var iterator = arrayNode.elements();
-        while (iterator.hasNext()) {
-            values.add(evaluated(iterator.next(), input, expressionScope));
+        for (var i = 0; i < arrayNode.size(); i++) {
+            values.add(
+                evaluated(
+                    jsonPointer.appendIndex(i),
+                    arrayNode.get(i),
+                    input,
+                    expressionScope
+                )
+            );
         }
-        return new ArrayNode(null, values);
+        return objectMapper.valueToTree(values);
     }
 }

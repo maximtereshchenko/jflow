@@ -1,5 +1,6 @@
 package com.github.maximtereshchenko.jflow;
 
+import com.fasterxml.jackson.core.JsonPointer;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.networknt.schema.SchemaRegistry;
@@ -8,38 +9,56 @@ import io.serverlessworkflow.api.types.Export;
 import io.serverlessworkflow.api.types.Input;
 import io.serverlessworkflow.api.types.Output;
 import io.serverlessworkflow.api.types.SchemaUnion;
-import io.temporal.failure.ApplicationFailure;
+import io.serverlessworkflow.types.Errors;
 
 final class Validation {
 
+    private final ApplicationFailures applicationFailures;
     private final ObjectMapper objectMapper;
 
-    Validation(ObjectMapper objectMapper) {
+    Validation(
+        ApplicationFailures applicationFailures,
+        ObjectMapper objectMapper
+    ) {
+        this.applicationFailures = applicationFailures;
         this.objectMapper = objectMapper;
     }
 
-    void validate(Input inputDefinition, JsonNode input) {
+    void validate(
+        JsonPointer jsonPointer,
+        Input inputDefinition,
+        JsonNode input
+    ) {
         if (inputDefinition == null) {
             return;
         }
-        validate("Input", inputDefinition.getSchema(), input);
+        validate(jsonPointer, "Input", inputDefinition.getSchema(), input);
     }
 
-    void validate(Output outputDefinition, JsonNode output) {
+    void validate(
+        JsonPointer jsonPointer,
+        Output outputDefinition,
+        JsonNode output
+    ) {
         if (outputDefinition == null) {
             return;
         }
-        validate("Output", outputDefinition.getSchema(), output);
+        validate(jsonPointer, "Output", outputDefinition.getSchema(), output);
     }
 
-    void validate(Export exportDefinition, JsonNode context) {
+    void validate(
+        JsonPointer jsonPointer,
+        Export exportDefinition,
+        JsonNode context
+    ) {
         if (exportDefinition == null) {
             return;
         }
-        validate("Context", exportDefinition.getSchema(), context);
+        validate(jsonPointer, "Context", exportDefinition.getSchema(), context);
     }
 
     private void validate(
+        JsonPointer jsonPointer,
         String name,
         SchemaUnion schemaUnion,
         JsonNode value
@@ -57,13 +76,17 @@ final class Validation {
             .getSchema(objectMapper.valueToTree(schemaInline.getDocument()))
             .validate(value);
         if (!errors.isEmpty()) {
-            throw ApplicationFailure.newNonRetryableFailure(
-                "%s is not compliant with schema:%n%s%n%s".formatted(
-                    name,
-                    value.toPrettyString(),
-                    errors
-                ),
-                ErrorCode.VALIDATION
+            throw applicationFailures.applicationFailure(
+                new ErrorDescriptor(
+                    Errors.VALIDATION,
+                    jsonPointer,
+                    "Invalid value",
+                    "%s is not compliant with schema:%n%s%n%s".formatted(
+                        name,
+                        value.toPrettyString(),
+                        errors
+                    )
+                )
             );
         }
     }

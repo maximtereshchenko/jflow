@@ -23,12 +23,14 @@ public final class DefaultForkWorkflow
             Dependencies.INSTANCE.transformation,
             Dependencies.INSTANCE.validation,
             Dependencies.INSTANCE.flowDirectives,
+            Dependencies.INSTANCE.applicationFailures,
             Dependencies.INSTANCE.objectMapper
         );
         this.multiTaskWorkflow = new MultiTaskWorkflow(
             Dependencies.INSTANCE.asynchronousExecutionPolicy,
             Dependencies.INSTANCE.waitActivity,
             Dependencies.INSTANCE.durations,
+            Dependencies.INSTANCE.applicationFailures,
             Dependencies.INSTANCE.activityOptions
         );
         this.firstExecutionResultAggregationPolicy =

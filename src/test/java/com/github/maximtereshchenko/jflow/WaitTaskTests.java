@@ -2,10 +2,13 @@ package com.github.maximtereshchenko.jflow;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.InstanceOfAssertFactories.type;
 
+import com.fasterxml.jackson.core.JsonPointer;
 import io.temporal.client.WorkflowFailedException;
 import io.temporal.failure.ApplicationFailure;
 import java.io.IOException;
+import java.net.URI;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -234,9 +237,18 @@ final class WaitTaskTests {
         )
             .isInstanceOf(WorkflowFailedException.class)
             .cause()
-            .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
-                assertThat(failure.getType()).isEqualTo(
-                    "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
+                    ),
+                    400,
+                    JsonPointer.compile("/do/0/waitAWhile/wait"),
+                    "Invalid duration",
+                    "Could not parse ISO-8601 literal 'P1Y'"
                 )
             );
     }
@@ -269,9 +281,21 @@ final class WaitTaskTests {
         )
             .isInstanceOf(WorkflowFailedException.class)
             .cause()
-            .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
-                assertThat(failure.getType()).isEqualTo(
-                    "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
+                    ),
+                    400,
+                    JsonPointer.compile("/do/0/waitAWhile/wait"),
+                    "Invalid expression result",
+                    """
+                    Expression '${ .delay }' evaluated to non-string:
+                    5\
+                    """
                 )
             );
     }
@@ -303,9 +327,21 @@ final class WaitTaskTests {
         )
             .isInstanceOf(WorkflowFailedException.class)
             .cause()
-            .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
-                assertThat(failure.getType()).isEqualTo(
-                    "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
+                    ),
+                    400,
+                    JsonPointer.compile("/do/0/waitAWhile/wait"),
+                    "Invalid expression result",
+                    """
+                    Expression '${ .missing }' evaluated to non-string:
+                    null\
+                    """
                 )
             );
     }
@@ -338,9 +374,18 @@ final class WaitTaskTests {
         )
             .isInstanceOf(WorkflowFailedException.class)
             .cause()
-            .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
-                assertThat(failure.getType()).isEqualTo(
-                    "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
+                    ),
+                    400,
+                    JsonPointer.compile("/do/0/waitAWhile/wait"),
+                    "Invalid duration",
+                    "Could not parse ISO-8601 literal 'soon'"
                 )
             );
     }
@@ -371,9 +416,18 @@ final class WaitTaskTests {
         )
             .isInstanceOf(WorkflowFailedException.class)
             .cause()
-            .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
-                assertThat(failure.getType()).isEqualTo(
-                    "https://open-workflow-specification.org/spec/1.0.0/errors/expression"
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/expression"
+                    ),
+                    400,
+                    JsonPointer.compile("/do/0/waitAWhile/wait"),
+                    "Invalid expression",
+                    "Could not evaluate expression ' .delay | '"
                 )
             );
     }

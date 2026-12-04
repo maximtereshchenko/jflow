@@ -2,12 +2,15 @@ package com.github.maximtereshchenko.jflow;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.InstanceOfAssertFactories.type;
 
+import com.fasterxml.jackson.core.JsonPointer;
 import com.github.tomakehurst.wiremock.core.WireMockConfiguration;
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import io.temporal.client.WorkflowFailedException;
 import io.temporal.failure.ApplicationFailure;
 import java.io.IOException;
+import java.net.URI;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -363,10 +366,24 @@ final class WorkflowTests {
         )
             .isInstanceOf(WorkflowFailedException.class)
             .cause()
-            .cause()
-            .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
-                assertThat(failure.getType()).isEqualTo(
-                    "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
+                    ),
+                    400,
+                    JsonPointer.compile("/do/0/setValue/input"),
+                    "Invalid value",
+                    """
+                    Input is not compliant with schema:
+                    {
+                      "name" : 123
+                    }
+                    [/name: integer found, string expected]\
+                    """
                 )
             );
     }
@@ -465,10 +482,26 @@ final class WorkflowTests {
         )
             .isInstanceOf(WorkflowFailedException.class)
             .cause()
-            .cause()
-            .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
-                assertThat(failure.getType()).isEqualTo(
-                    "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
+                    ),
+                    400,
+                    JsonPointer.compile("/do/0/setValue/input"),
+                    "Invalid value",
+                    """
+                    Input is not compliant with schema:
+                    {
+                      "order" : {
+                        "id" : "123"
+                      }
+                    }
+                    [: required property 'id' not found]\
+                    """
                 )
             );
     }
@@ -705,10 +738,22 @@ final class WorkflowTests {
         )
             .isInstanceOf(WorkflowFailedException.class)
             .cause()
-            .cause()
-            .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
-                assertThat(failure.getType()).isEqualTo(
-                    "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
+                    ),
+                    400,
+                    JsonPointer.compile("/do/0/setValue/output"),
+                    "Invalid value",
+                    """
+                    Output is not compliant with schema:
+                    "invalid"
+                    [: string found, object expected]\
+                    """
                 )
             );
     }
@@ -807,10 +852,22 @@ final class WorkflowTests {
         )
             .isInstanceOf(WorkflowFailedException.class)
             .cause()
-            .cause()
-            .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
-                assertThat(failure.getType()).isEqualTo(
-                    "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
+                    ),
+                    400,
+                    JsonPointer.compile("/do/0/setValue/output"),
+                    "Invalid value",
+                    """
+                    Output is not compliant with schema:
+                    "invalid"
+                    [: string found, object expected]\
+                    """
                 )
             );
     }
@@ -981,10 +1038,24 @@ final class WorkflowTests {
         )
             .isInstanceOf(WorkflowFailedException.class)
             .cause()
-            .cause()
-            .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
-                assertThat(failure.getType()).isEqualTo(
-                    "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
+                    ),
+                    400,
+                    JsonPointer.compile("/do/0/setValue/export"),
+                    "Invalid value",
+                    """
+                    Context is not compliant with schema:
+                    {
+                      "count" : "value"
+                    }
+                    [/count: string found, integer expected]\
+                    """
                 )
             );
     }
@@ -1106,9 +1177,18 @@ final class WorkflowTests {
         )
             .isInstanceOf(WorkflowFailedException.class)
             .cause()
-            .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
-                assertThat(failure.getType()).isEqualTo(
-                    "https://open-workflow-specification.org/spec/1.0.0/errors/timeout"
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/timeout"
+                    ),
+                    408,
+                    JsonPointer.compile("/do/0/slowWait/timeout"),
+                    "Operation timed out",
+                    "Operation timed out after 'PT1S'"
                 )
             );
     }
@@ -1153,10 +1233,18 @@ final class WorkflowTests {
         )
             .isInstanceOf(WorkflowFailedException.class)
             .cause()
-            .cause()
-            .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
-                assertThat(failure.getType()).isEqualTo(
-                    "https://open-workflow-specification.org/spec/1.0.0/errors/timeout"
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/timeout"
+                    ),
+                    408,
+                    JsonPointer.compile("/do/0/timedDo/timeout"),
+                    "Operation timed out",
+                    "Operation timed out after 'PT1S'"
                 )
             );
     }
@@ -1199,9 +1287,18 @@ final class WorkflowTests {
         )
             .isInstanceOf(WorkflowFailedException.class)
             .cause()
-            .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
-                assertThat(failure.getType()).isEqualTo(
-                    "https://open-workflow-specification.org/spec/1.0.0/errors/timeout"
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/timeout"
+                    ),
+                    408,
+                    JsonPointer.compile("/do/0/slowWait"),
+                    "Operation timed out",
+                    "Task 'slowWait' timed out"
                 )
             );
     }
@@ -1348,9 +1445,24 @@ final class WorkflowTests {
         )
             .isInstanceOf(WorkflowFailedException.class)
             .cause()
-            .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
-                assertThat(failure.getType()).isEqualTo(
-                    "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
+                    ),
+                    400,
+                    JsonPointer.compile("/input"),
+                    "Invalid value",
+                    """
+                    Input is not compliant with schema:
+                    {
+                      "name" : 123
+                    }
+                    [/name: integer found, string expected]\
+                    """
                 )
             );
     }
@@ -1619,9 +1731,22 @@ final class WorkflowTests {
         )
             .isInstanceOf(WorkflowFailedException.class)
             .cause()
-            .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
-                assertThat(failure.getType()).isEqualTo(
-                    "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
+                    ),
+                    400,
+                    JsonPointer.compile("/output"),
+                    "Invalid value",
+                    """
+                    Output is not compliant with schema:
+                    "invalid"
+                    [: string found, object expected]\
+                    """
                 )
             );
     }
@@ -1720,9 +1845,24 @@ final class WorkflowTests {
         )
             .isInstanceOf(WorkflowFailedException.class)
             .cause()
-            .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
-                assertThat(failure.getType()).isEqualTo(
-                    "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
+                    ),
+                    400,
+                    JsonPointer.compile("/output"),
+                    "Invalid value",
+                    """
+                    Output is not compliant with schema:
+                    {
+                      "id" : 123
+                    }
+                    [/id: integer found, string expected]\
+                    """
                 )
             );
     }
@@ -1800,9 +1940,18 @@ final class WorkflowTests {
         )
             .isInstanceOf(WorkflowFailedException.class)
             .cause()
-            .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
-                assertThat(failure.getType()).isEqualTo(
-                    "https://open-workflow-specification.org/spec/1.0.0/errors/timeout"
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/timeout"
+                    ),
+                    408,
+                    JsonPointer.compile("/timeout"),
+                    "Operation timed out",
+                    "Operation timed out after 'PT1S'"
                 )
             );
     }
@@ -1848,9 +1997,18 @@ final class WorkflowTests {
         )
             .isInstanceOf(WorkflowFailedException.class)
             .cause()
-            .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
-                assertThat(failure.getType()).isEqualTo(
-                    "https://open-workflow-specification.org/spec/1.0.0/errors/timeout"
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/timeout"
+                    ),
+                    408,
+                    JsonPointer.compile("/timeout"),
+                    "Operation timed out",
+                    "Operation timed out after 'PT2S'"
                 )
             );
     }
@@ -2337,9 +2495,18 @@ final class WorkflowTests {
         )
             .isInstanceOf(WorkflowFailedException.class)
             .cause()
-            .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
-                assertThat(failure.getType()).isEqualTo(
-                    "https://open-workflow-specification.org/spec/1.0.0/errors/configuration"
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/configuration"
+                    ),
+                    400,
+                    JsonPointer.compile("/do/0/outerJump"),
+                    "Invalid flow directive",
+                    "Could not find task 'innerTask'"
                 )
             );
     }
@@ -2374,9 +2541,18 @@ final class WorkflowTests {
         )
             .isInstanceOf(WorkflowFailedException.class)
             .cause()
-            .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
-                assertThat(failure.getType()).isEqualTo(
-                    "https://open-workflow-specification.org/spec/1.0.0/errors/configuration"
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/configuration"
+                    ),
+                    400,
+                    JsonPointer.compile("/do/0/invalidJump"),
+                    "Invalid flow directive",
+                    "Could not find task 'doesNotExist'"
                 )
             );
     }

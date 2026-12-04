@@ -2,10 +2,13 @@ package com.github.maximtereshchenko.jflow;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.InstanceOfAssertFactories.type;
 
+import com.fasterxml.jackson.core.JsonPointer;
 import io.temporal.client.WorkflowFailedException;
 import io.temporal.failure.ApplicationFailure;
 import java.io.IOException;
+import java.net.URI;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -912,10 +915,18 @@ final class ExpressionTests {
         )
             .isInstanceOf(WorkflowFailedException.class)
             .cause()
-            .cause()
-            .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
-                assertThat(failure.getType()).isEqualTo(
-                    "https://open-workflow-specification.org/spec/1.0.0/errors/expression"
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/expression"
+                    ),
+                    400,
+                    JsonPointer.compile("/do/0/setValue/set/value"),
+                    "Invalid expression",
+                    "Could not evaluate expression ' .key | '"
                 )
             );
     }
@@ -950,10 +961,18 @@ final class ExpressionTests {
         )
             .isInstanceOf(WorkflowFailedException.class)
             .cause()
-            .cause()
-            .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
-                assertThat(failure.getType()).isEqualTo(
-                    "https://open-workflow-specification.org/spec/1.0.0/errors/expression"
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/expression"
+                    ),
+                    400,
+                    JsonPointer.compile("/do/0/setValue/set/value"),
+                    "Invalid expression",
+                    "Could not evaluate expression ' 1, error(\"boom\") '"
                 )
             );
     }
@@ -987,10 +1006,21 @@ final class ExpressionTests {
         )
             .isInstanceOf(WorkflowFailedException.class)
             .cause()
-            .cause()
-            .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
-                assertThat(failure.getType()).isEqualTo(
-                    "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
+                    ),
+                    400,
+                    JsonPointer.compile("/do/0/setValue/if"),
+                    "Invalid expression result",
+                    """
+                    Expression '${ .run }' evaluated to non-boolean:
+                    "true"\
+                    """
                 )
             );
     }
@@ -1024,10 +1054,21 @@ final class ExpressionTests {
         )
             .isInstanceOf(WorkflowFailedException.class)
             .cause()
-            .cause()
-            .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
-                assertThat(failure.getType()).isEqualTo(
-                    "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
+                    ),
+                    400,
+                    JsonPointer.compile("/do/0/setValue/if"),
+                    "Invalid expression result",
+                    """
+                    Expression '${ .run }' evaluated to non-boolean:
+                    1\
+                    """
                 )
             );
     }
@@ -1060,10 +1101,21 @@ final class ExpressionTests {
         )
             .isInstanceOf(WorkflowFailedException.class)
             .cause()
-            .cause()
-            .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
-                assertThat(failure.getType()).isEqualTo(
-                    "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
+                    ),
+                    400,
+                    JsonPointer.compile("/do/0/setValue/if"),
+                    "Invalid expression result",
+                    """
+                    Expression '${ .missing }' evaluated to non-boolean:
+                    null\
+                    """
                 )
             );
     }
@@ -1099,10 +1151,18 @@ final class ExpressionTests {
         )
             .isInstanceOf(WorkflowFailedException.class)
             .cause()
-            .cause()
-            .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
-                assertThat(failure.getType()).isEqualTo(
-                    "https://open-workflow-specification.org/spec/1.0.0/errors/expression"
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/expression"
+                    ),
+                    400,
+                    JsonPointer.compile("/do/0/setValue/if"),
+                    "Invalid expression",
+                    "Could not evaluate expression ' .run | '"
                 )
             );
     }
@@ -1436,10 +1496,18 @@ final class ExpressionTests {
         )
             .isInstanceOf(WorkflowFailedException.class)
             .cause()
-            .cause()
-            .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
-                assertThat(failure.getType()).isEqualTo(
-                    "https://open-workflow-specification.org/spec/1.0.0/errors/expression"
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/expression"
+                    ),
+                    400,
+                    JsonPointer.compile("/do/0/setValue/input/from"),
+                    "Invalid expression",
+                    "Could not evaluate expression ' .order | '"
                 )
             );
     }

@@ -2,12 +2,15 @@ package com.github.maximtereshchenko.jflow;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.InstanceOfAssertFactories.type;
 
+import com.fasterxml.jackson.core.JsonPointer;
 import com.github.tomakehurst.wiremock.core.WireMockConfiguration;
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import io.temporal.client.WorkflowFailedException;
 import io.temporal.failure.ApplicationFailure;
 import java.io.IOException;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.List;
@@ -435,10 +438,21 @@ final class CallHttpTaskTests {
         )
             .isInstanceOf(WorkflowFailedException.class)
             .cause()
-            .cause()
-            .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
-                assertThat(failure.getType()).isEqualTo(
-                    "https://open-workflow-specification.org/spec/1.0.0/errors/communication"
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/communication"
+                    ),
+                    500,
+                    JsonPointer.compile("/do/0/redirectCall"),
+                    "Request failed",
+                    "Request '%s/redirect get' failed with response '(get %s/redirect) 302'".formatted(
+                        httpBaseUrl,
+                        httpBaseUrl
+                    )
                 )
             );
     }
@@ -498,6 +512,7 @@ final class CallHttpTaskTests {
 
     @Test
     void givenNonSuccessStatus_thenWorkflowFaults(Workflows workflows) {
+        var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
         assertThatThrownBy(() ->
             workflows.execution(
                 """
@@ -520,17 +535,26 @@ final class CallHttpTaskTests {
                     }
                   ]
                 }
-                """.formatted(
-                    wireMockExtension.getRuntimeInfo().getHttpBaseUrl()
-                )
+                """.formatted(httpBaseUrl)
             )
         )
             .isInstanceOf(WorkflowFailedException.class)
             .cause()
-            .cause()
-            .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
-                assertThat(failure.getType()).isEqualTo(
-                    "https://open-workflow-specification.org/spec/1.0.0/errors/communication"
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/communication"
+                    ),
+                    500,
+                    JsonPointer.compile("/do/0/failingCall"),
+                    "Request failed",
+                    "Request '%s/error get' failed with response '(get %s/error) 500'".formatted(
+                        httpBaseUrl,
+                        httpBaseUrl
+                    )
                 )
             );
     }
@@ -867,6 +891,7 @@ final class CallHttpTaskTests {
     void givenObjectVariableInUriTemplate_thenFaultsWithExpressionError(
         Workflows workflows
     ) {
+        var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
         assertThatThrownBy(() ->
             workflows.execution(
                 """
@@ -889,18 +914,31 @@ final class CallHttpTaskTests {
                     }
                   ]
                 }
-                """.formatted(
-                    wireMockExtension.getRuntimeInfo().getHttpBaseUrl()
-                ),
+                """.formatted(httpBaseUrl),
                 Map.of("payload", Map.of("nested", "value"))
             )
         )
             .isInstanceOf(WorkflowFailedException.class)
             .cause()
-            .cause()
-            .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
-                assertThat(failure.getType()).isEqualTo(
-                    "https://open-workflow-specification.org/spec/1.0.0/errors/expression"
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/expression"
+                    ),
+                    400,
+                    JsonPointer.compile("/do/0/callEcho/with/endpoint"),
+                    "Invalid URI template",
+                    """
+                    Could not template URI '%s/echo/{payload}' with input:
+                    {
+                      "payload" : {
+                        "nested" : "value"
+                      }
+                    }\
+                    """.formatted(httpBaseUrl)
                 )
             );
     }
@@ -909,6 +947,7 @@ final class CallHttpTaskTests {
     void givenArrayVariableInUriTemplate_thenFaultsWithExpressionError(
         Workflows workflows
     ) {
+        var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
         assertThatThrownBy(() ->
             workflows.execution(
                 """
@@ -931,18 +970,29 @@ final class CallHttpTaskTests {
                     }
                   ]
                 }
-                """.formatted(
-                    wireMockExtension.getRuntimeInfo().getHttpBaseUrl()
-                ),
+                """.formatted(httpBaseUrl),
                 Map.of("items", List.of("a", "b"))
             )
         )
             .isInstanceOf(WorkflowFailedException.class)
             .cause()
-            .cause()
-            .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
-                assertThat(failure.getType()).isEqualTo(
-                    "https://open-workflow-specification.org/spec/1.0.0/errors/expression"
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/expression"
+                    ),
+                    400,
+                    JsonPointer.compile("/do/0/callEcho/with/endpoint"),
+                    "Invalid URI template",
+                    """
+                    Could not template URI '%s/echo/{items}' with input:
+                    {
+                      "items" : [ "a", "b" ]
+                    }\
+                    """.formatted(httpBaseUrl)
                 )
             );
     }
@@ -1026,10 +1076,18 @@ final class CallHttpTaskTests {
         )
             .isInstanceOf(WorkflowFailedException.class)
             .cause()
-            .cause()
-            .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
-                assertThat(failure.getType()).isEqualTo(
-                    "https://open-workflow-specification.org/spec/1.0.0/errors/communication"
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/communication"
+                    ),
+                    500,
+                    JsonPointer.compile("/do/0/callEcho"),
+                    "Connection failed",
+                    "Request 'https://unreachanble.com get' failed"
                 )
             );
     }

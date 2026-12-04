@@ -1,7 +1,9 @@
 package com.github.maximtereshchenko.jflow;
 
 import com.fasterxml.jackson.core.JsonPointer;
+import io.serverlessworkflow.types.Errors;
 import java.net.URI;
+import java.util.Locale;
 
 record ErrorDescriptor(
     URI type,
@@ -9,4 +11,34 @@ record ErrorDescriptor(
     JsonPointer instance,
     String title,
     String detail
-) {}
+) {
+    ErrorDescriptor(
+        Errors.Standard standard,
+        JsonPointer instance,
+        String title,
+        String detail
+    ) {
+        this(standard.uri(), standard.status(), instance, title, detail);
+    }
+
+    ErrorDescriptor(
+        Standard standard,
+        JsonPointer instance,
+        String title,
+        String detail
+    ) {
+        this(standard.uri(), 400, instance, title, detail);
+    }
+
+    enum Standard {
+        CONFIGURATION,
+        EXPRESSION;
+
+        URI uri() {
+            return URI.create(
+                "https://open-workflow-specification.org/spec/1.0.0/errors/" +
+                    name().toLowerCase(Locale.ROOT)
+            );
+        }
+    }
+}

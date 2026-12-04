@@ -13,7 +13,6 @@ enum Dependencies {
 
     final ObjectMapper objectMapper;
     final NoTimeoutPolicy noTimeoutPolicy;
-    final Uris uris;
     final ActivityOptions activityOptions;
     final SynchronousExecutionPolicy synchronousExecutionPolicy;
     final AsynchronousExecutionPolicy asynchronousExecutionPolicy;
@@ -21,6 +20,7 @@ enum Dependencies {
     final FirstExecutionResultAggregationPolicy firstExecutionResultAggregationPolicy;
     final FlowDirectives flowDirectives;
     final ApplicationFailures applicationFailures;
+    final Uris uris;
     final ArrayAggregationPolicy arrayAggregationPolicy;
     final SmartExpressions smartExpressions;
     final Durations durations;
@@ -44,7 +44,6 @@ enum Dependencies {
                     )
             );
         this.noTimeoutPolicy = new NoTimeoutPolicy();
-        this.uris = new Uris();
         this.activityOptions = ActivityOptions.newBuilder()
             .setStartToCloseTimeout(Duration.ofSeconds(Integer.MAX_VALUE))
             .setRetryOptions(
@@ -59,14 +58,16 @@ enum Dependencies {
             new FirstExecutionResultAggregationPolicy();
         this.flowDirectives = new FlowDirectives();
         this.applicationFailures = new ApplicationFailures();
+        this.uris = new Uris(applicationFailures);
         this.arrayAggregationPolicy = new ArrayAggregationPolicy(objectMapper);
         this.smartExpressions = new SmartExpressions(
-            new Expressions(objectMapper)
+            new Expressions(applicationFailures, objectMapper),
+            applicationFailures
         );
         this.transformation = new Transformation(smartExpressions);
-        this.validation = new Validation(objectMapper);
-        this.durations = new Durations(smartExpressions);
-        this.timeouts = new Timeouts(durations);
+        this.validation = new Validation(applicationFailures, objectMapper);
+        this.durations = new Durations(smartExpressions, applicationFailures);
+        this.timeouts = new Timeouts(durations, applicationFailures);
         this.taskTimeoutPolicy = new TaskTimeoutPolicy(timeouts);
         this.waitActivity = new WaitActivity(
             taskTimeoutPolicy,
@@ -74,6 +75,7 @@ enum Dependencies {
             transformation,
             validation,
             flowDirectives,
+            applicationFailures,
             objectMapper,
             durations
         );

@@ -16,6 +16,7 @@ final class WaitActivity implements TaskExecution<WaitTask> {
         Transformation transformation,
         Validation validation,
         FlowDirectives flowDirectives,
+        ApplicationFailures applicationFailures,
         ObjectMapper objectMapper,
         Durations durations
     ) {
@@ -28,6 +29,7 @@ final class WaitActivity implements TaskExecution<WaitTask> {
             transformation,
             validation,
             flowDirectives,
+            applicationFailures,
             objectMapper
         );
         this.durations = durations;
@@ -42,7 +44,12 @@ final class WaitActivity implements TaskExecution<WaitTask> {
         ExpressionScope expressionScope
     ) {
         durations
-            .duration(taskDefinition.getWait(), input, expressionScope)
+            .duration(
+                startedTaskDescriptor.reference().appendProperty("wait"),
+                taskDefinition.getWait(),
+                input,
+                expressionScope
+            )
             .ifPresent(Workflow::sleep);
         return new ExecutionResult(context, input, FlowCommand.CONTINUE);
     }

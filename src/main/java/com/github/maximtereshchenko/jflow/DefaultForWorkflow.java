@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonPointer;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.serverlessworkflow.api.types.ForTask;
+import io.serverlessworkflow.api.types.ForTaskConfiguration;
 import java.util.List;
 
 public final class DefaultForWorkflow
@@ -26,6 +27,7 @@ public final class DefaultForWorkflow
             Dependencies.INSTANCE.transformation,
             Dependencies.INSTANCE.validation,
             Dependencies.INSTANCE.flowDirectives,
+            Dependencies.INSTANCE.applicationFailures,
             Dependencies.INSTANCE.objectMapper
         );
         this.smartExpressions = Dependencies.INSTANCE.smartExpressions;
@@ -34,6 +36,7 @@ public final class DefaultForWorkflow
             Dependencies.INSTANCE.synchronousExecutionPolicy,
             Dependencies.INSTANCE.waitActivity,
             Dependencies.INSTANCE.durations,
+            Dependencies.INSTANCE.applicationFailures,
             Dependencies.INSTANCE.activityOptions
         );
         this.aggregationPolicy =
@@ -48,13 +51,16 @@ public final class DefaultForWorkflow
         JsonNode input,
         ExpressionScope expressionScope
     ) {
-        var items = items(taskDefinition, input, expressionScope);
+        var parameters = taskDefinition.getFor();
+        var jsonPointer = startedTaskDescriptor
+            .reference()
+            .appendProperty("for");
+        var items = items(jsonPointer, parameters, input, expressionScope);
         var executionResult = new ExecutionResult(
             context,
             input,
             FlowCommand.CONTINUE
         );
-        var parameters = taskDefinition.getFor();
         for (var i = 0; i < items.size(); i++) {
             var taskScope = expressionScope
                 .with(parameters.getEach(), items.get(i))
@@ -62,6 +68,7 @@ public final class DefaultForWorkflow
             if (
                 !shouldContinue(
                     taskDefinition,
+                    startedTaskDescriptor,
                     executionResult.output(),
                     taskScope
                 )
@@ -100,6 +107,7 @@ public final class DefaultForWorkflow
 
     private boolean shouldContinue(
         ForTask forTask,
+        StartedTaskDescriptor startedTaskDescriptor,
         JsonNode input,
         ExpressionScope expressionScope
     ) {
@@ -107,18 +115,29 @@ public final class DefaultForWorkflow
         if (expression == null) {
             return true;
         }
-        return smartExpressions.asBoolean(expression, input, expressionScope);
+        return smartExpressions.asBoolean(
+            startedTaskDescriptor.reference().appendProperty("while"),
+            expression,
+            input,
+            expressionScope
+        );
     }
 
     private List<JsonNode> items(
-        ForTask taskDefinition,
+        JsonPointer jsonPointer,
+        ForTaskConfiguration forTaskConfiguration,
         JsonNode input,
         ExpressionScope expressionScope
     ) {
-        var in = taskDefinition.getFor().getIn();
+        var in = forTaskConfiguration.getIn();
         var expression = in.getForInExpression();
         if (expression != null) {
-            return smartExpressions.asList(expression, input, expressionScope);
+            return smartExpressions.asList(
+                jsonPointer.appendProperty("in"),
+                expression,
+                input,
+                expressionScope
+            );
         }
         return in
             .getForInInlineArray()

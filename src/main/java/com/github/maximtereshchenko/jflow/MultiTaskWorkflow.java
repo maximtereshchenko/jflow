@@ -3,11 +3,10 @@ package com.github.maximtereshchenko.jflow;
 import com.fasterxml.jackson.core.JsonPointer;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.serverlessworkflow.api.types.*;
+import io.serverlessworkflow.types.Errors;
 import io.temporal.activity.ActivityOptions;
 import io.temporal.api.enums.v1.TimeoutType;
-import io.temporal.failure.ActivityFailure;
-import io.temporal.failure.ApplicationFailure;
-import io.temporal.failure.TimeoutFailure;
+import io.temporal.failure.*;
 import io.temporal.workflow.Async;
 import io.temporal.workflow.Promise;
 import io.temporal.workflow.Workflow;
@@ -21,17 +20,20 @@ final class MultiTaskWorkflow {
     private final ExecutionPolicy executionPolicy;
     private final WaitActivity waitActivity;
     private final Durations durations;
+    private final ApplicationFailures applicationFailures;
     private final ActivityOptions activityOptions;
 
     MultiTaskWorkflow(
         ExecutionPolicy executionPolicy,
         WaitActivity waitActivity,
         Durations durations,
+        ApplicationFailures applicationFailures,
         ActivityOptions activityOptions
     ) {
         this.executionPolicy = executionPolicy;
         this.waitActivity = waitActivity;
         this.durations = durations;
+        this.applicationFailures = applicationFailures;
         this.activityOptions = activityOptions;
     }
 
@@ -93,13 +95,19 @@ final class MultiTaskWorkflow {
             new ExecutionResult(context, input, FlowCommand.CONTINUE)
         );
         var index = -1;
+        var taskItemPointer = taskHead;
         while (true) {
             var executionResult = executionPolicy.executionResult(
                 promise,
                 context,
                 input
             );
-            var next = index(executionResult.flowDirective(), index, taskItems);
+            var next = index(
+                taskItemPointer,
+                executionResult.flowDirective(),
+                index,
+                taskItems
+            );
             if (next.isEmpty()) {
                 return;
             }
@@ -108,26 +116,44 @@ final class MultiTaskWorkflow {
             var innerJsonPointer = JsonPointer.empty()
                 .appendIndex(index)
                 .appendProperty(taskItem.getName());
-            promise = Async.function(() ->
-                executionResultWithTimeout(
-                    executionResult.context(),
-                    taskItem.getTask(),
-                    new NotStartedTaskDescriptor(
-                        taskItem.getName(),
-                        taskHead.append(innerJsonPointer),
-                        taskItemArray.at(innerJsonPointer),
-                        executionResult.output()
-                    ),
-                    expressionScope
-                        .withContext(executionResult.context())
-                        .withInput(executionResult.output())
-                )
+            taskItemPointer = taskHead.append(innerJsonPointer);
+            promise = promise(
+                expressionScope,
+                executionResult,
+                taskItem,
+                taskItemPointer,
+                taskItemArray.at(innerJsonPointer)
             );
             promises.add(promise);
         }
     }
 
+    private Promise<ExecutionResult> promise(
+        ExpressionScope expressionScope,
+        ExecutionResult executionResult,
+        TaskItem taskItem,
+        JsonPointer taskItemPointer,
+        JsonNode definition
+    ) {
+        return Async.function(() ->
+            executionResultWithTimeout(
+                executionResult.context(),
+                taskItem.getTask(),
+                new NotStartedTaskDescriptor(
+                    taskItem.getName(),
+                    taskItemPointer,
+                    definition,
+                    executionResult.output()
+                ),
+                expressionScope
+                    .withContext(executionResult.context())
+                    .withInput(executionResult.output())
+            )
+        );
+    }
+
     private OptionalInt index(
+        JsonPointer jsonPointer,
         FlowDirective flowDirective,
         int index,
         List<TaskItem> taskItems
@@ -142,12 +168,13 @@ final class MultiTaskWorkflow {
             }
             case FlowCommand.EXIT, FlowCommand.END -> OptionalInt.empty();
             case TaskNameDirective taskNameDirective -> OptionalInt.of(
-                index(taskItems, taskNameDirective)
+                index(jsonPointer, taskItems, taskNameDirective)
             );
         };
     }
 
     private int index(
+        JsonPointer jsonPointer,
         List<TaskItem> taskItems,
         TaskNameDirective taskNameDirective
     ) {
@@ -156,9 +183,13 @@ final class MultiTaskWorkflow {
                 return i;
             }
         }
-        throw ApplicationFailure.newNonRetryableFailure(
-            "Could not find task '%s'".formatted(taskNameDirective.value()),
-            ErrorCode.CONFIGURATION
+        throw applicationFailures.applicationFailure(
+            new ErrorDescriptor(
+                ErrorDescriptor.Standard.CONFIGURATION,
+                jsonPointer,
+                "Invalid flow directive",
+                "Could not find task '%s'".formatted(taskNameDirective.value())
+            )
         );
     }
 
@@ -175,21 +206,29 @@ final class MultiTaskWorkflow {
                 notStartedTaskDescriptor,
                 expressionScope
             );
-        } catch (ActivityFailure e) {
-            if (
-                e.getCause() instanceof TimeoutFailure timeoutFailure &&
-                timeoutFailure.getTimeoutType() ==
+        } catch (TemporalFailure e) {
+            throw switch (e.getCause()) {
+                case TimeoutFailure timeoutFailure when (
+                    timeoutFailure.getTimeoutType() ==
                     TimeoutType.TIMEOUT_TYPE_START_TO_CLOSE
-            ) {
-                throw ApplicationFailure.newNonRetryableFailureWithCause(
-                    "Task '%s' timed out".formatted(
-                        notStartedTaskDescriptor.name()
+                ) -> applicationFailures.applicationFailure(
+                    new ErrorDescriptor(
+                        Errors.TIMEOUT,
+                        notStartedTaskDescriptor.reference(),
+                        "Operation timed out",
+                        "Task '%s' timed out".formatted(
+                            notStartedTaskDescriptor.name()
+                        )
                     ),
-                    ErrorCode.TIMEOUT,
                     e
                 );
-            }
-            throw e;
+                case ApplicationFailure applicationFailure when (
+                    applicationFailure
+                        .getType()
+                        .equals(ApplicationFailures.TYPE)
+                ) -> applicationFailure;
+                case null, default -> e;
+            };
         }
     }
 
@@ -286,6 +325,10 @@ final class MultiTaskWorkflow {
                 .map(Timeout::getAfter)
                 .flatMap(timeoutAfter ->
                     durations.duration(
+                        notStartedTaskDescriptor
+                            .reference()
+                            .appendProperty("timeout")
+                            .appendProperty("after"),
                         timeoutAfter,
                         notStartedTaskDescriptor.input(),
                         expressionScope

@@ -4,6 +4,8 @@ import io.temporal.failure.ApplicationFailure;
 
 final class ApplicationFailures {
 
+    static final String TYPE = "SpecificationFailure";
+
     ApplicationFailure applicationFailure(ErrorDescriptor errorDescriptor) {
         return applicationFailure(errorDescriptor, null);
     }
@@ -13,7 +15,7 @@ final class ApplicationFailures {
         Throwable cause
     ) {
         return ApplicationFailure.newBuilder()
-            .setType("SpecificationFailure")
+            .setType(TYPE)
             .setNonRetryable(true)
             .setCause(cause)
             .setDetails(errorDescriptor)

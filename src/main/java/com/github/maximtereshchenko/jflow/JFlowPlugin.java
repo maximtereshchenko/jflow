@@ -1,5 +1,6 @@
 package com.github.maximtereshchenko.jflow;
 
+import io.serverlessworkflow.types.Errors;
 import io.temporal.activity.LocalActivityOptions;
 import io.temporal.common.SimplePlugin;
 import io.temporal.common.converter.DefaultDataConverter;
@@ -9,6 +10,9 @@ import io.temporal.worker.WorkflowImplementationOptions;
 final class JFlowPlugin extends SimplePlugin {
 
     JFlowPlugin(WorkflowDefinitionActivity workflowDefinitionActivity) {
+        Errors.setBasePattern(
+            "https://open-workflow-specification.org/spec/%s/errors/"
+        );
         super(
             SimplePlugin.newBuilder("jflow-plugin")
                 .initializeWorker((_, worker) ->
@@ -40,6 +44,7 @@ final class JFlowPlugin extends SimplePlugin {
                         Dependencies.INSTANCE.transformation,
                         Dependencies.INSTANCE.validation,
                         Dependencies.INSTANCE.flowDirectives,
+                        Dependencies.INSTANCE.applicationFailures,
                         Dependencies.INSTANCE.objectMapper
                     ),
                     new DefaultCallHttpActivity(
@@ -48,6 +53,7 @@ final class JFlowPlugin extends SimplePlugin {
                         Dependencies.INSTANCE.transformation,
                         Dependencies.INSTANCE.validation,
                         Dependencies.INSTANCE.flowDirectives,
+                        Dependencies.INSTANCE.applicationFailures,
                         Dependencies.INSTANCE.objectMapper,
                         Dependencies.INSTANCE.uris
                     ),
@@ -57,6 +63,7 @@ final class JFlowPlugin extends SimplePlugin {
                         Dependencies.INSTANCE.transformation,
                         Dependencies.INSTANCE.validation,
                         Dependencies.INSTANCE.flowDirectives,
+                        Dependencies.INSTANCE.applicationFailures,
                         Dependencies.INSTANCE.objectMapper
                     ),
                     new DefaultRaiseActivity(
