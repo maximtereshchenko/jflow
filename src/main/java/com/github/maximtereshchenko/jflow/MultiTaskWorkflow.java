@@ -14,15 +14,16 @@ import io.temporal.workflow.Workflow;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 
-final class SequentialWorkflow {
+final class MultiTaskWorkflow {
 
     private final ExecutionPolicy executionPolicy;
     private final WaitActivity waitActivity;
     private final Durations durations;
     private final ActivityOptions activityOptions;
 
-    SequentialWorkflow(
+    MultiTaskWorkflow(
         ExecutionPolicy executionPolicy,
         WaitActivity waitActivity,
         Durations durations,
@@ -59,9 +60,21 @@ final class SequentialWorkflow {
         );
         cancellationScope.run();
         if (promises.isEmpty()) {
-            return new ExecutionResult(context, input);
+            return new ExecutionResult(context, input, FlowCommand.CONTINUE);
         }
-        return aggregationPolicy.output(cancellationScope, promises, context);
+        var executionResult = aggregationPolicy.output(
+            cancellationScope,
+            promises,
+            context
+        );
+        if (executionResult.flowDirective() == FlowCommand.EXIT) {
+            return new ExecutionResult(
+                executionResult.context(),
+                executionResult.output(),
+                FlowCommand.CONTINUE
+            );
+        }
+        return executionResult;
     }
 
     private void collectPromises(
@@ -76,17 +89,25 @@ final class SequentialWorkflow {
     ) {
         var taskHead = head.append(jsonPointer);
         var taskItemArray = definition.at(jsonPointer);
-        var promise = Async.function(() -> new ExecutionResult(context, input));
-        for (var i = 0; i < taskItems.size(); i++) {
-            var taskItem = taskItems.get(i);
-            var innerJsonPointer = JsonPointer.empty()
-                .appendIndex(i)
-                .appendProperty(taskItem.getName());
+        var promise = Async.function(() ->
+            new ExecutionResult(context, input, FlowCommand.CONTINUE)
+        );
+        var index = -1;
+        while (true) {
             var executionResult = executionPolicy.executionResult(
                 promise,
                 context,
                 input
             );
+            var next = index(executionResult.flowDirective(), index, taskItems);
+            if (next.isEmpty()) {
+                return;
+            }
+            index = next.getAsInt();
+            var taskItem = taskItems.get(index);
+            var innerJsonPointer = JsonPointer.empty()
+                .appendIndex(index)
+                .appendProperty(taskItem.getName());
             promise = Async.function(() ->
                 executionResultWithTimeout(
                     executionResult.context(),
@@ -104,6 +125,41 @@ final class SequentialWorkflow {
             );
             promises.add(promise);
         }
+    }
+
+    private OptionalInt index(
+        FlowDirective flowDirective,
+        int index,
+        List<TaskItem> taskItems
+    ) {
+        return switch (flowDirective) {
+            case FlowCommand.CONTINUE -> {
+                var next = index + 1;
+                if (next == taskItems.size()) {
+                    yield OptionalInt.empty();
+                }
+                yield OptionalInt.of(next);
+            }
+            case FlowCommand.EXIT, FlowCommand.END -> OptionalInt.empty();
+            case TaskNameDirective taskNameDirective -> OptionalInt.of(
+                index(taskItems, taskNameDirective)
+            );
+        };
+    }
+
+    private int index(
+        List<TaskItem> taskItems,
+        TaskNameDirective taskNameDirective
+    ) {
+        for (var i = 0; i < taskItems.size(); i++) {
+            if (taskItems.get(i).getName().equals(taskNameDirective.value())) {
+                return i;
+            }
+        }
+        throw ApplicationFailure.newNonRetryableFailure(
+            "Could not find task '%s'".formatted(taskNameDirective.value()),
+            ErrorCode.CONFIGURATION
+        );
     }
 
     private ExecutionResult executionResultWithTimeout(

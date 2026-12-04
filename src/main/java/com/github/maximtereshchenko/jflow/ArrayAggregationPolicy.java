@@ -20,15 +20,18 @@ final class ArrayAggregationPolicy implements AggregationPolicy {
         List<Promise<ExecutionResult>> promises,
         JsonNode context
     ) {
+        var executionResults = promises.stream().map(Promise::get).toList();
         return new ExecutionResult(
             context,
             objectMapper.valueToTree(
-                promises
-                    .stream()
-                    .map(Promise::get)
-                    .map(ExecutionResult::output)
-                    .toList()
-            )
+                executionResults.stream().map(ExecutionResult::output).toList()
+            ),
+            executionResults
+                .stream()
+                .map(ExecutionResult::flowDirective)
+                .filter(flowDirective -> flowDirective == FlowCommand.END)
+                .findAny()
+                .orElse(FlowCommand.CONTINUE)
         );
     }
 }

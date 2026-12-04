@@ -10,14 +10,14 @@ public final class DefaultForWorkflow
     implements TaskExecution<ForTask>, ForWorkflow
 {
 
-    private final Activity<ForTask> activity;
+    private final TaskActivity<ForTask> activity;
     private final SmartExpressions smartExpressions;
     private final ObjectMapper objectMapper;
-    private final SequentialWorkflow sequentialWorkflow;
+    private final MultiTaskWorkflow multiTaskWorkflow;
     private final AggregationPolicy aggregationPolicy;
 
     public DefaultForWorkflow() {
-        this.activity = new Activity<>(
+        this.activity = new TaskActivity<>(
             ForTask.class,
             StartedTimestampSource.WORKFLOW_RUN,
             Dependencies.INSTANCE.taskTimeoutPolicy,
@@ -29,7 +29,7 @@ public final class DefaultForWorkflow
         );
         this.smartExpressions = Dependencies.INSTANCE.smartExpressions;
         this.objectMapper = Dependencies.INSTANCE.objectMapper;
-        this.sequentialWorkflow = new SequentialWorkflow(
+        this.multiTaskWorkflow = new MultiTaskWorkflow(
             Dependencies.INSTANCE.synchronousExecutionPolicy,
             Dependencies.INSTANCE.waitActivity,
             Dependencies.INSTANCE.durations,
@@ -48,7 +48,11 @@ public final class DefaultForWorkflow
         ExpressionScope expressionScope
     ) {
         var items = items(taskDefinition, input, expressionScope);
-        var executionResult = new ExecutionResult(context, input);
+        var executionResult = new ExecutionResult(
+            context,
+            input,
+            FlowCommand.CONTINUE
+        );
         var parameters = taskDefinition.getFor();
         for (var i = 0; i < items.size(); i++) {
             var taskScope = expressionScope
@@ -63,7 +67,7 @@ public final class DefaultForWorkflow
             ) {
                 break;
             }
-            executionResult = sequentialWorkflow.executionResult(
+            executionResult = multiTaskWorkflow.executionResult(
                 executionResult.context(),
                 startedTaskDescriptor.reference(),
                 JsonPointer.empty().appendProperty("do"),
@@ -73,6 +77,9 @@ public final class DefaultForWorkflow
                 taskScope,
                 aggregationPolicy
             );
+            if (executionResult.flowDirective() == FlowCommand.END) {
+                return executionResult;
+            }
         }
         return executionResult;
     }

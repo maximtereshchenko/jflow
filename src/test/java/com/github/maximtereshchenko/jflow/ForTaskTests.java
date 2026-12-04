@@ -1107,4 +1107,191 @@ final class ForTaskTests {
             )
         );
     }
+
+    @Test
+    void givenForTaskWithNestedEnd_thenTerminatesEntireWorkflowImmediately(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "iterate": {
+                        "for": {
+                          "each": "item",
+                          "in": ["first", "stop", "third"]
+                        },
+                        "do": [
+                          {
+                            "check": {
+                              "if": "${ $item == \\"stop\\" }",
+                              "set": {
+                                "stoppedAt": "${ $item }"
+                              },
+                              "then": "end"
+                            }
+                          },
+                          {
+                            "record": {
+                              "set": {
+                                "lastCompleted": "${ $item }"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "afterLoop": {
+                        "set": {
+                          "reachedAfterLoop": true
+                        }
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        ).isEqualTo(new Execution(Map.of("stoppedAt", "stop"), List.of()));
+    }
+
+    @Test
+    void givenForTaskWithNestedExit_thenExitsCurrentIterationAndContinuesLoop(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "init": {
+                        "set": {
+                          "items": []
+                        }
+                      }
+                    },
+                    {
+                      "iterate": {
+                        "for": {
+                          "each": "item",
+                          "in": [1, 2, 3]
+                        },
+                        "do": [
+                          {
+                            "skipTwo": {
+                              "if": "${ $item == 2 }",
+                              "set": "${ . }",
+                              "then": "exit"
+                            }
+                          },
+                          {
+                            "collect": {
+                              "set": {
+                                "items": "${ .items + [$item] }"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "afterLoop": {
+                        "set": {
+                          "result": "${ .items }",
+                          "completed": true
+                        }
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        ).isEqualTo(
+            new Execution(
+                Map.of("result", List.of(1, 3), "completed", true),
+                List.of()
+            )
+        );
+    }
+
+    @Test
+    void givenForTaskWithNestedTaskName_thenJumpsWithinSameIterationScope(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "init": {
+                        "set": {
+                          "log": []
+                        }
+                      }
+                    },
+                    {
+                      "iterate": {
+                        "for": {
+                          "each": "item",
+                          "in": ["a", "b"]
+                        },
+                        "do": [
+                          {
+                            "stepOne": {
+                              "set": {
+                                "log": "${ .log + [$item + \\":1\\"] }"
+                              },
+                              "then": "stepThree"
+                            }
+                          },
+                          {
+                            "stepTwo": {
+                              "set": {
+                                "log": "${ .log + [$item + \\":2\\"] }"
+                              }
+                            }
+                          },
+                          {
+                            "stepThree": {
+                              "set": {
+                                "log": "${ .log + [$item + \\":3\\"] }"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        ).isEqualTo(
+            new Execution(
+                Map.of("log", List.of("a:1", "a:3", "b:1", "b:3")),
+                List.of()
+            )
+        );
+    }
 }

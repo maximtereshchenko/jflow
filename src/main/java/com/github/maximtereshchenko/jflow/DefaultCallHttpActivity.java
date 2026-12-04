@@ -23,7 +23,7 @@ final class DefaultCallHttpActivity
     implements TaskExecution<CallHTTP>, CallHttpActivity
 {
 
-    private final Activity<CallHTTP> activity;
+    private final TaskActivity<CallHTTP> activity;
     private final SmartExpressions smartExpressions;
     private final ObjectMapper objectMapper;
     private final Uris uris;
@@ -36,7 +36,7 @@ final class DefaultCallHttpActivity
         ObjectMapper objectMapper,
         Uris uris
     ) {
-        this.activity = new Activity<>(
+        this.activity = new TaskActivity<>(
             CallHTTP.class,
             StartedTimestampSource.ACTIVITY,
             noTimeoutPolicy,
@@ -125,7 +125,8 @@ final class DefaultCallHttpActivity
                     )
                 );
                 case null -> content(httpResponse);
-            }
+            },
+            FlowCommand.CONTINUE
         );
     }
 

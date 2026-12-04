@@ -7,7 +7,7 @@ import io.temporal.workflow.Workflow;
 
 final class WaitActivity implements TaskExecution<WaitTask> {
 
-    private final Activity<WaitTask> activity;
+    private final TaskActivity<WaitTask> activity;
     private final Durations durations;
 
     WaitActivity(
@@ -18,7 +18,7 @@ final class WaitActivity implements TaskExecution<WaitTask> {
         ObjectMapper objectMapper,
         Durations durations
     ) {
-        this.activity = new Activity<>(
+        this.activity = new TaskActivity<>(
             WaitTask.class,
             StartedTimestampSource.WORKFLOW_CURRENT_TIME,
             taskTimeoutPolicy,
@@ -42,7 +42,7 @@ final class WaitActivity implements TaskExecution<WaitTask> {
         durations
             .duration(taskDefinition.getWait(), input, expressionScope)
             .ifPresent(Workflow::sleep);
-        return new ExecutionResult(context, input);
+        return new ExecutionResult(context, input, FlowCommand.CONTINUE);
     }
 
     ExecutionResult executionResult(

@@ -34,7 +34,12 @@ enum Dependencies {
             .enable(SerializationFeature.WRITE_EMPTY_JSON_ARRAYS)
             .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
             .registerModule(
-                new SimpleModule().addSerializer(new JsonPointerSerializer())
+                new SimpleModule()
+                    .addSerializer(new JsonPointerSerializer())
+                    .addDeserializer(
+                        FlowDirective.class,
+                        new FlowDirectiveDeserializer()
+                    )
             );
         this.noTimeoutPolicy = new NoTimeoutPolicy();
         this.uris = new Uris();

@@ -8,12 +8,12 @@ public final class DefaultDoWorkflow
     implements TaskExecution<DoTask>, DoWorkflow
 {
 
-    private final Activity<DoTask> activity;
-    private final SequentialWorkflow sequentialWorkflow;
+    private final TaskActivity<DoTask> activity;
+    private final MultiTaskWorkflow multiTaskWorkflow;
     private final AggregationPolicy aggregationPolicy;
 
     public DefaultDoWorkflow() {
-        this.activity = new Activity<>(
+        this.activity = new TaskActivity<>(
             DoTask.class,
             StartedTimestampSource.WORKFLOW_RUN,
             Dependencies.INSTANCE.taskTimeoutPolicy,
@@ -23,7 +23,7 @@ public final class DefaultDoWorkflow
             Dependencies.INSTANCE.validation,
             Dependencies.INSTANCE.objectMapper
         );
-        this.sequentialWorkflow = new SequentialWorkflow(
+        this.multiTaskWorkflow = new MultiTaskWorkflow(
             Dependencies.INSTANCE.synchronousExecutionPolicy,
             Dependencies.INSTANCE.waitActivity,
             Dependencies.INSTANCE.durations,
@@ -41,7 +41,7 @@ public final class DefaultDoWorkflow
         JsonNode input,
         ExpressionScope expressionScope
     ) {
-        return sequentialWorkflow.executionResult(
+        return multiTaskWorkflow.executionResult(
             context,
             startedTaskDescriptor.reference(),
             JsonPointer.empty().appendProperty("do"),

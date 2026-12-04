@@ -8,13 +8,13 @@ public final class DefaultForkWorkflow
     implements TaskExecution<ForkTask>, ForkWorkflow
 {
 
-    private final Activity<ForkTask> activity;
-    private final SequentialWorkflow sequentialWorkflow;
+    private final TaskActivity<ForkTask> activity;
+    private final MultiTaskWorkflow multiTaskWorkflow;
     private final FirstExecutionResultAggregationPolicy firstExecutionResultAggregationPolicy;
     private final ArrayAggregationPolicy arrayAggregationPolicy;
 
     public DefaultForkWorkflow() {
-        this.activity = new Activity<>(
+        this.activity = new TaskActivity<>(
             ForkTask.class,
             StartedTimestampSource.WORKFLOW_RUN,
             Dependencies.INSTANCE.taskTimeoutPolicy,
@@ -24,7 +24,7 @@ public final class DefaultForkWorkflow
             Dependencies.INSTANCE.validation,
             Dependencies.INSTANCE.objectMapper
         );
-        this.sequentialWorkflow = new SequentialWorkflow(
+        this.multiTaskWorkflow = new MultiTaskWorkflow(
             Dependencies.INSTANCE.asynchronousExecutionPolicy,
             Dependencies.INSTANCE.waitActivity,
             Dependencies.INSTANCE.durations,
@@ -44,7 +44,7 @@ public final class DefaultForkWorkflow
         JsonNode input,
         ExpressionScope expressionScope
     ) {
-        return sequentialWorkflow.executionResult(
+        return multiTaskWorkflow.executionResult(
             context,
             startedTaskDescriptor.reference(),
             JsonPointer.empty()

@@ -565,4 +565,468 @@ final class ForkTaskTests {
                 )
             );
     }
+
+    @Test
+    void givenNonCompetingForkWithNestedEnd_thenCollectsAllBranchesAndEndsBeforeAfterFork(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "parallel": {
+                        "fork": {
+                          "compete": false,
+                          "branches": [
+                            {
+                              "fastEndBranch": {
+                                "set": {
+                                  "endedBy": "fastEndBranch"
+                                },
+                                "then": "end"
+                              }
+                            },
+                            {
+                              "slowBranch": {
+                                "do": [
+                                  {
+                                    "delay": {
+                                      "wait": {
+                                        "seconds": 5
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "finishSlow": {
+                                      "set": {
+                                        "endedBy": "slowBranch"
+                                      }
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "afterFork": {
+                        "set": {
+                          "reachedAfterFork": true
+                        }
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        ).isEqualTo(
+            new Execution(
+                List.of(
+                    Map.of("endedBy", "fastEndBranch"),
+                    Map.of("endedBy", "slowBranch")
+                ),
+                List.of(Duration.ofSeconds(5))
+            )
+        );
+    }
+
+    @Test
+    void givenNonCompetingForkWithNestedExit_thenExitsBranchAndCollectsAllBranchOutputs(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "parallel": {
+                        "fork": {
+                          "compete": false,
+                          "branches": [
+                            {
+                              "branchOne": {
+                                "do": [
+                                  {
+                                    "first": {
+                                      "set": {
+                                        "branch": 1,
+                                        "step": "first"
+                                      },
+                                      "then": "exit"
+                                    }
+                                  },
+                                  {
+                                    "second": {
+                                      "set": {
+                                        "branch": 1,
+                                        "step": "second"
+                                      }
+                                    }
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "branchTwo": {
+                                "set": {
+                                  "branch": 2
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        ).isEqualTo(
+            new Execution(
+                List.of(
+                    Map.of("branch", 1, "step", "first"),
+                    Map.of("branch", 2)
+                ),
+                List.of()
+            )
+        );
+    }
+
+    @Test
+    void givenNonCompetingForkWithNestedTaskName_thenJumpsWithinBranchScope(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "parallel": {
+                        "fork": {
+                          "compete": false,
+                          "branches": [
+                            {
+                              "branchOne": {
+                                "do": [
+                                  {
+                                    "start": {
+                                      "set": {
+                                        "from": "start"
+                                      },
+                                      "then": "finish"
+                                    }
+                                  },
+                                  {
+                                    "middle": {
+                                      "set": {
+                                        "from": "middle"
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "finish": {
+                                      "set": {
+                                        "branch": 1,
+                                        "jumpedFrom": "${ .from }"
+                                      }
+                                    }
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "branchTwo": {
+                                "set": {
+                                  "branch": 2
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        ).isEqualTo(
+            new Execution(
+                List.of(
+                    Map.of("branch", 1, "jumpedFrom", "start"),
+                    Map.of("branch", 2)
+                ),
+                List.of()
+            )
+        );
+    }
+
+    @Test
+    void givenCompetingForkWithNestedEnd_thenTerminatesEntireWorkflow(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "race": {
+                        "fork": {
+                          "compete": true,
+                          "branches": [
+                            {
+                              "fastEndBranch": {
+                                "set": {
+                                  "winner": "fastEndBranch"
+                                },
+                                "then": "end"
+                              }
+                            },
+                            {
+                              "slowBranch": {
+                                "do": [
+                                  {
+                                    "delay": {
+                                      "wait": {
+                                        "seconds": 5
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "finishSlow": {
+                                      "set": {
+                                        "winner": "slowBranch"
+                                      }
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "afterFork": {
+                        "set": {
+                          "reachedAfterFork": true
+                        }
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        ).isEqualTo(
+            new Execution(
+                Map.of("winner", "fastEndBranch"),
+                List.of(Duration.ofSeconds(5))
+            )
+        );
+    }
+
+    @Test
+    void givenCompetingForkWithNestedExit_thenExitingBranchWinsRaceAndContinuesParent(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "race": {
+                        "fork": {
+                          "compete": true,
+                          "branches": [
+                            {
+                              "fastExitBranch": {
+                                "do": [
+                                  {
+                                    "earlyStep": {
+                                      "set": {
+                                        "winner": "fastExitBranch"
+                                      },
+                                      "then": "exit"
+                                    }
+                                  },
+                                  {
+                                    "skippedStep": {
+                                      "set": {
+                                        "winner": "unreachable"
+                                      }
+                                    }
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "slowBranch": {
+                                "do": [
+                                  {
+                                    "delay": {
+                                      "wait": {
+                                        "seconds": 5
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "finishSlow": {
+                                      "set": {
+                                        "winner": "slowBranch"
+                                      }
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "afterFork": {
+                        "set": {
+                          "winningBranch": "${ .winner }",
+                          "continuedParent": true
+                        }
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        ).isEqualTo(
+            new Execution(
+                Map.of(
+                    "winningBranch",
+                    "fastExitBranch",
+                    "continuedParent",
+                    true
+                ),
+                List.of(Duration.ofSeconds(5))
+            )
+        );
+    }
+
+    @Test
+    void givenCompetingForkWithNestedTaskName_thenBranchJumpsLocallyAndWinsRace(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "race": {
+                        "fork": {
+                          "compete": true,
+                          "branches": [
+                            {
+                              "jumpingBranch": {
+                                "do": [
+                                  {
+                                    "start": {
+                                      "set": {
+                                        "step": "start"
+                                      },
+                                      "then": "finish"
+                                    }
+                                  },
+                                  {
+                                    "slowMiddle": {
+                                      "wait": {
+                                        "seconds": 5
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "finish": {
+                                      "set": {
+                                        "winner": "jumpingBranch",
+                                        "from": "${ .step }"
+                                      }
+                                    }
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "slowBranch": {
+                                "do": [
+                                  {
+                                    "delay": {
+                                      "wait": {
+                                        "seconds": 5
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "finishSlow": {
+                                      "set": {
+                                        "winner": "slowBranch"
+                                      }
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        ).isEqualTo(
+            new Execution(
+                Map.of("winner", "jumpingBranch", "from", "start"),
+                List.of(Duration.ofSeconds(5))
+            )
+        );
+    }
 }

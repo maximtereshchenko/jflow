@@ -1854,4 +1854,530 @@ final class WorkflowTests {
                 )
             );
     }
+
+    @Test
+    void givenExplicitContinueDirective_thenProceedsToNextTaskInDeclarationOrder(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "first": {
+                        "set": {
+                          "step": "first"
+                        },
+                        "then": "continue"
+                      }
+                    },
+                    {
+                      "second": {
+                        "set": {
+                          "step": "second"
+                        },
+                        "then": "continue"
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        ).isEqualTo(new Execution(Map.of("step", "second"), List.of()));
+    }
+
+    @Test
+    void givenEndDirectiveInRootScope_thenTerminatesWorkflowGracefullyAndSkipsRemainingTasks(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "first": {
+                        "set": {
+                          "completedAt": "first"
+                        },
+                        "then": "end"
+                      }
+                    },
+                    {
+                      "second": {
+                        "set": {
+                          "completedAt": "second"
+                        }
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        ).isEqualTo(new Execution(Map.of("completedAt", "first"), List.of()));
+    }
+
+    @Test
+    void givenEndDirectiveInNestedDoScope_thenTerminatesEntireWorkflow(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "nestedScope": {
+                        "do": [
+                          {
+                            "innerFirst": {
+                              "set": {
+                                "source": "innerFirst"
+                              },
+                              "then": "end"
+                            }
+                          },
+                          {
+                            "innerSecond": {
+                              "set": {
+                                "source": "innerSecond"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "outerSecond": {
+                        "set": {
+                          "source": "outerSecond"
+                        }
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        ).isEqualTo(new Execution(Map.of("source", "innerFirst"), List.of()));
+    }
+
+    @Test
+    void givenEndDirective_thenWorkflowOutputTransformationStillApplies(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "earlyEnd": {
+                        "set": {
+                          "value": "early",
+                          "ignored": true
+                        },
+                        "then": "end"
+                      }
+                    },
+                    {
+                      "unreachable": {
+                        "set": {
+                          "value": "late"
+                        }
+                      }
+                    }
+                  ],
+                  "output": {
+                    "as": "${ .value }"
+                  }
+                }
+                """
+            )
+        ).isEqualTo(new Execution("early", List.of()));
+    }
+
+    @Test
+    void givenExitDirectiveInRootScope_thenTerminatesWorkflowGracefully(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "first": {
+                        "set": {
+                          "status": "exited"
+                        },
+                        "then": "exit"
+                      }
+                    },
+                    {
+                      "second": {
+                        "set": {
+                          "status": "continued"
+                        }
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        ).isEqualTo(new Execution(Map.of("status", "exited"), List.of()));
+    }
+
+    @Test
+    void givenExitDirectiveInNestedDoScope_thenExitsNestedScopeAndContinuesParentScope(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "nestedScope": {
+                        "do": [
+                          {
+                            "innerFirst": {
+                              "set": {
+                                "fromInner": "innerFirst"
+                              },
+                              "then": "exit"
+                            }
+                          },
+                          {
+                            "innerSecond": {
+                              "set": {
+                                "fromInner": "innerSecond"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "outerSecond": {
+                        "set": {
+                          "received": "${ .fromInner }",
+                          "fromOuter": "outerSecond"
+                        }
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        ).isEqualTo(
+            new Execution(
+                Map.of("received", "innerFirst", "fromOuter", "outerSecond"),
+                List.of()
+            )
+        );
+    }
+
+    @Test
+    void givenExitDirectiveInForLoop_thenExitsCurrentIterationAndContinuesLoop(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "init": {
+                        "set": {
+                          "processed": []
+                        }
+                      }
+                    },
+                    {
+                      "iterate": {
+                        "for": {
+                          "each": "num",
+                          "in": [1, 2, 3]
+                        },
+                        "do": [
+                          {
+                            "skipTwo": {
+                              "if": "${ $num == 2 }",
+                              "set": "${ . }",
+                              "then": "exit"
+                            }
+                          },
+                          {
+                            "append": {
+                              "set": {
+                                "processed": "${ .processed + [$num] }"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        ).isEqualTo(
+            new Execution(Map.of("processed", List.of(1, 3)), List.of())
+        );
+    }
+
+    @Test
+    void givenTaskNameDirective_thenJumpsToTargetTaskInSameScope(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "first": {
+                        "set": {
+                          "from": "first"
+                        },
+                        "then": "third"
+                      }
+                    },
+                    {
+                      "second": {
+                        "set": {
+                          "from": "second"
+                        }
+                      }
+                    },
+                    {
+                      "third": {
+                        "set": {
+                          "receivedFrom": "${ .from }"
+                        }
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        ).isEqualTo(new Execution(Map.of("receivedFrom", "first"), List.of()));
+    }
+
+    @Test
+    void givenBackwardTaskNameDirective_thenLoopsUntilConditionStopsJump(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "init": {
+                        "set": {
+                          "count": 0
+                        }
+                      }
+                    },
+                    {
+                      "increment": {
+                        "set": {
+                          "count": "${ .count + 1 }"
+                        }
+                      }
+                    },
+                    {
+                      "checkDone": {
+                        "if": "${ .count < 3 }",
+                        "set": "${ . }",
+                        "then": "increment"
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        ).isEqualTo(new Execution(Map.of("count", 3), List.of()));
+    }
+
+    @Test
+    void givenSkippedTaskWithThenDirective_thenDirectiveIsIgnoredAndContinuesSequentially(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "skipped": {
+                        "if": "${ false }",
+                        "set": {
+                          "ran": "skipped"
+                        },
+                        "then": "end"
+                      }
+                    },
+                    {
+                      "nextTask": {
+                        "set": {
+                          "ran": "nextTask"
+                        }
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        ).isEqualTo(new Execution(Map.of("ran", "nextTask"), List.of()));
+    }
+
+    @Test
+    void givenFlowDirectiveTargetingDifferentScopeDepth_thenFails(
+        Workflows workflows
+    ) {
+        assertThatThrownBy(() ->
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "outerJump": {
+                        "set": {
+                          "step": "outer"
+                        },
+                        "then": "innerTask"
+                      }
+                    },
+                    {
+                      "nested": {
+                        "do": [
+                          {
+                            "innerTask": {
+                              "set": {
+                                "step": "inner"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        )
+            .isInstanceOf(WorkflowFailedException.class)
+            .cause()
+            .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
+                assertThat(failure.getType()).isEqualTo(
+                    "https://open-workflow-specification.org/spec/1.0.0/errors/configuration"
+                )
+            );
+    }
+
+    @Test
+    void givenFlowDirectiveTargetingNonExistentTask_thenFails(
+        Workflows workflows
+    ) {
+        assertThatThrownBy(() ->
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "invalidJump": {
+                        "set": {
+                          "step": "start"
+                        },
+                        "then": "doesNotExist"
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        )
+            .isInstanceOf(WorkflowFailedException.class)
+            .cause()
+            .isInstanceOfSatisfying(ApplicationFailure.class, failure ->
+                assertThat(failure.getType()).isEqualTo(
+                    "https://open-workflow-specification.org/spec/1.0.0/errors/configuration"
+                )
+            );
+    }
 }

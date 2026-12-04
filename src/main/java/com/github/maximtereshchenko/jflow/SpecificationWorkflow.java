@@ -16,14 +16,14 @@ public final class SpecificationWorkflow implements DynamicWorkflow {
     private final Timeouts timeouts;
     private final Transformation transformation;
     private final Validation validation;
-    private final SequentialWorkflow sequentialWorkflow;
+    private final MultiTaskWorkflow multiTaskWorkflow;
     private final AggregationPolicy aggregationPolicy;
 
     public SpecificationWorkflow() {
         this.timeouts = Dependencies.INSTANCE.timeouts;
         this.transformation = Dependencies.INSTANCE.transformation;
         this.validation = Dependencies.INSTANCE.validation;
-        this.sequentialWorkflow = new SequentialWorkflow(
+        this.multiTaskWorkflow = new MultiTaskWorkflow(
             Dependencies.INSTANCE.synchronousExecutionPolicy,
             Dependencies.INSTANCE.waitActivity,
             Dependencies.INSTANCE.durations,
@@ -63,7 +63,7 @@ public final class SpecificationWorkflow implements DynamicWorkflow {
             workflowScope
         );
         workflowScope = workflowScope.withContext(transformedInput);
-        var executionResult = sequentialWorkflow.executionResult(
+        var executionResult = multiTaskWorkflow.executionResult(
             transformedInput,
             JsonPointer.empty(),
             JsonPointer.empty().appendProperty("do"),

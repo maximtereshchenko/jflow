@@ -6,7 +6,7 @@ import io.serverlessworkflow.api.types.SetTask;
 
 final class DefaultSetActivity implements TaskExecution<SetTask>, SetActivity {
 
-    private final Activity<SetTask> activity;
+    private final TaskActivity<SetTask> activity;
     private final SmartExpressions smartExpressions;
 
     DefaultSetActivity(
@@ -16,7 +16,7 @@ final class DefaultSetActivity implements TaskExecution<SetTask>, SetActivity {
         Validation validation,
         ObjectMapper objectMapper
     ) {
-        this.activity = new Activity<>(
+        this.activity = new TaskActivity<>(
             SetTask.class,
             StartedTimestampSource.ACTIVITY,
             noTimeoutPolicy,
@@ -43,7 +43,8 @@ final class DefaultSetActivity implements TaskExecution<SetTask>, SetActivity {
                 taskDefinition.getSet().get(),
                 input,
                 expressionScope
-            )
+            ),
+            FlowCommand.CONTINUE
         );
     }
 

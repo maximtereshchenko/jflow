@@ -11,6 +11,6 @@ final class AsynchronousExecutionPolicy implements ExecutionPolicy {
         JsonNode context,
         JsonNode input
     ) {
-        return new ExecutionResult(context, input);
+        return new ExecutionResult(context, input, FlowCommand.CONTINUE);
     }
 }

@@ -6,7 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import io.serverlessworkflow.api.types.TaskBase;
 import io.temporal.failure.ApplicationFailure;
 
-final class Activity<T extends TaskBase> {
+final class TaskActivity<T extends TaskBase> {
 
     private final Class<T> type;
     private final StartedTimestampSource startedTimestampSource;
@@ -17,7 +17,7 @@ final class Activity<T extends TaskBase> {
     private final Validation validation;
     private final ObjectMapper objectMapper;
 
-    Activity(
+    TaskActivity(
         Class<T> type,
         StartedTimestampSource startedTimestampSource,
         TimeoutPolicy timeoutPolicy,
@@ -70,7 +70,11 @@ final class Activity<T extends TaskBase> {
     ) {
         var taskScope = expressionScope;
         if (!enabled(taskDefinition, startedTaskDescriptor, taskScope)) {
-            return new ExecutionResult(context, startedTaskDescriptor.input());
+            return new ExecutionResult(
+                context,
+                startedTaskDescriptor.input(),
+                FlowCommand.CONTINUE
+            );
         }
         validation.validate(
             taskDefinition.getInput(),
@@ -109,7 +113,33 @@ final class Activity<T extends TaskBase> {
             )
             .orElse(executionResult.context());
         validation.validate(taskDefinition.getExport(), transformedContext);
-        return new ExecutionResult(transformedContext, transformedOutput);
+        return new ExecutionResult(
+            transformedContext,
+            transformedOutput,
+            flowDirective(executionResult.flowDirective(), taskDefinition)
+        );
+    }
+
+    private FlowDirective flowDirective(
+        FlowDirective flowDirective,
+        TaskBase task
+    ) {
+        if (flowDirective == FlowCommand.END) {
+            return flowDirective;
+        }
+        var then = task.getThen();
+        if (then == null) {
+            return FlowCommand.CONTINUE;
+        }
+        var taskName = then.getString();
+        if (taskName != null) {
+            return new TaskNameDirective(taskName);
+        }
+        return switch (then.getFlowDirectiveEnum()) {
+            case CONTINUE -> FlowCommand.CONTINUE;
+            case EXIT -> FlowCommand.EXIT;
+            case END -> FlowCommand.END;
+        };
     }
 
     private T taskDefinition(StartedTaskDescriptor startedTaskDescriptor) {
