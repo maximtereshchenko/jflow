@@ -259,6 +259,16 @@ final class MultiTaskWorkflow {
                 notStartedTaskDescriptor,
                 expressionScope
             );
+            case RaiseTask raiseTask -> newActivityStub(
+                RaiseActivity.class,
+                raiseTask,
+                notStartedTaskDescriptor,
+                expressionScope
+            ).executionResult(
+                context,
+                notStartedTaskDescriptor,
+                expressionScope
+            );
             default -> throw new IllegalStateException();
         };
     }

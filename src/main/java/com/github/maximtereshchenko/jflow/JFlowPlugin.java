@@ -58,6 +58,16 @@ final class JFlowPlugin extends SimplePlugin {
                         Dependencies.INSTANCE.validation,
                         Dependencies.INSTANCE.flowDirectives,
                         Dependencies.INSTANCE.objectMapper
+                    ),
+                    new DefaultRaiseActivity(
+                        Dependencies.INSTANCE.noTimeoutPolicy,
+                        Dependencies.INSTANCE.smartExpressions,
+                        Dependencies.INSTANCE.transformation,
+                        Dependencies.INSTANCE.validation,
+                        Dependencies.INSTANCE.flowDirectives,
+                        Dependencies.INSTANCE.objectMapper,
+                        Dependencies.INSTANCE.applicationFailures,
+                        Dependencies.INSTANCE.uris
                     )
                 )
                 .customizeDataConverter(_ ->

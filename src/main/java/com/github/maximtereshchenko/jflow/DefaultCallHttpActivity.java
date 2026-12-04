@@ -371,7 +371,10 @@ final class DefaultCallHttpActivity
                 input,
                 expressionScope
             );
-            case UriTemplate uriTemplate -> baseUri(uriTemplate, input);
+            case UriTemplate uriTemplate -> uris.uri(
+                uriTemplate,
+                input
+            ).toString();
             case EndpointConfiguration endpointConfiguration -> baseUri(
                 endpointConfiguration.getUri(),
                 input,
@@ -394,15 +397,7 @@ final class DefaultCallHttpActivity
                 expressionScope
             );
         }
-        return baseUri(endpointUri.getLiteralEndpointURI(), input);
-    }
-
-    private String baseUri(UriTemplate uriTemplate, JsonNode input) {
-        var literalUri = uriTemplate.getLiteralUri();
-        if (literalUri != null) {
-            return literalUri.toString();
-        }
-        return uris.uri(uriTemplate.getLiteralUriTemplate(), input);
+        return uris.uri(endpointUri.getLiteralEndpointURI(), input).toString();
     }
 
     private String encoded(String value) {

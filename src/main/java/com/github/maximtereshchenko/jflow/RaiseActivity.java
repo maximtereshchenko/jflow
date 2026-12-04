@@ -1,0 +1,15 @@
+package com.github.maximtereshchenko.jflow;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import io.temporal.activity.ActivityInterface;
+import io.temporal.activity.ActivityMethod;
+
+@ActivityInterface
+public interface RaiseActivity {
+    @ActivityMethod(name = "Raise")
+    ExecutionResult executionResult(
+        JsonNode context,
+        NotStartedTaskDescriptor notStartedTaskDescriptor,
+        ExpressionScope expressionScope
+    );
+}

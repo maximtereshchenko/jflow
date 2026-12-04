@@ -1,7 +1,9 @@
 package com.github.maximtereshchenko.jflow;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import io.serverlessworkflow.api.types.UriTemplate;
 import io.temporal.failure.ApplicationFailure;
+import java.net.URI;
 import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
 
@@ -9,10 +11,19 @@ final class Uris {
 
     private final Pattern pattern = Pattern.compile("\\{(?<name>[^}]*)}");
 
-    String uri(String template, JsonNode input) {
-        return pattern
-            .matcher(template)
-            .replaceAll(matchResult -> value(template, matchResult, input));
+    URI uri(UriTemplate uriTemplate, JsonNode input) {
+        var literalUri = uriTemplate.getLiteralUri();
+        if (literalUri != null) {
+            return literalUri;
+        }
+        var literalUriTemplate = uriTemplate.getLiteralUriTemplate();
+        return URI.create(
+            pattern
+                .matcher(literalUriTemplate)
+                .replaceAll(matchResult ->
+                    value(literalUriTemplate, matchResult, input)
+                )
+        );
     }
 
     private String value(
