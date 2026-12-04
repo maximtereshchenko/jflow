@@ -19,6 +19,7 @@ enum Dependencies {
     final AsynchronousExecutionPolicy asynchronousExecutionPolicy;
     final LastExecutionResultAggregationPolicy lastExecutionResultAggregationPolicy;
     final FirstExecutionResultAggregationPolicy firstExecutionResultAggregationPolicy;
+    final FlowDirectives flowDirectives;
     final ArrayAggregationPolicy arrayAggregationPolicy;
     final SmartExpressions smartExpressions;
     final Durations durations;
@@ -55,6 +56,7 @@ enum Dependencies {
             new LastExecutionResultAggregationPolicy();
         this.firstExecutionResultAggregationPolicy =
             new FirstExecutionResultAggregationPolicy();
+        this.flowDirectives = new FlowDirectives();
         this.arrayAggregationPolicy = new ArrayAggregationPolicy(objectMapper);
         this.smartExpressions = new SmartExpressions(
             new Expressions(objectMapper)
@@ -69,6 +71,7 @@ enum Dependencies {
             smartExpressions,
             transformation,
             validation,
+            flowDirectives,
             objectMapper,
             durations
         );

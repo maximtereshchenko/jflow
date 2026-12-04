@@ -14,6 +14,7 @@ final class DefaultSetActivity implements TaskExecution<SetTask>, SetActivity {
         SmartExpressions smartExpressions,
         Transformation transformation,
         Validation validation,
+        FlowDirectives flowDirectives,
         ObjectMapper objectMapper
     ) {
         this.activity = new TaskActivity<>(
@@ -24,6 +25,7 @@ final class DefaultSetActivity implements TaskExecution<SetTask>, SetActivity {
             smartExpressions,
             transformation,
             validation,
+            flowDirectives,
             objectMapper
         );
         this.smartExpressions = smartExpressions;

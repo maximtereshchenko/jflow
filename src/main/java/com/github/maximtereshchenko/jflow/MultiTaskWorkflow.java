@@ -249,6 +249,16 @@ final class MultiTaskWorkflow {
                 notStartedTaskDescriptor,
                 expressionScope
             );
+            case SwitchTask switchTask -> newActivityStub(
+                SwitchActivity.class,
+                switchTask,
+                notStartedTaskDescriptor,
+                expressionScope
+            ).executionResult(
+                context,
+                notStartedTaskDescriptor,
+                expressionScope
+            );
             default -> throw new IllegalStateException();
         };
     }

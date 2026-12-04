@@ -33,6 +33,7 @@ final class DefaultCallHttpActivity
         SmartExpressions smartExpressions,
         Transformation transformation,
         Validation validation,
+        FlowDirectives flowDirectives,
         ObjectMapper objectMapper,
         Uris uris
     ) {
@@ -44,6 +45,7 @@ final class DefaultCallHttpActivity
             smartExpressions,
             transformation,
             validation,
+            flowDirectives,
             objectMapper
         );
         this.smartExpressions = smartExpressions;

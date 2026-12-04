@@ -25,6 +25,7 @@ public final class DefaultForWorkflow
             Dependencies.INSTANCE.smartExpressions,
             Dependencies.INSTANCE.transformation,
             Dependencies.INSTANCE.validation,
+            Dependencies.INSTANCE.flowDirectives,
             Dependencies.INSTANCE.objectMapper
         );
         this.smartExpressions = Dependencies.INSTANCE.smartExpressions;

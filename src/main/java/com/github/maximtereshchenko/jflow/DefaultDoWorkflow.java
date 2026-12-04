@@ -21,6 +21,7 @@ public final class DefaultDoWorkflow
             Dependencies.INSTANCE.smartExpressions,
             Dependencies.INSTANCE.transformation,
             Dependencies.INSTANCE.validation,
+            Dependencies.INSTANCE.flowDirectives,
             Dependencies.INSTANCE.objectMapper
         );
         this.multiTaskWorkflow = new MultiTaskWorkflow(

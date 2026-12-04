@@ -15,6 +15,7 @@ final class TaskActivity<T extends TaskBase> {
     private final SmartExpressions smartExpressions;
     private final Transformation transformation;
     private final Validation validation;
+    private final FlowDirectives flowDirectives;
     private final ObjectMapper objectMapper;
 
     TaskActivity(
@@ -25,6 +26,7 @@ final class TaskActivity<T extends TaskBase> {
         SmartExpressions smartExpressions,
         Transformation transformation,
         Validation validation,
+        FlowDirectives flowDirectives,
         ObjectMapper objectMapper
     ) {
         this.type = type;
@@ -34,6 +36,7 @@ final class TaskActivity<T extends TaskBase> {
         this.smartExpressions = smartExpressions;
         this.transformation = transformation;
         this.validation = validation;
+        this.flowDirectives = flowDirectives;
         this.objectMapper = objectMapper;
     }
 
@@ -124,22 +127,10 @@ final class TaskActivity<T extends TaskBase> {
         FlowDirective flowDirective,
         TaskBase task
     ) {
-        if (flowDirective == FlowCommand.END) {
+        if (flowDirective != FlowCommand.CONTINUE) {
             return flowDirective;
         }
-        var then = task.getThen();
-        if (then == null) {
-            return FlowCommand.CONTINUE;
-        }
-        var taskName = then.getString();
-        if (taskName != null) {
-            return new TaskNameDirective(taskName);
-        }
-        return switch (then.getFlowDirectiveEnum()) {
-            case CONTINUE -> FlowCommand.CONTINUE;
-            case EXIT -> FlowCommand.EXIT;
-            case END -> FlowCommand.END;
-        };
+        return flowDirectives.flowDirective(task.getThen());
     }
 
     private T taskDefinition(StartedTaskDescriptor startedTaskDescriptor) {

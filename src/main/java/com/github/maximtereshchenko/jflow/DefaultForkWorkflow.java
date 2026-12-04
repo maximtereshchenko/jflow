@@ -22,6 +22,7 @@ public final class DefaultForkWorkflow
             Dependencies.INSTANCE.smartExpressions,
             Dependencies.INSTANCE.transformation,
             Dependencies.INSTANCE.validation,
+            Dependencies.INSTANCE.flowDirectives,
             Dependencies.INSTANCE.objectMapper
         );
         this.multiTaskWorkflow = new MultiTaskWorkflow(

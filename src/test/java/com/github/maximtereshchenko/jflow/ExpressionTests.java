@@ -1513,4 +1513,65 @@ final class ExpressionTests {
             )
         ).isEqualTo(new Execution(expected, List.of()));
     }
+
+    @Test
+    void givenTaskDefinition_thenExpressionHasArguments(Workflows workflows)
+        throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "input": {
+                          "from": {
+                            "transformed": "yes"
+                          }
+                        },
+                        "set": {
+                          "hasContext": "${ $context.key == \\"value\\" }",
+                          "hasInput": "${ $input.transformed == \\"yes\\" }",
+                          "hasWorkflowId": "${ $workflow.id | type == \\"string\\" }",
+                          "hasWorkflowDefinition": "${ $workflow.definition.document.name == \\"workflow\\" }",
+                          "hasWorkflowInput": "${ ($workflow.input.key == \\"value\\") and ($workflow.input.transformed == null) }",
+                          "hasWorkflowStartedAt": "${ ($workflow.startedAt.iso8601 | type == \\"string\\") and ($workflow.startedAt.epoch.seconds | type == \\"number\\") and ($workflow.startedAt.epoch.milliseconds | type == \\"number\\") }",
+                          "hasTaskName": "${ $task.name == \\"setValue\\" }",
+                          "hasTaskReference": "${ $task.reference == \\"/do/0/setValue\\" }",
+                          "hasTaskDefinition": "${ ($task.definition | type == \\"object\\") and ($task.definition.set.hasTaskName == \\"${ $task.name == \\\\\\"setValue\\\\\\" }\\") }",
+                          "hasTaskInput": "${ ($task.input.key == \\"value\\") and ($task.input.transformed == null) }",
+                          "hasTaskStartedAt": "${ ($task.startedAt.iso8601 | type == \\"string\\") and ($task.startedAt.epoch.seconds | type == \\"number\\") and ($task.startedAt.epoch.milliseconds | type == \\"number\\") }"
+                        }
+                      }
+                    }
+                  ]
+                }
+                """,
+                Map.of("key", "value")
+            )
+        ).isEqualTo(
+            new Execution(
+                Map.ofEntries(
+                    Map.entry("hasContext", true),
+                    Map.entry("hasInput", true),
+                    Map.entry("hasWorkflowId", true),
+                    Map.entry("hasWorkflowDefinition", true),
+                    Map.entry("hasWorkflowInput", true),
+                    Map.entry("hasWorkflowStartedAt", true),
+                    Map.entry("hasTaskName", true),
+                    Map.entry("hasTaskReference", true),
+                    Map.entry("hasTaskDefinition", true),
+                    Map.entry("hasTaskInput", true),
+                    Map.entry("hasTaskStartedAt", true)
+                ),
+                List.of()
+            )
+        );
+    }
 }

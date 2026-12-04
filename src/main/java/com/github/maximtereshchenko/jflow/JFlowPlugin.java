@@ -39,6 +39,7 @@ final class JFlowPlugin extends SimplePlugin {
                         Dependencies.INSTANCE.smartExpressions,
                         Dependencies.INSTANCE.transformation,
                         Dependencies.INSTANCE.validation,
+                        Dependencies.INSTANCE.flowDirectives,
                         Dependencies.INSTANCE.objectMapper
                     ),
                     new DefaultCallHttpActivity(
@@ -46,8 +47,17 @@ final class JFlowPlugin extends SimplePlugin {
                         Dependencies.INSTANCE.smartExpressions,
                         Dependencies.INSTANCE.transformation,
                         Dependencies.INSTANCE.validation,
+                        Dependencies.INSTANCE.flowDirectives,
                         Dependencies.INSTANCE.objectMapper,
                         Dependencies.INSTANCE.uris
+                    ),
+                    new DefaultSwitchActivity(
+                        Dependencies.INSTANCE.noTimeoutPolicy,
+                        Dependencies.INSTANCE.smartExpressions,
+                        Dependencies.INSTANCE.transformation,
+                        Dependencies.INSTANCE.validation,
+                        Dependencies.INSTANCE.flowDirectives,
+                        Dependencies.INSTANCE.objectMapper
                     )
                 )
                 .customizeDataConverter(_ ->

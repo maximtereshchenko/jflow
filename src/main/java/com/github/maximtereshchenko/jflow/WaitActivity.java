@@ -15,6 +15,7 @@ final class WaitActivity implements TaskExecution<WaitTask> {
         SmartExpressions smartExpressions,
         Transformation transformation,
         Validation validation,
+        FlowDirectives flowDirectives,
         ObjectMapper objectMapper,
         Durations durations
     ) {
@@ -26,6 +27,7 @@ final class WaitActivity implements TaskExecution<WaitTask> {
             smartExpressions,
             transformation,
             validation,
+            flowDirectives,
             objectMapper
         );
         this.durations = durations;
