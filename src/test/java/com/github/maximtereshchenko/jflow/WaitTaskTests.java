@@ -19,77 +19,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 final class WaitTaskTests {
 
     @Test
-    void givenInlineDuration_thenTimerEqualsDuration(Workflows workflows)
-        throws IOException {
-        assertThat(
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "waitAWhile": {
-                        "wait": {
-                          "days": 1,
-                          "hours": 2,
-                          "minutes": 3,
-                          "seconds": 4,
-                          "milliseconds": 5
-                        }
-                      }
-                    }
-                  ]
-                }
-                """
-            )
-        ).isEqualTo(
-            new Execution(
-                Map.of(),
-                List.of(
-                    Duration.ofDays(1)
-                        .plusHours(2)
-                        .plusMinutes(3)
-                        .plusSeconds(4)
-                        .plusMillis(5)
-                )
-            )
-        );
-    }
-
-    @Test
-    void givenIsoLiteralDuration_thenTimerEqualsDuration(Workflows workflows)
-        throws IOException {
-        assertThat(
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "waitAWhile": {
-                        "wait": "PT2H15M30S"
-                      }
-                    }
-                  ]
-                }
-                """
-            )
-        ).isEqualTo(
-            new Execution(Map.of(), List.of(Duration.parse("PT2H15M30S")))
-        );
-    }
-
-    @Test
     void givenExpressionDuration_thenTimerEqualsDuration(Workflows workflows)
         throws IOException {
         assertThat(
@@ -122,98 +51,9 @@ final class WaitTaskTests {
     }
 
     @Test
-    void givenPartialInlineDuration_thenMissingFieldsAreZero(
+    void givenExpressionEvaluatingToInvalidDuration_thenWorkflowFaults(
         Workflows workflows
-    ) throws IOException {
-        assertThat(
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "waitAWhile": {
-                        "wait": {
-                          "seconds": 30
-                        }
-                      }
-                    }
-                  ]
-                }
-                """
-            )
-        ).isEqualTo(new Execution(Map.of(), List.of(Duration.ofSeconds(30))));
-    }
-
-    @Test
-    void givenZeroDuration_thenNoTimerIsStarted(Workflows workflows)
-        throws IOException {
-        assertThat(
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "waitAWhile": {
-                        "wait": {
-                          "seconds": 0
-                        }
-                      }
-                    }
-                  ]
-                }
-                """
-            )
-        ).isEqualTo(new Execution(Map.of(), List.of()));
-    }
-
-    @Test
-    void givenWait_thenOutputEqualsInput(Workflows workflows)
-        throws IOException {
-        assertThat(
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "waitAWhile": {
-                        "wait": {
-                          "seconds": 1
-                        }
-                      }
-                    }
-                  ]
-                }
-                """,
-                Map.of("key", "value")
-            )
-        ).isEqualTo(
-            new Execution(
-                Map.of("key", "value"),
-                List.of(Duration.ofSeconds(1))
-            )
-        );
-    }
-
-    @Test
-    void givenUnsupportedIsoDuration_thenWorkflowFaults(Workflows workflows) {
+    ) {
         assertThatThrownBy(() ->
             workflows.execution(
                 """
@@ -227,12 +67,13 @@ final class WaitTaskTests {
                   "do": [
                     {
                       "waitAWhile": {
-                        "wait": "P1Y"
+                        "wait": "${ .delay }"
                       }
                     }
                   ]
                 }
-                """
+                """,
+                Map.of("delay", "soon")
             )
         )
             .isInstanceOf(WorkflowFailedException.class)
@@ -248,7 +89,7 @@ final class WaitTaskTests {
                     400,
                     JsonPointer.compile("/do/0/waitAWhile/wait"),
                     "Invalid duration",
-                    "Could not parse ISO-8601 literal 'P1Y'"
+                    "Could not parse ISO-8601 literal 'soon'"
                 )
             );
     }
@@ -347,10 +188,9 @@ final class WaitTaskTests {
     }
 
     @Test
-    void givenExpressionEvaluatingToInvalidDuration_thenWorkflowFaults(
-        Workflows workflows
-    ) {
-        assertThatThrownBy(() ->
+    void givenInlineDuration_thenTimerEqualsDuration(Workflows workflows)
+        throws IOException {
+        assertThat(
             workflows.execution(
                 """
                 {
@@ -363,31 +203,31 @@ final class WaitTaskTests {
                   "do": [
                     {
                       "waitAWhile": {
-                        "wait": "${ .delay }"
+                        "wait": {
+                          "days": 1,
+                          "hours": 2,
+                          "minutes": 3,
+                          "seconds": 4,
+                          "milliseconds": 5
+                        }
                       }
                     }
                   ]
                 }
-                """,
-                Map.of("delay", "soon")
+                """
             )
-        )
-            .isInstanceOf(WorkflowFailedException.class)
-            .cause()
-            .asInstanceOf(type(ApplicationFailure.class))
-            .extracting(ApplicationFailure::getDetails)
-            .extracting(details -> details.get(ErrorDescriptor.class))
-            .isEqualTo(
-                new ErrorDescriptor(
-                    URI.create(
-                        "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
-                    ),
-                    400,
-                    JsonPointer.compile("/do/0/waitAWhile/wait"),
-                    "Invalid duration",
-                    "Could not parse ISO-8601 literal 'soon'"
+        ).isEqualTo(
+            new Execution(
+                Map.of(),
+                List.of(
+                    Duration.ofDays(1)
+                        .plusHours(2)
+                        .plusMinutes(3)
+                        .plusSeconds(4)
+                        .plusMillis(5)
                 )
-            );
+            )
+        );
     }
 
     @Test
@@ -430,5 +270,165 @@ final class WaitTaskTests {
                     "Could not evaluate expression ' .delay | '"
                 )
             );
+    }
+
+    @Test
+    void givenIsoLiteralDuration_thenTimerEqualsDuration(Workflows workflows)
+        throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "waitAWhile": {
+                        "wait": "PT2H15M30S"
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        ).isEqualTo(
+            new Execution(Map.of(), List.of(Duration.parse("PT2H15M30S")))
+        );
+    }
+
+    @Test
+    void givenPartialInlineDuration_thenMissingFieldsAreZero(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "waitAWhile": {
+                        "wait": {
+                          "seconds": 30
+                        }
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        ).isEqualTo(new Execution(Map.of(), List.of(Duration.ofSeconds(30))));
+    }
+
+    @Test
+    void givenUnsupportedIsoDuration_thenWorkflowFaults(Workflows workflows) {
+        assertThatThrownBy(() ->
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "waitAWhile": {
+                        "wait": "P1Y"
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        )
+            .isInstanceOf(WorkflowFailedException.class)
+            .cause()
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
+                    ),
+                    400,
+                    JsonPointer.compile("/do/0/waitAWhile/wait"),
+                    "Invalid duration",
+                    "Could not parse ISO-8601 literal 'P1Y'"
+                )
+            );
+    }
+
+    @Test
+    void givenWait_thenOutputEqualsInput(Workflows workflows)
+        throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "waitAWhile": {
+                        "wait": {
+                          "seconds": 1
+                        }
+                      }
+                    }
+                  ]
+                }
+                """,
+                Map.of("key", "value")
+            )
+        ).isEqualTo(
+            new Execution(
+                Map.of("key", "value"),
+                List.of(Duration.ofSeconds(1))
+            )
+        );
+    }
+
+    @Test
+    void givenZeroDuration_thenNoTimerIsStarted(Workflows workflows)
+        throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "waitAWhile": {
+                        "wait": {
+                          "seconds": 0
+                        }
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        ).isEqualTo(new Execution(Map.of(), List.of()));
     }
 }

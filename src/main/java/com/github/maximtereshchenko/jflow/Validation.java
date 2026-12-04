@@ -26,6 +26,17 @@ final class Validation {
 
     void validate(
         JsonPointer jsonPointer,
+        Export exportDefinition,
+        JsonNode context
+    ) {
+        if (exportDefinition == null) {
+            return;
+        }
+        validate(jsonPointer, "Context", exportDefinition.getSchema(), context);
+    }
+
+    void validate(
+        JsonPointer jsonPointer,
         Input inputDefinition,
         JsonNode input
     ) {
@@ -44,17 +55,6 @@ final class Validation {
             return;
         }
         validate(jsonPointer, "Output", outputDefinition.getSchema(), output);
-    }
-
-    void validate(
-        JsonPointer jsonPointer,
-        Export exportDefinition,
-        JsonNode context
-    ) {
-        if (exportDefinition == null) {
-            return;
-        }
-        validate(jsonPointer, "Context", exportDefinition.getSchema(), context);
     }
 
     private void validate(

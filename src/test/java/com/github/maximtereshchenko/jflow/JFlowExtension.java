@@ -17,10 +17,46 @@ final class JFlowExtension
         AfterEachCallback
 {
 
+    private static final class FakeParameterContext
+        implements ParameterContext
+    {
+
+        private final int index;
+
+        FakeParameterContext(int index) {
+            this.index = index;
+        }
+
+        @Override
+        public int getIndex() {
+            return index;
+        }
+
+        @Override
+        public Parameter getParameter() {
+            return ReflectionUtils.findMethod(
+                getClass(),
+                "parameters",
+                Worker.class,
+                WorkflowClient.class
+            )
+                .map(method -> method.getParameters()[index])
+                .orElseThrow();
+        }
+
+        @Override
+        public Optional<Object> getTarget() {
+            return Optional.empty();
+        }
+
+        private void parameters(Worker worker, WorkflowClient workflowClient) {}
+    }
+
     private final InMemoryWorkflowDefinitionsActivity inMemorySpecificationActivity =
         new InMemoryWorkflowDefinitionsActivity(
             Dependencies.INSTANCE.objectMapper
         );
+
     private final TestWorkflowExtension testWorkflowExtension =
         TestWorkflowExtension.newBuilder()
             .setWorkflowClientOptions(
@@ -31,11 +67,6 @@ final class JFlowExtension
             .build();
 
     @Override
-    public void testFailed(ExtensionContext context, Throwable cause) {
-        testWorkflowExtension.testFailed(context, cause);
-    }
-
-    @Override
     public void afterEach(ExtensionContext context) {
         testWorkflowExtension.afterEach(context);
     }
@@ -43,14 +74,6 @@ final class JFlowExtension
     @Override
     public void beforeEach(ExtensionContext context) {
         testWorkflowExtension.beforeEach(context);
-    }
-
-    @Override
-    public boolean supportsParameter(
-        ParameterContext parameterContext,
-        ExtensionContext extensionContext
-    ) throws ParameterResolutionException {
-        return parameterContext.getParameter().getType() == Workflows.class;
     }
 
     @Override
@@ -71,38 +94,16 @@ final class JFlowExtension
         );
     }
 
-    private static final class FakeParameterContext
-        implements ParameterContext
-    {
+    @Override
+    public boolean supportsParameter(
+        ParameterContext parameterContext,
+        ExtensionContext extensionContext
+    ) throws ParameterResolutionException {
+        return parameterContext.getParameter().getType() == Workflows.class;
+    }
 
-        private final int index;
-
-        FakeParameterContext(int index) {
-            this.index = index;
-        }
-
-        @Override
-        public Parameter getParameter() {
-            return ReflectionUtils.findMethod(
-                getClass(),
-                "parameters",
-                Worker.class,
-                WorkflowClient.class
-            )
-                .map(method -> method.getParameters()[index])
-                .orElseThrow();
-        }
-
-        @Override
-        public int getIndex() {
-            return index;
-        }
-
-        @Override
-        public Optional<Object> getTarget() {
-            return Optional.empty();
-        }
-
-        private void parameters(Worker worker, WorkflowClient workflowClient) {}
+    @Override
+    public void testFailed(ExtensionContext context, Throwable cause) {
+        testWorkflowExtension.testFailed(context, cause);
     }
 }

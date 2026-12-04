@@ -18,362 +18,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 final class SwitchTaskTests {
 
     @Test
-    void givenMatchingCase_thenTransitionsToTargetTask(Workflows workflows)
-        throws IOException {
-        assertThat(
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "route": {
-                        "switch": [
-                          {
-                            "first": {
-                              "when": "${ .type == \\"a\\" }",
-                              "then": "handleA"
-                            }
-                          },
-                          {
-                            "second": {
-                              "when": "${ .type == \\"b\\" }",
-                              "then": "handleB"
-                            }
-                          }
-                        ]
-                      }
-                    },
-                    {
-                      "handleA": {
-                        "set": {
-                          "handled": "a"
-                        },
-                        "then": "end"
-                      }
-                    },
-                    {
-                      "handleB": {
-                        "set": {
-                          "handled": "b"
-                        }
-                      }
-                    }
-                  ]
-                }
-                """,
-                Map.of("type", "b")
-            )
-        ).isEqualTo(new Execution(Map.of("handled", "b"), List.of()));
-    }
-
-    @Test
-    void givenMultipleMatchingCases_thenFirstMatchingCaseWins(
-        Workflows workflows
-    ) throws IOException {
-        assertThat(
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "route": {
-                        "switch": [
-                          {
-                            "first": {
-                              "when": "${ .score > 10 }",
-                              "then": "firstTarget"
-                            }
-                          },
-                          {
-                            "second": {
-                              "when": "${ .score > 5 }",
-                              "then": "secondTarget"
-                            }
-                          }
-                        ]
-                      }
-                    },
-                    {
-                      "firstTarget": {
-                        "set": {
-                          "selected": "first"
-                        },
-                        "then": "end"
-                      }
-                    },
-                    {
-                      "secondTarget": {
-                        "set": {
-                          "selected": "second"
-                        }
-                      }
-                    }
-                  ]
-                }
-                """,
-                Map.of("score", 20)
-            )
-        ).isEqualTo(new Execution(Map.of("selected", "first"), List.of()));
-    }
-
-    @Test
-    void givenNoMatchingConditionAndDefaultCase_thenDefaultCaseMatches(
-        Workflows workflows
-    ) throws IOException {
-        assertThat(
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "route": {
-                        "switch": [
-                          {
-                            "known": {
-                              "when": "${ .status == \\"active\\" }",
-                              "then": "handleActive"
-                            }
-                          },
-                          {
-                            "fallback": {
-                              "then": "handleDefault"
-                            }
-                          }
-                        ]
-                      }
-                    },
-                    {
-                      "handleActive": {
-                        "set": {
-                          "branch": "active"
-                        },
-                        "then": "end"
-                      }
-                    },
-                    {
-                      "handleDefault": {
-                        "set": {
-                          "branch": "default"
-                        }
-                      }
-                    }
-                  ]
-                }
-                """,
-                Map.of("status", "unknown")
-            )
-        ).isEqualTo(new Execution(Map.of("branch", "default"), List.of()));
-    }
-
-    @Test
-    void givenDefaultCaseDeclaredBeforeMatchingCase_thenMatchingCaseTakesPrecedence(
-        Workflows workflows
-    ) throws IOException {
-        assertThat(
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "route": {
-                        "switch": [
-                          {
-                            "fallback": {
-                              "then": "handleDefault"
-                            }
-                          },
-                          {
-                            "specific": {
-                              "when": "${ .match == true }",
-                              "then": "handleSpecific"
-                            }
-                          }
-                        ]
-                      }
-                    },
-                    {
-                      "handleDefault": {
-                        "set": {
-                          "branch": "default"
-                        },
-                        "then": "end"
-                      }
-                    },
-                    {
-                      "handleSpecific": {
-                        "set": {
-                          "branch": "specific"
-                        }
-                      }
-                    }
-                  ]
-                }
-                """,
-                Map.of("match", true)
-            )
-        ).isEqualTo(new Execution(Map.of("branch", "specific"), List.of()));
-    }
-
-    @Test
-    void givenNoMatchingCaseAndNoDefault_thenContinuesToNextTaskInDeclarationOrder(
-        Workflows workflows
-    ) throws IOException {
-        assertThat(
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "route": {
-                        "switch": [
-                          {
-                            "never": {
-                              "when": "${ .flag == true }",
-                              "then": "skipped"
-                            }
-                          }
-                        ]
-                      }
-                    },
-                    {
-                      "nextTask": {
-                        "set": {
-                          "continued": true,
-                          "original": "${ .flag }"
-                        },
-                        "then": "end"
-                      }
-                    },
-                    {
-                      "skipped": {
-                        "set": {
-                          "continued": false
-                        }
-                      }
-                    }
-                  ]
-                }
-                """,
-                Map.of("flag", false)
-            )
-        ).isEqualTo(
-            new Execution(
-                Map.of("continued", true, "original", false),
-                List.of()
-            )
-        );
-    }
-
-    @Test
-    void givenNoMatchingCaseAndNoDefaultAtEndOfWorkflow_thenOutputEqualsInput(
-        Workflows workflows
-    ) throws IOException {
-        assertThat(
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "route": {
-                        "switch": [
-                          {
-                            "never": {
-                              "when": "${ false }",
-                              "then": "route"
-                            }
-                          }
-                        ]
-                      }
-                    }
-                  ]
-                }
-                """,
-                Map.of("key", "value")
-            )
-        ).isEqualTo(new Execution(Map.of("key", "value"), List.of()));
-    }
-
-    @Test
-    void givenSwitchTask_thenInputIsPassedUnchangedToTargetTask(
-        Workflows workflows
-    ) throws IOException {
-        assertThat(
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "route": {
-                        "switch": [
-                          {
-                            "go": {
-                              "when": "${ .user == \\"alice\\" }",
-                              "then": "greet"
-                            }
-                          }
-                        ]
-                      }
-                    },
-                    {
-                      "greet": {
-                        "set": {
-                          "greeting": "${ \\"Hello, \\" + .user }"
-                        }
-                      }
-                    }
-                  ]
-                }
-                """,
-                Map.of("user", "alice")
-            )
-        ).isEqualTo(
-            new Execution(Map.of("greeting", "Hello, alice"), List.of())
-        );
-    }
-
-    @Test
     void givenCaseWithContinueDirective_thenProceedsToNextTaskInDeclarationOrder(
         Workflows workflows
     ) throws IOException {
@@ -514,6 +158,362 @@ final class SwitchTaskTests {
                 Map.of("continuedParent", true, "exitScope", true),
                 List.of()
             )
+        );
+    }
+
+    @Test
+    void givenDefaultCaseDeclaredBeforeMatchingCase_thenMatchingCaseTakesPrecedence(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "route": {
+                        "switch": [
+                          {
+                            "fallback": {
+                              "then": "handleDefault"
+                            }
+                          },
+                          {
+                            "specific": {
+                              "when": "${ .match == true }",
+                              "then": "handleSpecific"
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "handleDefault": {
+                        "set": {
+                          "branch": "default"
+                        },
+                        "then": "end"
+                      }
+                    },
+                    {
+                      "handleSpecific": {
+                        "set": {
+                          "branch": "specific"
+                        }
+                      }
+                    }
+                  ]
+                }
+                """,
+                Map.of("match", true)
+            )
+        ).isEqualTo(new Execution(Map.of("branch", "specific"), List.of()));
+    }
+
+    @Test
+    void givenMatchingCase_thenTransitionsToTargetTask(Workflows workflows)
+        throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "route": {
+                        "switch": [
+                          {
+                            "first": {
+                              "when": "${ .type == \\"a\\" }",
+                              "then": "handleA"
+                            }
+                          },
+                          {
+                            "second": {
+                              "when": "${ .type == \\"b\\" }",
+                              "then": "handleB"
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "handleA": {
+                        "set": {
+                          "handled": "a"
+                        },
+                        "then": "end"
+                      }
+                    },
+                    {
+                      "handleB": {
+                        "set": {
+                          "handled": "b"
+                        }
+                      }
+                    }
+                  ]
+                }
+                """,
+                Map.of("type", "b")
+            )
+        ).isEqualTo(new Execution(Map.of("handled", "b"), List.of()));
+    }
+
+    @Test
+    void givenMultipleMatchingCases_thenFirstMatchingCaseWins(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "route": {
+                        "switch": [
+                          {
+                            "first": {
+                              "when": "${ .score > 10 }",
+                              "then": "firstTarget"
+                            }
+                          },
+                          {
+                            "second": {
+                              "when": "${ .score > 5 }",
+                              "then": "secondTarget"
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "firstTarget": {
+                        "set": {
+                          "selected": "first"
+                        },
+                        "then": "end"
+                      }
+                    },
+                    {
+                      "secondTarget": {
+                        "set": {
+                          "selected": "second"
+                        }
+                      }
+                    }
+                  ]
+                }
+                """,
+                Map.of("score", 20)
+            )
+        ).isEqualTo(new Execution(Map.of("selected", "first"), List.of()));
+    }
+
+    @Test
+    void givenNoMatchingCaseAndNoDefault_thenContinuesToNextTaskInDeclarationOrder(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "route": {
+                        "switch": [
+                          {
+                            "never": {
+                              "when": "${ .flag == true }",
+                              "then": "skipped"
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "nextTask": {
+                        "set": {
+                          "continued": true,
+                          "original": "${ .flag }"
+                        },
+                        "then": "end"
+                      }
+                    },
+                    {
+                      "skipped": {
+                        "set": {
+                          "continued": false
+                        }
+                      }
+                    }
+                  ]
+                }
+                """,
+                Map.of("flag", false)
+            )
+        ).isEqualTo(
+            new Execution(
+                Map.of("continued", true, "original", false),
+                List.of()
+            )
+        );
+    }
+
+    @Test
+    void givenNoMatchingCaseAndNoDefaultAtEndOfWorkflow_thenOutputEqualsInput(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "route": {
+                        "switch": [
+                          {
+                            "never": {
+                              "when": "${ false }",
+                              "then": "route"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+                """,
+                Map.of("key", "value")
+            )
+        ).isEqualTo(new Execution(Map.of("key", "value"), List.of()));
+    }
+
+    @Test
+    void givenNoMatchingConditionAndDefaultCase_thenDefaultCaseMatches(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "route": {
+                        "switch": [
+                          {
+                            "known": {
+                              "when": "${ .status == \\"active\\" }",
+                              "then": "handleActive"
+                            }
+                          },
+                          {
+                            "fallback": {
+                              "then": "handleDefault"
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "handleActive": {
+                        "set": {
+                          "branch": "active"
+                        },
+                        "then": "end"
+                      }
+                    },
+                    {
+                      "handleDefault": {
+                        "set": {
+                          "branch": "default"
+                        }
+                      }
+                    }
+                  ]
+                }
+                """,
+                Map.of("status", "unknown")
+            )
+        ).isEqualTo(new Execution(Map.of("branch", "default"), List.of()));
+    }
+
+    @Test
+    void givenSwitchTask_thenInputIsPassedUnchangedToTargetTask(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "route": {
+                        "switch": [
+                          {
+                            "go": {
+                              "when": "${ .user == \\"alice\\" }",
+                              "then": "greet"
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "greet": {
+                        "set": {
+                          "greeting": "${ \\"Hello, \\" + .user }"
+                        }
+                      }
+                    }
+                  ]
+                }
+                """,
+                Map.of("user", "alice")
+            )
+        ).isEqualTo(
+            new Execution(Map.of("greeting", "Hello, alice"), List.of())
         );
     }
 

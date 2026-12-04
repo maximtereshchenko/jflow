@@ -22,14 +22,24 @@ final class SmartExpressions implements ExpressionsActivity {
         this.applicationFailures = applicationFailures;
     }
 
-    @Override
-    public JsonNode evaluated(
+    private ApplicationFailure applicationFailure(
         JsonPointer jsonPointer,
-        Object object,
-        Object input,
-        ExpressionScope expressionScope
+        String result,
+        String expression,
+        JsonNode jsonNode
     ) {
-        return original.evaluated(jsonPointer, object, input, expressionScope);
+        return applicationFailures.applicationFailure(
+            new ErrorDescriptor(
+                Errors.VALIDATION,
+                jsonPointer,
+                "Invalid expression result",
+                "Expression '%s' evaluated to %s:%n%s".formatted(
+                    expression,
+                    result,
+                    jsonNode.toPrettyString()
+                )
+            )
+        );
     }
 
     boolean asBoolean(
@@ -53,29 +63,6 @@ final class SmartExpressions implements ExpressionsActivity {
             );
         }
         return jsonNode.asBoolean();
-    }
-
-    String asString(
-        JsonPointer jsonPointer,
-        String expression,
-        Object input,
-        ExpressionScope expressionScope
-    ) {
-        var jsonNode = evaluated(
-            jsonPointer,
-            expression,
-            input,
-            expressionScope
-        );
-        if (!jsonNode.isTextual()) {
-            throw applicationFailure(
-                jsonPointer,
-                "non-string",
-                expression,
-                jsonNode
-            );
-        }
-        return jsonNode.asText();
     }
 
     List<JsonNode> asList(
@@ -131,24 +118,37 @@ final class SmartExpressions implements ExpressionsActivity {
         return map;
     }
 
-    private ApplicationFailure applicationFailure(
+    String asString(
         JsonPointer jsonPointer,
-        String result,
         String expression,
-        JsonNode jsonNode
+        Object input,
+        ExpressionScope expressionScope
     ) {
-        return applicationFailures.applicationFailure(
-            new ErrorDescriptor(
-                Errors.VALIDATION,
-                jsonPointer,
-                "Invalid expression result",
-                "Expression '%s' evaluated to %s:%n%s".formatted(
-                    expression,
-                    result,
-                    jsonNode.toPrettyString()
-                )
-            )
+        var jsonNode = evaluated(
+            jsonPointer,
+            expression,
+            input,
+            expressionScope
         );
+        if (!jsonNode.isTextual()) {
+            throw applicationFailure(
+                jsonPointer,
+                "non-string",
+                expression,
+                jsonNode
+            );
+        }
+        return jsonNode.asText();
+    }
+
+    @Override
+    public JsonNode evaluated(
+        JsonPointer jsonPointer,
+        Object object,
+        Object input,
+        ExpressionScope expressionScope
+    ) {
+        return original.evaluated(jsonPointer, object, input, expressionScope);
     }
 
     private ApplicationFailure nonObjectFailure(

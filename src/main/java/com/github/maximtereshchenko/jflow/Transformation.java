@@ -15,6 +15,29 @@ final class Transformation {
         this.smartExpressions = smartExpressions;
     }
 
+    Optional<JsonNode> transformed(
+        JsonPointer jsonPointer,
+        Export export,
+        JsonNode transformedOutput,
+        ExpressionScope expressionScope
+    ) {
+        if (export == null) {
+            return Optional.empty();
+        }
+        var as = export.getAs();
+        if (as == null) {
+            return Optional.empty();
+        }
+        return Optional.of(
+            smartExpressions.evaluated(
+                jsonPointer.appendProperty("as"),
+                as.get(),
+                transformedOutput,
+                expressionScope
+            )
+        );
+    }
+
     JsonNode transformed(
         JsonPointer jsonPointer,
         Input inputDefinition,
@@ -54,29 +77,6 @@ final class Transformation {
             as.get(),
             output,
             expressionScope
-        );
-    }
-
-    Optional<JsonNode> transformed(
-        JsonPointer jsonPointer,
-        Export export,
-        JsonNode transformedOutput,
-        ExpressionScope expressionScope
-    ) {
-        if (export == null) {
-            return Optional.empty();
-        }
-        var as = export.getAs();
-        if (as == null) {
-            return Optional.empty();
-        }
-        return Optional.of(
-            smartExpressions.evaluated(
-                jsonPointer.appendProperty("as"),
-                as.get(),
-                transformedOutput,
-                expressionScope
-            )
         );
     }
 }

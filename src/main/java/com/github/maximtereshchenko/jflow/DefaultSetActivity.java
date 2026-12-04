@@ -36,6 +36,19 @@ final class DefaultSetActivity implements TaskExecution<SetTask>, SetActivity {
     @Override
     public ExecutionResult executionResult(
         JsonNode context,
+        NotStartedTaskDescriptor notStartedTaskDescriptor,
+        ExpressionScope expressionScope
+    ) {
+        return activity.executionResult(
+            context,
+            notStartedTaskDescriptor,
+            expressionScope
+        );
+    }
+
+    @Override
+    public ExecutionResult executionResult(
+        JsonNode context,
         SetTask taskDefinition,
         StartedTaskDescriptor startedTaskDescriptor,
         JsonNode input,
@@ -50,19 +63,6 @@ final class DefaultSetActivity implements TaskExecution<SetTask>, SetActivity {
                 expressionScope
             ),
             FlowCommand.CONTINUE
-        );
-    }
-
-    @Override
-    public ExecutionResult executionResult(
-        JsonNode context,
-        NotStartedTaskDescriptor notStartedTaskDescriptor,
-        ExpressionScope expressionScope
-    ) {
-        return activity.executionResult(
-            context,
-            notStartedTaskDescriptor,
-            expressionScope
         );
     }
 }

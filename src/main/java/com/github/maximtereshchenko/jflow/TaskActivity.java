@@ -44,6 +44,23 @@ final class TaskActivity<T extends TaskBase> {
         this.objectMapper = objectMapper;
     }
 
+    private boolean enabled(
+        T taskDefinition,
+        StartedTaskDescriptor startedTaskDescriptor,
+        ExpressionScope expressionScope
+    ) {
+        var expression = taskDefinition.getIf();
+        if (expression == null) {
+            return true;
+        }
+        return smartExpressions.asBoolean(
+            startedTaskDescriptor.reference().appendProperty("if"),
+            expression,
+            startedTaskDescriptor.input(),
+            expressionScope
+        );
+    }
+
     ExecutionResult executionResult(
         JsonNode context,
         NotStartedTaskDescriptor notStartedTaskDescriptor,
@@ -179,22 +196,5 @@ final class TaskActivity<T extends TaskBase> {
                 e
             );
         }
-    }
-
-    private boolean enabled(
-        T taskDefinition,
-        StartedTaskDescriptor startedTaskDescriptor,
-        ExpressionScope expressionScope
-    ) {
-        var expression = taskDefinition.getIf();
-        if (expression == null) {
-            return true;
-        }
-        return smartExpressions.asBoolean(
-            startedTaskDescriptor.reference().appendProperty("if"),
-            expression,
-            startedTaskDescriptor.input(),
-            expressionScope
-        );
     }
 }

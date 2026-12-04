@@ -42,6 +42,27 @@ final class DefaultRaiseActivity
         this.smartExpressions = smartExpressions;
     }
 
+    private String detail(
+        JsonPointer jsonPointer,
+        ErrorDetails errorDetails,
+        JsonNode input,
+        ExpressionScope expressionScope
+    ) {
+        if (errorDetails == null) {
+            return null;
+        }
+        var literalErrorDetails = errorDetails.getLiteralErrorDetails();
+        if (literalErrorDetails != null) {
+            return literalErrorDetails;
+        }
+        return smartExpressions.asString(
+            jsonPointer,
+            errorDetails.getExpressionErrorDetails(),
+            input,
+            expressionScope
+        );
+    }
+
     @Override
     public ExecutionResult executionResult(
         JsonNode context,
@@ -99,24 +120,26 @@ final class DefaultRaiseActivity
         );
     }
 
-    private String detail(
+    private JsonPointer instance(
         JsonPointer jsonPointer,
-        ErrorDetails errorDetails,
+        ErrorInstance errorInstance,
         JsonNode input,
         ExpressionScope expressionScope
     ) {
-        if (errorDetails == null) {
+        if (errorInstance == null) {
             return null;
         }
-        var literalErrorDetails = errorDetails.getLiteralErrorDetails();
-        if (literalErrorDetails != null) {
-            return literalErrorDetails;
+        var literalErrorInstance = errorInstance.getLiteralErrorInstance();
+        if (literalErrorInstance != null) {
+            return JsonPointer.compile(literalErrorInstance);
         }
-        return smartExpressions.asString(
-            jsonPointer,
-            errorDetails.getExpressionErrorDetails(),
-            input,
-            expressionScope
+        return JsonPointer.compile(
+            smartExpressions.asString(
+                jsonPointer,
+                errorInstance.getExpressionErrorInstance(),
+                input,
+                expressionScope
+            )
         );
     }
 
@@ -138,29 +161,6 @@ final class DefaultRaiseActivity
             errorTitle.getExpressionErrorTitle(),
             input,
             expressionScope
-        );
-    }
-
-    private JsonPointer instance(
-        JsonPointer jsonPointer,
-        ErrorInstance errorInstance,
-        JsonNode input,
-        ExpressionScope expressionScope
-    ) {
-        if (errorInstance == null) {
-            return null;
-        }
-        var literalErrorInstance = errorInstance.getLiteralErrorInstance();
-        if (literalErrorInstance != null) {
-            return JsonPointer.compile(literalErrorInstance);
-        }
-        return JsonPointer.compile(
-            smartExpressions.asString(
-                jsonPointer,
-                errorInstance.getExpressionErrorInstance(),
-                input,
-                expressionScope
-            )
         );
     }
 

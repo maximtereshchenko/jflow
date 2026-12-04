@@ -28,21 +28,6 @@ final class Expressions implements ExpressionsActivity {
         this.pattern = Pattern.compile("^\\s*\\$\\{(?<expression>.+)}\\s*$");
     }
 
-    @Override
-    public JsonNode evaluated(
-        JsonPointer jsonPointer,
-        Object object,
-        Object input,
-        ExpressionScope expressionScope
-    ) {
-        return evaluated(
-            jsonPointer,
-            objectMapper.valueToTree(object),
-            input,
-            expressionScope
-        );
-    }
-
     private JsonNode evaluated(
         JsonPointer jsonPointer,
         JsonNode jsonNode,
@@ -76,6 +61,21 @@ final class Expressions implements ExpressionsActivity {
         );
     }
 
+    @Override
+    public JsonNode evaluated(
+        JsonPointer jsonPointer,
+        Object object,
+        Object input,
+        ExpressionScope expressionScope
+    ) {
+        return evaluated(
+            jsonPointer,
+            objectMapper.valueToTree(object),
+            input,
+            expressionScope
+        );
+    }
+
     private JsonNode evaluated(
         JsonPointer jsonPointer,
         String value,
@@ -95,6 +95,61 @@ final class Expressions implements ExpressionsActivity {
             return values.getFirst();
         }
         return objectMapper.valueToTree(values);
+    }
+
+    private JsonNode evaluatedArray(
+        JsonPointer jsonPointer,
+        JsonNode arrayNode,
+        Object input,
+        ExpressionScope expressionScope
+    ) {
+        var values = new ArrayList<JsonNode>();
+        for (var i = 0; i < arrayNode.size(); i++) {
+            values.add(
+                evaluated(
+                    jsonPointer.appendIndex(i),
+                    arrayNode.get(i),
+                    input,
+                    expressionScope
+                )
+            );
+        }
+        return objectMapper.valueToTree(values);
+    }
+
+    private JsonNode evaluatedObject(
+        JsonPointer jsonPointer,
+        JsonNode objectNode,
+        Object input,
+        ExpressionScope expressionScope
+    ) {
+        var copy = objectNode.deepCopy();
+        for (var property : copy.properties()) {
+            property.setValue(
+                evaluated(
+                    jsonPointer.appendProperty(property.getKey()),
+                    property.getValue(),
+                    input,
+                    expressionScope
+                )
+            );
+        }
+        return copy;
+    }
+
+    private Scope scope(ExpressionScope expressionScope) {
+        var scope = Scope.newEmptyScope();
+        BuiltinFunctionLoader.getInstance().loadFunctions(
+            Versions.JQ_1_7,
+            scope
+        );
+        for (var entry : expressionScope.value().entrySet()) {
+            scope.setValue(
+                entry.getKey(),
+                objectMapper.<JsonNode>valueToTree(entry.getValue())
+            );
+        }
+        return scope;
     }
 
     private List<JsonNode> values(
@@ -122,60 +177,5 @@ final class Expressions implements ExpressionsActivity {
                 e
             );
         }
-    }
-
-    private Scope scope(ExpressionScope expressionScope) {
-        var scope = Scope.newEmptyScope();
-        BuiltinFunctionLoader.getInstance().loadFunctions(
-            Versions.JQ_1_7,
-            scope
-        );
-        for (var entry : expressionScope.value().entrySet()) {
-            scope.setValue(
-                entry.getKey(),
-                objectMapper.<JsonNode>valueToTree(entry.getValue())
-            );
-        }
-        return scope;
-    }
-
-    private JsonNode evaluatedObject(
-        JsonPointer jsonPointer,
-        JsonNode objectNode,
-        Object input,
-        ExpressionScope expressionScope
-    ) {
-        var copy = objectNode.deepCopy();
-        for (var property : copy.properties()) {
-            property.setValue(
-                evaluated(
-                    jsonPointer.appendProperty(property.getKey()),
-                    property.getValue(),
-                    input,
-                    expressionScope
-                )
-            );
-        }
-        return copy;
-    }
-
-    private JsonNode evaluatedArray(
-        JsonPointer jsonPointer,
-        JsonNode arrayNode,
-        Object input,
-        ExpressionScope expressionScope
-    ) {
-        var values = new ArrayList<JsonNode>();
-        for (var i = 0; i < arrayNode.size(); i++) {
-            values.add(
-                evaluated(
-                    jsonPointer.appendIndex(i),
-                    arrayNode.get(i),
-                    input,
-                    expressionScope
-                )
-            );
-        }
-        return objectMapper.valueToTree(values);
     }
 }

@@ -12,6 +12,18 @@ import java.util.stream.Collectors;
 
 public final class EchoTransformer implements ResponseDefinitionTransformerV2 {
 
+    record Body(
+        String method,
+        String url,
+        Map<String, String> headers,
+        String body
+    ) {}
+
+    @Override
+    public boolean applyGlobally() {
+        return false;
+    }
+
     @Override
     public String getName() {
         return "echo";
@@ -51,16 +63,4 @@ public final class EchoTransformer implements ResponseDefinitionTransformerV2 {
             throw new UncheckedIOException(e);
         }
     }
-
-    @Override
-    public boolean applyGlobally() {
-        return false;
-    }
-
-    record Body(
-        String method,
-        String url,
-        Map<String, String> headers,
-        String body
-    ) {}
 }

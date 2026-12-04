@@ -33,8 +33,120 @@ final class CallHttpTaskTests {
             .build();
 
     @Test
-    void givenQueryParameters_thenUrlEchoed(Workflows workflows)
-        throws IOException {
+    void givenArrayVariableInUriTemplate_thenFaultsWithExpressionError(
+        Workflows workflows
+    ) {
+        var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
+        assertThatThrownBy(() ->
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "callEcho": {
+                        "call": "http",
+                        "with": {
+                          "method": "get",
+                          "endpoint": "%s/echo/{items}"
+                        }
+                      }
+                    }
+                  ]
+                }
+                """.formatted(httpBaseUrl),
+                Map.of("items", List.of("a", "b"))
+            )
+        )
+            .isInstanceOf(WorkflowFailedException.class)
+            .cause()
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/expression"
+                    ),
+                    400,
+                    JsonPointer.compile("/do/0/callEcho/with/endpoint"),
+                    "Invalid URI template",
+                    """
+                    Could not template URI '%s/echo/{items}' with input:
+                    {
+                      "items" : [ "a", "b" ]
+                    }\
+                    """.formatted(httpBaseUrl)
+                )
+            );
+    }
+
+    @Test
+    void givenBody_thenBodyEchoed(Workflows workflows) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "postPayload": {
+                        "call": "http",
+                        "with": {
+                          "method": "post",
+                          "endpoint": {
+                            "uri": "%s/echo"
+                          },
+                          "body": {
+                            "orderId": "${ .orderId }",
+                            "items": [1, 2, 3]
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+                """.formatted(
+                    wireMockExtension.getRuntimeInfo().getHttpBaseUrl()
+                ),
+                Map.of("orderId", "ord-99")
+            )
+        ).isEqualTo(
+            new Execution(
+                Map.of(
+                    "method",
+                    "POST",
+                    "url",
+                    "/echo",
+                    "headers",
+                    Map.of(),
+                    "body",
+                    """
+                    {
+                      "orderId" : "ord-99",
+                      "items" : [ 1, 2, 3 ]
+                    }\
+                    """
+                ),
+                List.of()
+            )
+        );
+    }
+
+    @Test
+    void givenEndpointConfigurationWithExpressionUri_thenUrlEchoed(
+        Workflows workflows
+    ) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -51,21 +163,20 @@ final class CallHttpTaskTests {
                         "call": "http",
                         "with": {
                           "method": "get",
-                          "endpoint": "%s/echo",
-                          "query": {
-                            "filter": "${ .filter }",
-                            "page": "2",
-                            "search": "first second"
+                          "endpoint": {
+                            "uri": "${ .url }"
                           }
                         }
                       }
                     }
                   ]
                 }
-                """.formatted(
-                    wireMockExtension.getRuntimeInfo().getHttpBaseUrl()
-                ),
-                Map.of("filter", "active")
+                """,
+                Map.of(
+                    "url",
+                    wireMockExtension.getRuntimeInfo().getHttpBaseUrl() +
+                        "/echo"
+                )
             )
         ).isEqualTo(
             new Execution(
@@ -73,7 +184,7 @@ final class CallHttpTaskTests {
                     "method",
                     "GET",
                     "url",
-                    "/echo?filter=active&page=2&search=first+second",
+                    "/echo",
                     "headers",
                     Map.of(),
                     "body",
@@ -85,7 +196,53 @@ final class CallHttpTaskTests {
     }
 
     @Test
-    void givenQueryExpression_thenUrlEchoed(Workflows workflows)
+    void givenEndpointExpressionString_thenUrlEchoed(Workflows workflows)
+        throws IOException {
+        var baseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "callEcho": {
+                        "call": "http",
+                        "with": {
+                          "method": "get",
+                          "endpoint": "${ .url }"
+                        }
+                      }
+                    }
+                  ]
+                }
+                """,
+                Map.of("url", baseUrl + "/echo")
+            )
+        ).isEqualTo(
+            new Execution(
+                Map.of(
+                    "method",
+                    "GET",
+                    "url",
+                    "/echo",
+                    "headers",
+                    Map.of(),
+                    "body",
+                    ""
+                ),
+                List.of()
+            )
+        );
+    }
+
+    @Test
+    void givenHeadersExpression_thenHeadersEchoed(Workflows workflows)
         throws IOException {
         assertThat(
             workflows.execution(
@@ -104,7 +261,7 @@ final class CallHttpTaskTests {
                         "with": {
                           "method": "get",
                           "endpoint": "%s/echo",
-                          "query": "${ .query }"
+                          "headers": "${ { \\"x-first\\": .first, \\"x-second\\": .second } }"
                         }
                       }
                     }
@@ -113,7 +270,7 @@ final class CallHttpTaskTests {
                 """.formatted(
                     wireMockExtension.getRuntimeInfo().getHttpBaseUrl()
                 ),
-                Map.of("query", "filter=active&page=2&search=first+second")
+                Map.of("first", "firstValue", "second", "secondValue")
             )
         ).isEqualTo(
             new Execution(
@@ -121,9 +278,9 @@ final class CallHttpTaskTests {
                     "method",
                     "GET",
                     "url",
-                    "/echo?filter=active&page=2&search=first+second",
+                    "/echo",
                     "headers",
-                    Map.of(),
+                    Map.of("x-first", "firstValue", "x-second", "secondValue"),
                     "body",
                     ""
                 ),
@@ -183,8 +340,9 @@ final class CallHttpTaskTests {
     }
 
     @Test
-    void givenHeadersExpression_thenHeadersEchoed(Workflows workflows)
-        throws IOException {
+    void givenMissingUriTemplateVariable_thenSubstitutesEmptyString(
+        Workflows workflows
+    ) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -201,8 +359,7 @@ final class CallHttpTaskTests {
                         "call": "http",
                         "with": {
                           "method": "get",
-                          "endpoint": "%s/echo",
-                          "headers": "${ { \\"x-first\\": .first, \\"x-second\\": .second } }"
+                          "endpoint": "%s/echo/{missing}"
                         }
                       }
                     }
@@ -211,7 +368,7 @@ final class CallHttpTaskTests {
                 """.formatted(
                     wireMockExtension.getRuntimeInfo().getHttpBaseUrl()
                 ),
-                Map.of("first", "firstValue", "second", "secondValue")
+                Map.of()
             )
         ).isEqualTo(
             new Execution(
@@ -219,9 +376,9 @@ final class CallHttpTaskTests {
                     "method",
                     "GET",
                     "url",
-                    "/echo",
+                    "/echo/",
                     "headers",
-                    Map.of("x-first", "firstValue", "x-second", "secondValue"),
+                    Map.of(),
                     "body",
                     ""
                 ),
@@ -231,7 +388,9 @@ final class CallHttpTaskTests {
     }
 
     @Test
-    void givenBody_thenBodyEchoed(Workflows workflows) throws IOException {
+    void givenNestedPropertyNameInUriTemplate_thenTreatsIdentifierVerbatim(
+        Workflows workflows
+    ) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -244,17 +403,11 @@ final class CallHttpTaskTests {
                   },
                   "do": [
                     {
-                      "postPayload": {
+                      "callEcho": {
                         "call": "http",
                         "with": {
-                          "method": "post",
-                          "endpoint": {
-                            "uri": "%s/echo"
-                          },
-                          "body": {
-                            "orderId": "${ .orderId }",
-                            "items": [1, 2, 3]
-                          }
+                          "method": "get",
+                          "endpoint": "%s/echo/{pet.id}"
                         }
                       }
                     }
@@ -263,24 +416,256 @@ final class CallHttpTaskTests {
                 """.formatted(
                     wireMockExtension.getRuntimeInfo().getHttpBaseUrl()
                 ),
-                Map.of("orderId", "ord-99")
+                Map.of(
+                    "pet",
+                    Map.of("id", "nested-id"),
+                    "pet.id",
+                    "literal-dot-id"
+                )
             )
         ).isEqualTo(
             new Execution(
                 Map.of(
                     "method",
-                    "POST",
+                    "GET",
                     "url",
-                    "/echo",
+                    "/echo/literal-dot-id",
                     "headers",
                     Map.of(),
                     "body",
+                    ""
+                ),
+                List.of()
+            )
+        );
+    }
+
+    @Test
+    void givenNonJsonResponse_thenBase64EncodedContent(Workflows workflows)
+        throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "fetchText": {
+                        "call": "http",
+                        "with": {
+                          "method": "get",
+                          "endpoint": "%s/text"
+                        }
+                      }
+                    }
+                  ]
+                }
+                """.formatted(
+                    wireMockExtension.getRuntimeInfo().getHttpBaseUrl()
+                )
+            )
+        ).isEqualTo(
+            new Execution(
+                Base64.getEncoder().encodeToString(
+                    "body".getBytes(StandardCharsets.UTF_8)
+                ),
+                List.of()
+            )
+        );
+    }
+
+    @Test
+    void givenNonJsonResponseWithContentOutput_thenBase64EncodedContent(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "fetchBinary": {
+                        "call": "http",
+                        "with": {
+                          "method": "get",
+                          "endpoint": "%s/text",
+                          "output": "content"
+                        }
+                      }
+                    }
+                  ]
+                }
+                """.formatted(
+                    wireMockExtension.getRuntimeInfo().getHttpBaseUrl()
+                )
+            )
+        ).isEqualTo(
+            new Execution(
+                Base64.getEncoder().encodeToString(
+                    "body".getBytes(StandardCharsets.UTF_8)
+                ),
+                List.of()
+            )
+        );
+    }
+
+    @Test
+    void givenNonSuccessStatus_thenWorkflowFaults(Workflows workflows) {
+        var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
+        assertThatThrownBy(() ->
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "failingCall": {
+                        "call": "http",
+                        "with": {
+                          "method": "get",
+                          "endpoint": "%s/error"
+                        }
+                      }
+                    }
+                  ]
+                }
+                """.formatted(httpBaseUrl)
+            )
+        )
+            .isInstanceOf(WorkflowFailedException.class)
+            .cause()
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/communication"
+                    ),
+                    500,
+                    JsonPointer.compile("/do/0/failingCall"),
+                    "Request failed",
+                    "Request '%s/error get' failed with response '(get %s/error) 500'".formatted(
+                        httpBaseUrl,
+                        httpBaseUrl
+                    )
+                )
+            );
+    }
+
+    @Test
+    void givenObjectVariableInUriTemplate_thenFaultsWithExpressionError(
+        Workflows workflows
+    ) {
+        var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
+        assertThatThrownBy(() ->
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "callEcho": {
+                        "call": "http",
+                        "with": {
+                          "method": "get",
+                          "endpoint": "%s/echo/{payload}"
+                        }
+                      }
+                    }
+                  ]
+                }
+                """.formatted(httpBaseUrl),
+                Map.of("payload", Map.of("nested", "value"))
+            )
+        )
+            .isInstanceOf(WorkflowFailedException.class)
+            .cause()
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/expression"
+                    ),
+                    400,
+                    JsonPointer.compile("/do/0/callEcho/with/endpoint"),
+                    "Invalid URI template",
+                    """
+                    Could not template URI '%s/echo/{payload}' with input:
+                    {
+                      "payload" : {
+                        "nested" : "value"
+                      }
+                    }\
+                    """.formatted(httpBaseUrl)
+                )
+            );
+    }
+
+    @Test
+    void givenOutputRaw_thenBase64EncodedContent(Workflows workflows)
+        throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "fetchRaw": {
+                        "call": "http",
+                        "with": {
+                          "method": "get",
+                          "endpoint": "%s/echo",
+                          "output": "raw"
+                        }
+                      }
+                    }
+                  ]
+                }
+                """.formatted(
+                    wireMockExtension.getRuntimeInfo().getHttpBaseUrl()
+                )
+            )
+        ).isEqualTo(
+            new Execution(
+                Base64.getEncoder().encodeToString(
                     """
                     {
-                      "orderId" : "ord-99",
-                      "items" : [ 1, 2, 3 ]
+                      "method" : "GET",
+                      "url" : "/echo",
+                      "headers" : { },
+                      "body" : ""
                     }\
-                    """
+                    """.getBytes(StandardCharsets.UTF_8)
                 ),
                 List.of()
             )
@@ -358,7 +743,7 @@ final class CallHttpTaskTests {
     }
 
     @Test
-    void givenOutputRaw_thenBase64EncodedContent(Workflows workflows)
+    void givenQueryExpression_thenUrlEchoed(Workflows workflows)
         throws IOException {
         assertThat(
             workflows.execution(
@@ -372,12 +757,12 @@ final class CallHttpTaskTests {
                   },
                   "do": [
                     {
-                      "fetchRaw": {
+                      "callEcho": {
                         "call": "http",
                         "with": {
                           "method": "get",
                           "endpoint": "%s/echo",
-                          "output": "raw"
+                          "query": "${ .query }"
                         }
                       }
                     }
@@ -385,19 +770,72 @@ final class CallHttpTaskTests {
                 }
                 """.formatted(
                     wireMockExtension.getRuntimeInfo().getHttpBaseUrl()
-                )
+                ),
+                Map.of("query", "filter=active&page=2&search=first+second")
             )
         ).isEqualTo(
             new Execution(
-                Base64.getEncoder().encodeToString(
-                    """
+                Map.of(
+                    "method",
+                    "GET",
+                    "url",
+                    "/echo?filter=active&page=2&search=first+second",
+                    "headers",
+                    Map.of(),
+                    "body",
+                    ""
+                ),
+                List.of()
+            )
+        );
+    }
+
+    @Test
+    void givenQueryParameters_thenUrlEchoed(Workflows workflows)
+        throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
                     {
-                      "method" : "GET",
-                      "url" : "/echo",
-                      "headers" : { },
-                      "body" : ""
-                    }\
-                    """.getBytes(StandardCharsets.UTF_8)
+                      "callEcho": {
+                        "call": "http",
+                        "with": {
+                          "method": "get",
+                          "endpoint": "%s/echo",
+                          "query": {
+                            "filter": "${ .filter }",
+                            "page": "2",
+                            "search": "first second"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+                """.formatted(
+                    wireMockExtension.getRuntimeInfo().getHttpBaseUrl()
+                ),
+                Map.of("filter", "active")
+            )
+        ).isEqualTo(
+            new Execution(
+                Map.of(
+                    "method",
+                    "GET",
+                    "url",
+                    "/echo?filter=active&page=2&search=first+second",
+                    "headers",
+                    Map.of(),
+                    "body",
+                    ""
                 ),
                 List.of()
             )
@@ -511,8 +949,9 @@ final class CallHttpTaskTests {
     }
 
     @Test
-    void givenNonSuccessStatus_thenWorkflowFaults(Workflows workflows) {
-        var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
+    void givenUnreachableEndpoint_thenThrowsCommunicationError(
+        Workflows workflows
+    ) {
         assertThatThrownBy(() ->
             workflows.execution(
                 """
@@ -525,17 +964,17 @@ final class CallHttpTaskTests {
                   },
                   "do": [
                     {
-                      "failingCall": {
+                      "callEcho": {
                         "call": "http",
                         "with": {
                           "method": "get",
-                          "endpoint": "%s/error"
+                          "endpoint": "https://unreachanble.com"
                         }
                       }
                     }
                   ]
                 }
-                """.formatted(httpBaseUrl)
+                """
             )
         )
             .isInstanceOf(WorkflowFailedException.class)
@@ -549,192 +988,11 @@ final class CallHttpTaskTests {
                         "https://open-workflow-specification.org/spec/1.0.0/errors/communication"
                     ),
                     500,
-                    JsonPointer.compile("/do/0/failingCall"),
-                    "Request failed",
-                    "Request '%s/error get' failed with response '(get %s/error) 500'".formatted(
-                        httpBaseUrl,
-                        httpBaseUrl
-                    )
+                    JsonPointer.compile("/do/0/callEcho"),
+                    "Connection failed",
+                    "Request 'https://unreachanble.com get' failed"
                 )
             );
-    }
-
-    @Test
-    void givenNonJsonResponse_thenBase64EncodedContent(Workflows workflows)
-        throws IOException {
-        assertThat(
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "fetchText": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": "%s/text"
-                        }
-                      }
-                    }
-                  ]
-                }
-                """.formatted(
-                    wireMockExtension.getRuntimeInfo().getHttpBaseUrl()
-                )
-            )
-        ).isEqualTo(
-            new Execution(
-                Base64.getEncoder().encodeToString(
-                    "body".getBytes(StandardCharsets.UTF_8)
-                ),
-                List.of()
-            )
-        );
-    }
-
-    @Test
-    void givenNonJsonResponseWithContentOutput_thenBase64EncodedContent(
-        Workflows workflows
-    ) throws IOException {
-        assertThat(
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "fetchBinary": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": "%s/text",
-                          "output": "content"
-                        }
-                      }
-                    }
-                  ]
-                }
-                """.formatted(
-                    wireMockExtension.getRuntimeInfo().getHttpBaseUrl()
-                )
-            )
-        ).isEqualTo(
-            new Execution(
-                Base64.getEncoder().encodeToString(
-                    "body".getBytes(StandardCharsets.UTF_8)
-                ),
-                List.of()
-            )
-        );
-    }
-
-    @Test
-    void givenEndpointExpressionString_thenUrlEchoed(Workflows workflows)
-        throws IOException {
-        var baseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
-        assertThat(
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "callEcho": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": "${ .url }"
-                        }
-                      }
-                    }
-                  ]
-                }
-                """,
-                Map.of("url", baseUrl + "/echo")
-            )
-        ).isEqualTo(
-            new Execution(
-                Map.of(
-                    "method",
-                    "GET",
-                    "url",
-                    "/echo",
-                    "headers",
-                    Map.of(),
-                    "body",
-                    ""
-                ),
-                List.of()
-            )
-        );
-    }
-
-    @Test
-    void givenEndpointConfigurationWithExpressionUri_thenUrlEchoed(
-        Workflows workflows
-    ) throws IOException {
-        assertThat(
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "callEcho": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": {
-                            "uri": "${ .url }"
-                          }
-                        }
-                      }
-                    }
-                  ]
-                }
-                """,
-                Map.of(
-                    "url",
-                    wireMockExtension.getRuntimeInfo().getHttpBaseUrl() +
-                        "/echo"
-                )
-            )
-        ).isEqualTo(
-            new Execution(
-                Map.of(
-                    "method",
-                    "GET",
-                    "url",
-                    "/echo",
-                    "headers",
-                    Map.of(),
-                    "body",
-                    ""
-                ),
-                List.of()
-            )
-        );
     }
 
     @Test
@@ -832,263 +1090,5 @@ final class CallHttpTaskTests {
                 List.of()
             )
         );
-    }
-
-    @Test
-    void givenNestedPropertyNameInUriTemplate_thenTreatsIdentifierVerbatim(
-        Workflows workflows
-    ) throws IOException {
-        assertThat(
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "callEcho": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": "%s/echo/{pet.id}"
-                        }
-                      }
-                    }
-                  ]
-                }
-                """.formatted(
-                    wireMockExtension.getRuntimeInfo().getHttpBaseUrl()
-                ),
-                Map.of(
-                    "pet",
-                    Map.of("id", "nested-id"),
-                    "pet.id",
-                    "literal-dot-id"
-                )
-            )
-        ).isEqualTo(
-            new Execution(
-                Map.of(
-                    "method",
-                    "GET",
-                    "url",
-                    "/echo/literal-dot-id",
-                    "headers",
-                    Map.of(),
-                    "body",
-                    ""
-                ),
-                List.of()
-            )
-        );
-    }
-
-    @Test
-    void givenObjectVariableInUriTemplate_thenFaultsWithExpressionError(
-        Workflows workflows
-    ) {
-        var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
-        assertThatThrownBy(() ->
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "callEcho": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": "%s/echo/{payload}"
-                        }
-                      }
-                    }
-                  ]
-                }
-                """.formatted(httpBaseUrl),
-                Map.of("payload", Map.of("nested", "value"))
-            )
-        )
-            .isInstanceOf(WorkflowFailedException.class)
-            .cause()
-            .asInstanceOf(type(ApplicationFailure.class))
-            .extracting(ApplicationFailure::getDetails)
-            .extracting(details -> details.get(ErrorDescriptor.class))
-            .isEqualTo(
-                new ErrorDescriptor(
-                    URI.create(
-                        "https://open-workflow-specification.org/spec/1.0.0/errors/expression"
-                    ),
-                    400,
-                    JsonPointer.compile("/do/0/callEcho/with/endpoint"),
-                    "Invalid URI template",
-                    """
-                    Could not template URI '%s/echo/{payload}' with input:
-                    {
-                      "payload" : {
-                        "nested" : "value"
-                      }
-                    }\
-                    """.formatted(httpBaseUrl)
-                )
-            );
-    }
-
-    @Test
-    void givenArrayVariableInUriTemplate_thenFaultsWithExpressionError(
-        Workflows workflows
-    ) {
-        var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
-        assertThatThrownBy(() ->
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "callEcho": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": "%s/echo/{items}"
-                        }
-                      }
-                    }
-                  ]
-                }
-                """.formatted(httpBaseUrl),
-                Map.of("items", List.of("a", "b"))
-            )
-        )
-            .isInstanceOf(WorkflowFailedException.class)
-            .cause()
-            .asInstanceOf(type(ApplicationFailure.class))
-            .extracting(ApplicationFailure::getDetails)
-            .extracting(details -> details.get(ErrorDescriptor.class))
-            .isEqualTo(
-                new ErrorDescriptor(
-                    URI.create(
-                        "https://open-workflow-specification.org/spec/1.0.0/errors/expression"
-                    ),
-                    400,
-                    JsonPointer.compile("/do/0/callEcho/with/endpoint"),
-                    "Invalid URI template",
-                    """
-                    Could not template URI '%s/echo/{items}' with input:
-                    {
-                      "items" : [ "a", "b" ]
-                    }\
-                    """.formatted(httpBaseUrl)
-                )
-            );
-    }
-
-    @Test
-    void givenMissingUriTemplateVariable_thenSubstitutesEmptyString(
-        Workflows workflows
-    ) throws IOException {
-        assertThat(
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "callEcho": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": "%s/echo/{missing}"
-                        }
-                      }
-                    }
-                  ]
-                }
-                """.formatted(
-                    wireMockExtension.getRuntimeInfo().getHttpBaseUrl()
-                ),
-                Map.of()
-            )
-        ).isEqualTo(
-            new Execution(
-                Map.of(
-                    "method",
-                    "GET",
-                    "url",
-                    "/echo/",
-                    "headers",
-                    Map.of(),
-                    "body",
-                    ""
-                ),
-                List.of()
-            )
-        );
-    }
-
-    @Test
-    void givenUnreachableEndpoint_thenThrowsCommunicationError(
-        Workflows workflows
-    ) {
-        assertThatThrownBy(() ->
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "callEcho": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": "https://unreachanble.com"
-                        }
-                      }
-                    }
-                  ]
-                }
-                """
-            )
-        )
-            .isInstanceOf(WorkflowFailedException.class)
-            .cause()
-            .asInstanceOf(type(ApplicationFailure.class))
-            .extracting(ApplicationFailure::getDetails)
-            .extracting(details -> details.get(ErrorDescriptor.class))
-            .isEqualTo(
-                new ErrorDescriptor(
-                    URI.create(
-                        "https://open-workflow-specification.org/spec/1.0.0/errors/communication"
-                    ),
-                    500,
-                    JsonPointer.compile("/do/0/callEcho"),
-                    "Connection failed",
-                    "Request 'https://unreachanble.com get' failed"
-                )
-            );
     }
 }

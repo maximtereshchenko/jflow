@@ -35,6 +35,18 @@ final class WaitActivity implements TaskExecution<WaitTask> {
         this.durations = durations;
     }
 
+    ExecutionResult executionResult(
+        JsonNode context,
+        NotStartedTaskDescriptor notStartedTaskDescriptor,
+        ExpressionScope expressionScope
+    ) {
+        return activity.executionResult(
+            context,
+            notStartedTaskDescriptor,
+            expressionScope
+        );
+    }
+
     @Override
     public ExecutionResult executionResult(
         JsonNode context,
@@ -52,17 +64,5 @@ final class WaitActivity implements TaskExecution<WaitTask> {
             )
             .ifPresent(Workflow::sleep);
         return new ExecutionResult(context, input, FlowCommand.CONTINUE);
-    }
-
-    ExecutionResult executionResult(
-        JsonNode context,
-        NotStartedTaskDescriptor notStartedTaskDescriptor,
-        ExpressionScope expressionScope
-    ) {
-        return activity.executionResult(
-            context,
-            notStartedTaskDescriptor,
-            expressionScope
-        );
     }
 }

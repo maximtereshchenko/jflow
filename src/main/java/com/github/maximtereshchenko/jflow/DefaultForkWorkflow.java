@@ -39,6 +39,13 @@ public final class DefaultForkWorkflow
             Dependencies.INSTANCE.arrayAggregationPolicy;
     }
 
+    private AggregationPolicy aggregationPolicy(ForkTask taskDefinition) {
+        if (taskDefinition.getFork().isCompete()) {
+            return firstExecutionResultAggregationPolicy;
+        }
+        return arrayAggregationPolicy;
+    }
+
     @Override
     public ExecutionResult executionResult(
         JsonNode context,
@@ -72,12 +79,5 @@ public final class DefaultForkWorkflow
             notStartedTaskDescriptor,
             expressionScope
         );
-    }
-
-    private AggregationPolicy aggregationPolicy(ForkTask taskDefinition) {
-        if (taskDefinition.getFork().isCompete()) {
-            return firstExecutionResultAggregationPolicy;
-        }
-        return arrayAggregationPolicy;
     }
 }

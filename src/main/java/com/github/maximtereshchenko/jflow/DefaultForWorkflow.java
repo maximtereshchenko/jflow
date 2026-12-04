@@ -105,24 +105,6 @@ public final class DefaultForWorkflow
         );
     }
 
-    private boolean shouldContinue(
-        ForTask forTask,
-        StartedTaskDescriptor startedTaskDescriptor,
-        JsonNode input,
-        ExpressionScope expressionScope
-    ) {
-        var expression = forTask.getWhile();
-        if (expression == null) {
-            return true;
-        }
-        return smartExpressions.asBoolean(
-            startedTaskDescriptor.reference().appendProperty("while"),
-            expression,
-            input,
-            expressionScope
-        );
-    }
-
     private List<JsonNode> items(
         JsonPointer jsonPointer,
         ForTaskConfiguration forTaskConfiguration,
@@ -144,5 +126,23 @@ public final class DefaultForWorkflow
             .stream()
             .<JsonNode>map(objectMapper::valueToTree)
             .toList();
+    }
+
+    private boolean shouldContinue(
+        ForTask forTask,
+        StartedTaskDescriptor startedTaskDescriptor,
+        JsonNode input,
+        ExpressionScope expressionScope
+    ) {
+        var expression = forTask.getWhile();
+        if (expression == null) {
+            return true;
+        }
+        return smartExpressions.asBoolean(
+            startedTaskDescriptor.reference().appendProperty("while"),
+            expression,
+            input,
+            expressionScope
+        );
     }
 }

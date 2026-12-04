@@ -20,27 +20,6 @@ final class Timeouts {
         this.applicationFailures = applicationFailures;
     }
 
-    <T> T execute(
-        JsonPointer jsonPointer,
-        Timeout timeout,
-        JsonNode input,
-        ExpressionScope expressionScope,
-        Supplier<T> supplier
-    ) {
-        if (timeout == null) {
-            return supplier.get();
-        }
-        return durations
-            .duration(
-                jsonPointer.appendProperty("after"),
-                timeout.getAfter(),
-                input,
-                expressionScope
-            )
-            .map(duration -> execute(jsonPointer, supplier, duration))
-            .orElseGet(supplier);
-    }
-
     private <T> T execute(
         JsonPointer jsonPointer,
         Supplier<T> supplier,
@@ -68,5 +47,26 @@ final class Timeouts {
             );
         }
         return reference.get();
+    }
+
+    <T> T execute(
+        JsonPointer jsonPointer,
+        Timeout timeout,
+        JsonNode input,
+        ExpressionScope expressionScope,
+        Supplier<T> supplier
+    ) {
+        if (timeout == null) {
+            return supplier.get();
+        }
+        return durations
+            .duration(
+                jsonPointer.appendProperty("after"),
+                timeout.getAfter(),
+                input,
+                expressionScope
+            )
+            .map(duration -> execute(jsonPointer, supplier, duration))
+            .orElseGet(supplier);
     }
 }

@@ -37,48 +37,6 @@ final class MultiTaskWorkflow {
         this.activityOptions = activityOptions;
     }
 
-    ExecutionResult executionResult(
-        JsonNode context,
-        JsonPointer head,
-        JsonPointer jsonPointer,
-        JsonNode definition,
-        List<TaskItem> taskItems,
-        JsonNode input,
-        ExpressionScope expressionScope,
-        AggregationPolicy aggregationPolicy
-    ) {
-        var promises = new ArrayList<Promise<ExecutionResult>>();
-        var cancellationScope = Workflow.newCancellationScope(() ->
-            collectPromises(
-                promises,
-                context,
-                head,
-                jsonPointer,
-                definition,
-                taskItems,
-                input,
-                expressionScope
-            )
-        );
-        cancellationScope.run();
-        if (promises.isEmpty()) {
-            return new ExecutionResult(context, input, FlowCommand.CONTINUE);
-        }
-        var executionResult = aggregationPolicy.output(
-            cancellationScope,
-            promises,
-            context
-        );
-        if (executionResult.flowDirective() == FlowCommand.EXIT) {
-            return new ExecutionResult(
-                executionResult.context(),
-                executionResult.output(),
-                FlowCommand.CONTINUE
-            );
-        }
-        return executionResult;
-    }
-
     private void collectPromises(
         List<Promise<ExecutionResult>> promises,
         JsonNode context,
@@ -128,108 +86,46 @@ final class MultiTaskWorkflow {
         }
     }
 
-    private Promise<ExecutionResult> promise(
-        ExpressionScope expressionScope,
-        ExecutionResult executionResult,
-        TaskItem taskItem,
-        JsonPointer taskItemPointer,
-        JsonNode definition
-    ) {
-        return Async.function(() ->
-            executionResultWithTimeout(
-                executionResult.context(),
-                taskItem.getTask(),
-                new NotStartedTaskDescriptor(
-                    taskItem.getName(),
-                    taskItemPointer,
-                    definition,
-                    executionResult.output()
-                ),
-                expressionScope
-                    .withContext(executionResult.context())
-                    .withInput(executionResult.output())
-            )
-        );
-    }
-
-    private OptionalInt index(
-        JsonPointer jsonPointer,
-        FlowDirective flowDirective,
-        int index,
-        List<TaskItem> taskItems
-    ) {
-        return switch (flowDirective) {
-            case FlowCommand.CONTINUE -> {
-                var next = index + 1;
-                if (next == taskItems.size()) {
-                    yield OptionalInt.empty();
-                }
-                yield OptionalInt.of(next);
-            }
-            case FlowCommand.EXIT, FlowCommand.END -> OptionalInt.empty();
-            case TaskNameDirective taskNameDirective -> OptionalInt.of(
-                index(jsonPointer, taskItems, taskNameDirective)
-            );
-        };
-    }
-
-    private int index(
-        JsonPointer jsonPointer,
-        List<TaskItem> taskItems,
-        TaskNameDirective taskNameDirective
-    ) {
-        for (var i = 0; i < taskItems.size(); i++) {
-            if (taskItems.get(i).getName().equals(taskNameDirective.value())) {
-                return i;
-            }
-        }
-        throw applicationFailures.applicationFailure(
-            new ErrorDescriptor(
-                ErrorDescriptor.Standard.CONFIGURATION,
-                jsonPointer,
-                "Invalid flow directive",
-                "Could not find task '%s'".formatted(taskNameDirective.value())
-            )
-        );
-    }
-
-    private ExecutionResult executionResultWithTimeout(
+    ExecutionResult executionResult(
         JsonNode context,
-        Task task,
-        NotStartedTaskDescriptor notStartedTaskDescriptor,
-        ExpressionScope expressionScope
+        JsonPointer head,
+        JsonPointer jsonPointer,
+        JsonNode definition,
+        List<TaskItem> taskItems,
+        JsonNode input,
+        ExpressionScope expressionScope,
+        AggregationPolicy aggregationPolicy
     ) {
-        try {
-            return executionResult(
+        var promises = new ArrayList<Promise<ExecutionResult>>();
+        var cancellationScope = Workflow.newCancellationScope(() ->
+            collectPromises(
+                promises,
                 context,
-                task,
-                notStartedTaskDescriptor,
+                head,
+                jsonPointer,
+                definition,
+                taskItems,
+                input,
                 expressionScope
-            );
-        } catch (TemporalFailure e) {
-            throw switch (e.getCause()) {
-                case TimeoutFailure timeoutFailure when (
-                    timeoutFailure.getTimeoutType() ==
-                    TimeoutType.TIMEOUT_TYPE_START_TO_CLOSE
-                ) -> applicationFailures.applicationFailure(
-                    new ErrorDescriptor(
-                        Errors.TIMEOUT,
-                        notStartedTaskDescriptor.reference(),
-                        "Operation timed out",
-                        "Task '%s' timed out".formatted(
-                            notStartedTaskDescriptor.name()
-                        )
-                    ),
-                    e
-                );
-                case ApplicationFailure applicationFailure when (
-                    applicationFailure
-                        .getType()
-                        .equals(ApplicationFailures.TYPE)
-                ) -> applicationFailure;
-                case null, default -> e;
-            };
+            )
+        );
+        cancellationScope.run();
+        if (promises.isEmpty()) {
+            return new ExecutionResult(context, input, FlowCommand.CONTINUE);
         }
+        var executionResult = aggregationPolicy.output(
+            cancellationScope,
+            promises,
+            context
+        );
+        if (executionResult.flowDirective() == FlowCommand.EXIT) {
+            return new ExecutionResult(
+                executionResult.context(),
+                executionResult.output(),
+                FlowCommand.CONTINUE
+            );
+        }
+        return executionResult;
     }
 
     private ExecutionResult executionResult(
@@ -312,6 +208,86 @@ final class MultiTaskWorkflow {
         };
     }
 
+    private ExecutionResult executionResultWithTimeout(
+        JsonNode context,
+        Task task,
+        NotStartedTaskDescriptor notStartedTaskDescriptor,
+        ExpressionScope expressionScope
+    ) {
+        try {
+            return executionResult(
+                context,
+                task,
+                notStartedTaskDescriptor,
+                expressionScope
+            );
+        } catch (TemporalFailure e) {
+            throw switch (e.getCause()) {
+                case TimeoutFailure timeoutFailure when (
+                    timeoutFailure.getTimeoutType() ==
+                    TimeoutType.TIMEOUT_TYPE_START_TO_CLOSE
+                ) -> applicationFailures.applicationFailure(
+                    new ErrorDescriptor(
+                        Errors.TIMEOUT,
+                        notStartedTaskDescriptor.reference(),
+                        "Operation timed out",
+                        "Task '%s' timed out".formatted(
+                            notStartedTaskDescriptor.name()
+                        )
+                    ),
+                    e
+                );
+                case ApplicationFailure applicationFailure when (
+                    applicationFailure
+                        .getType()
+                        .equals(ApplicationFailures.TYPE)
+                ) -> applicationFailure;
+                case null, default -> e;
+            };
+        }
+    }
+
+    private OptionalInt index(
+        JsonPointer jsonPointer,
+        FlowDirective flowDirective,
+        int index,
+        List<TaskItem> taskItems
+    ) {
+        return switch (flowDirective) {
+            case FlowCommand.CONTINUE -> {
+                var next = index + 1;
+                if (next == taskItems.size()) {
+                    yield OptionalInt.empty();
+                }
+                yield OptionalInt.of(next);
+            }
+            case FlowCommand.EXIT, FlowCommand.END -> OptionalInt.empty();
+            case TaskNameDirective taskNameDirective -> OptionalInt.of(
+                index(jsonPointer, taskItems, taskNameDirective)
+            );
+        };
+    }
+
+    private int index(
+        JsonPointer jsonPointer,
+        List<TaskItem> taskItems,
+        TaskNameDirective taskNameDirective
+    ) {
+        for (var i = 0; i < taskItems.size(); i++) {
+            if (taskItems.get(i).getName().equals(taskNameDirective.value())) {
+                return i;
+            }
+        }
+        throw applicationFailures.applicationFailure(
+            new ErrorDescriptor(
+                ErrorDescriptor.Standard.CONFIGURATION,
+                jsonPointer,
+                "Invalid flow directive",
+                "Could not find task '%s'".formatted(taskNameDirective.value())
+            )
+        );
+    }
+
     private <T> T newActivityStub(
         Class<T> type,
         TaskBase task,
@@ -340,6 +316,30 @@ final class MultiTaskWorkflow {
                         .build()
                 )
                 .orElse(activityOptions)
+        );
+    }
+
+    private Promise<ExecutionResult> promise(
+        ExpressionScope expressionScope,
+        ExecutionResult executionResult,
+        TaskItem taskItem,
+        JsonPointer taskItemPointer,
+        JsonNode definition
+    ) {
+        return Async.function(() ->
+            executionResultWithTimeout(
+                executionResult.context(),
+                taskItem.getTask(),
+                new NotStartedTaskDescriptor(
+                    taskItem.getName(),
+                    taskItemPointer,
+                    definition,
+                    executionResult.output()
+                ),
+                expressionScope
+                    .withContext(executionResult.context())
+                    .withInput(executionResult.output())
+            )
         );
     }
 }

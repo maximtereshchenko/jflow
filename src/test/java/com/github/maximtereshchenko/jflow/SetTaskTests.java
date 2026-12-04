@@ -12,35 +12,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 final class SetTaskTests {
 
     @Test
-    void givenSetTask_thenInputEqualsSetPayload(Workflows workflows)
-        throws IOException {
-        assertThat(
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "setState": {
-                        "set": {
-                          "key": "value"
-                        }
-                      }
-                    }
-                  ]
-                }
-                """
-            )
-        ).isEqualTo(new Execution(Map.of("key", "value"), List.of()));
-    }
-
-    @Test
-    void givenSetExpressionEvaluatingToScalar_thenOutputIsScalar(
+    void givenSetExpressionEvaluatingToArray_thenOutputIsArray(
         Workflows workflows
     ) throws IOException {
         assertThat(
@@ -55,16 +27,16 @@ final class SetTaskTests {
                   },
                   "do": [
                     {
-                      "setColor": {
-                        "set": "${ .color }"
+                      "setItems": {
+                        "set": "${ .items }"
                       }
                     }
                   ]
                 }
                 """,
-                Map.of("color", "red")
+                Map.of("items", List.of("a", "b"))
             )
-        ).isEqualTo(new Execution("red", List.of()));
+        ).isEqualTo(new Execution(List.of("a", "b"), List.of()));
     }
 
     @Test
@@ -96,7 +68,7 @@ final class SetTaskTests {
     }
 
     @Test
-    void givenSetExpressionEvaluatingToArray_thenOutputIsArray(
+    void givenSetExpressionEvaluatingToScalar_thenOutputIsScalar(
         Workflows workflows
     ) throws IOException {
         assertThat(
@@ -111,16 +83,16 @@ final class SetTaskTests {
                   },
                   "do": [
                     {
-                      "setItems": {
-                        "set": "${ .items }"
+                      "setColor": {
+                        "set": "${ .color }"
                       }
                     }
                   ]
                 }
                 """,
-                Map.of("items", List.of("a", "b"))
+                Map.of("color", "red")
             )
-        ).isEqualTo(new Execution(List.of("a", "b"), List.of()));
+        ).isEqualTo(new Execution("red", List.of()));
     }
 
     @Test
@@ -147,5 +119,33 @@ final class SetTaskTests {
                 """
             )
         ).isEqualTo(new Execution("hello", List.of()));
+    }
+
+    @Test
+    void givenSetTask_thenInputEqualsSetPayload(Workflows workflows)
+        throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setState": {
+                        "set": {
+                          "key": "value"
+                        }
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        ).isEqualTo(new Execution(Map.of("key", "value"), List.of()));
     }
 }

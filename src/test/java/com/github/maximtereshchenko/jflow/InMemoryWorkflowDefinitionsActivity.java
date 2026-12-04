@@ -21,6 +21,26 @@ final class InMemoryWorkflowDefinitionsActivity
         this.objectMapper = objectMapper;
     }
 
+    private boolean equals(
+        Workflow workflow,
+        String namespace,
+        String name,
+        String version
+    ) {
+        var document = workflow.getDocument();
+        return (
+            document.getNamespace().equals(namespace) &&
+            document.getName().equals(name) &&
+            document.getVersion().equals(version)
+        );
+    }
+
+    void register(String taskQueue, Workflow workflow) {
+        workflowDefinitions
+            .computeIfAbsent(taskQueue, _ -> new CopyOnWriteArraySet<>())
+            .add(workflow);
+    }
+
     @Override
     public JsonNode workflowDefinition(
         String namespace,
@@ -36,25 +56,5 @@ final class InMemoryWorkflowDefinitionsActivity
             .<JsonNode>map(objectMapper::valueToTree)
             .findAny()
             .orElseThrow();
-    }
-
-    void register(String taskQueue, Workflow workflow) {
-        workflowDefinitions
-            .computeIfAbsent(taskQueue, _ -> new CopyOnWriteArraySet<>())
-            .add(workflow);
-    }
-
-    private boolean equals(
-        Workflow workflow,
-        String namespace,
-        String name,
-        String version
-    ) {
-        var document = workflow.getDocument();
-        return (
-            document.getNamespace().equals(namespace) &&
-            document.getName().equals(name) &&
-            document.getVersion().equals(version)
-        );
     }
 }

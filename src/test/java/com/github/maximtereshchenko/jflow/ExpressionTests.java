@@ -20,36 +20,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 final class ExpressionTests {
 
     @Test
-    void givenNonExpressionString_thenValueIsLiteral(Workflows workflows)
-        throws IOException {
-        assertThat(
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "setValue": {
-                        "set": {
-                          "value": ".key"
-                        }
-                      }
-                    }
-                  ]
-                }
-                """,
-                Map.of("key", "value")
-            )
-        ).isEqualTo(new Execution(Map.of("value", ".key"), List.of()));
-    }
-
-    @Test
-    void givenExpressionWithSurroundingWhitespace_thenExpressionIsEvaluated(
+    void givenContextExpression_thenValueIsFromWorkflowInput(
         Workflows workflows
     ) throws IOException {
         assertThat(
@@ -66,7 +37,7 @@ final class ExpressionTests {
                     {
                       "setValue": {
                         "set": {
-                          "taskKey": "  ${ .key }  "
+                          "value": "${ $context.key }"
                         }
                       }
                     }
@@ -75,12 +46,26 @@ final class ExpressionTests {
                 """,
                 Map.of("key", "value")
             )
-        ).isEqualTo(new Execution(Map.of("taskKey", "value"), List.of()));
+        ).isEqualTo(new Execution(Map.of("value", "value"), List.of()));
     }
 
     @Test
-    void givenPartialInterpolation_thenValueIsLiteral(Workflows workflows)
+    void givenExportAs_thenExpressionHasArguments(Workflows workflows)
         throws IOException {
+        var expected = new HashMap<>();
+        expected.put("hasContext", true);
+        expected.put("hasInput", true);
+        expected.put("hasWorkflowId", true);
+        expected.put("hasWorkflowDefinition", true);
+        expected.put("hasWorkflowInput", true);
+        expected.put("hasWorkflowStartedAt", true);
+        expected.put("hasTaskName", true);
+        expected.put("hasTaskReference", true);
+        expected.put("hasTaskDefinition", true);
+        expected.put("hasTaskInput", true);
+        expected.put("hasTaskOutput", true);
+        expected.put("hasTaskStartedAt", true);
+        expected.put("hasOutput", true);
         assertThat(
             workflows.execution(
                 """
@@ -95,166 +80,43 @@ final class ExpressionTests {
                     {
                       "setValue": {
                         "set": {
-                          "value": "Hello ${ .name }"
+                          "raw": "value"
+                        },
+                        "output": {
+                          "as": {
+                            "transformed": "yes"
+                          }
+                        },
+                        "export": {
+                          "as": {
+                            "hasContext": "${ $context.in == \\"value\\" }",
+                            "hasInput": "${ $input.in == \\"value\\" }",
+                            "hasWorkflowId": "${ $workflow.id | type == \\"string\\" }",
+                            "hasWorkflowDefinition": "${ $workflow.definition.document.name == \\"workflow\\" }",
+                            "hasWorkflowInput": "${ $workflow.input.in == \\"value\\" }",
+                            "hasWorkflowStartedAt": "${ ($workflow.startedAt.iso8601 | type == \\"string\\") and ($workflow.startedAt.epoch.seconds | type == \\"number\\") and ($workflow.startedAt.epoch.milliseconds | type == \\"number\\") }",
+                            "hasTaskName": "${ $task.name == \\"setValue\\" }",
+                            "hasTaskReference": "${ $task.reference == \\"/do/0/setValue\\" }",
+                            "hasTaskDefinition": "${ ($task.definition | type == \\"object\\") and ($task.definition.set.raw == \\"value\\" ) }",
+                            "hasTaskInput": "${ $task.input.in == \\"value\\" }",
+                            "hasTaskOutput": "${ $task.output.raw == \\"value\\" }",
+                            "hasTaskStartedAt": "${ ($task.startedAt.iso8601 | type == \\"string\\") and ($task.startedAt.epoch.seconds | type == \\"number\\") and ($task.startedAt.epoch.milliseconds | type == \\"number\\") }",
+                            "hasOutput": "${ $output.transformed == \\"yes\\" }"
+                          }
                         }
                       }
-                    }
-                  ]
-                }
-                """,
-                Map.of("name", "John")
-            )
-        ).isEqualTo(
-            new Execution(Map.of("value", "Hello ${ .name }"), List.of())
-        );
-    }
-
-    @Test
-    void givenExpressionInInputData_thenItIsNotEvaluated(Workflows workflows)
-        throws IOException {
-        assertThat(
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
+                    },
                     {
-                      "setValue": {
-                        "set": {
-                          "value": "${ .key }"
-                        }
+                      "outputContext": {
+                        "set": "${ $context }"
                       }
                     }
                   ]
                 }
                 """,
-                Map.of("key", "${ .secret }", "secret", "s3cr3t")
+                Map.of("in", "value")
             )
-        ).isEqualTo(new Execution(Map.of("value", "${ .secret }"), List.of()));
-    }
-
-    @Test
-    void givenExpressionSelectingString_thenValueIsString(Workflows workflows)
-        throws IOException {
-        assertThat(
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "setValue": {
-                        "set": {
-                          "value": "${ .name }"
-                        }
-                      }
-                    }
-                  ]
-                }
-                """,
-                Map.of("name", "John")
-            )
-        ).isEqualTo(new Execution(Map.of("value", "John"), List.of()));
-    }
-
-    @Test
-    void givenExpressionSelectingNumber_thenValueIsNumber(Workflows workflows)
-        throws IOException {
-        assertThat(
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "setValue": {
-                        "set": {
-                          "value": "${ .count }"
-                        }
-                      }
-                    }
-                  ]
-                }
-                """,
-                Map.of("count", 42)
-            )
-        ).isEqualTo(new Execution(Map.of("value", 42), List.of()));
-    }
-
-    @Test
-    void givenExpressionSelectingBoolean_thenValueIsBoolean(Workflows workflows)
-        throws IOException {
-        assertThat(
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "setValue": {
-                        "set": {
-                          "value": "${ .enabled }"
-                        }
-                      }
-                    }
-                  ]
-                }
-                """,
-                Map.of("enabled", true)
-            )
-        ).isEqualTo(new Execution(Map.of("value", true), List.of()));
-    }
-
-    @Test
-    void givenExpressionSelectingMissingField_thenValueIsNull(
-        Workflows workflows
-    ) throws IOException {
-        assertThat(
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "setValue": {
-                        "set": {
-                          "value": "${ .missing }"
-                        }
-                      }
-                    }
-                  ]
-                }
-                """,
-                Map.of("key", "value")
-            )
-        ).isEqualTo(
-            new Execution(Collections.singletonMap("value", null), List.of())
-        );
+        ).isEqualTo(new Execution(expected, List.of()));
     }
 
     @Test
@@ -317,7 +179,7 @@ final class ExpressionTests {
     }
 
     @Test
-    void givenExpressionSelectingObject_thenValueIsObject(Workflows workflows)
+    void givenExpressionConstructingArray_thenValueIsArray(Workflows workflows)
         throws IOException {
         assertThat(
             workflows.execution(
@@ -333,55 +195,16 @@ final class ExpressionTests {
                     {
                       "setValue": {
                         "set": {
-                          "value": "${ .user }"
+                          "value": "${ [ .a, .b ] }"
                         }
                       }
                     }
                   ]
                 }
                 """,
-                Map.of("user", Map.of("id", 1, "name", "John"))
+                Map.of("a", 1, "b", 2)
             )
-        ).isEqualTo(
-            new Execution(
-                Map.of("value", Map.of("id", 1, "name", "John")),
-                List.of()
-            )
-        );
-    }
-
-    @Test
-    void givenExpressionSelectingArray_thenValueIsArray(Workflows workflows)
-        throws IOException {
-        assertThat(
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "setValue": {
-                        "set": {
-                          "value": "${ .items }"
-                        }
-                      }
-                    }
-                  ]
-                }
-                """,
-                Map.of("items", List.of(1, "two", Map.of("three", 3)))
-            )
-        ).isEqualTo(
-            new Execution(
-                Map.of("value", List.of(1, "two", Map.of("three", 3))),
-                List.of()
-            )
-        );
+        ).isEqualTo(new Execution(Map.of("value", List.of(1, 2)), List.of()));
     }
 
     @Test
@@ -416,66 +239,6 @@ final class ExpressionTests {
                 Map.of("value", Map.of("id", 1, "active", true)),
                 List.of()
             )
-        );
-    }
-
-    @Test
-    void givenExpressionConstructingArray_thenValueIsArray(Workflows workflows)
-        throws IOException {
-        assertThat(
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "setValue": {
-                        "set": {
-                          "value": "${ [ .a, .b ] }"
-                        }
-                      }
-                    }
-                  ]
-                }
-                """,
-                Map.of("a", 1, "b", 2)
-            )
-        ).isEqualTo(new Execution(Map.of("value", List.of(1, 2)), List.of()));
-    }
-
-    @Test
-    void givenIdentityExpression_thenValueIsWholeInput(Workflows workflows)
-        throws IOException {
-        assertThat(
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "setValue": {
-                        "set": {
-                          "value": "${ . }"
-                        }
-                      }
-                    }
-                  ]
-                }
-                """,
-                Map.of("key", "value")
-            )
-        ).isEqualTo(
-            new Execution(Map.of("value", Map.of("key", "value")), List.of())
         );
     }
 
@@ -573,365 +336,6 @@ final class ExpressionTests {
     }
 
     @Test
-    void givenLiteralsAndExpressions_thenBothAreSet(Workflows workflows)
-        throws IOException {
-        assertThat(
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "setShape": {
-                        "set": {
-                          "shape": "circle",
-                          "size": "${ .configuration.size }",
-                          "fill": "${ .configuration.fill }"
-                        }
-                      }
-                    }
-                  ]
-                }
-                """,
-                Map.of(
-                    "configuration",
-                    Map.of(
-                        "size",
-                        Map.of("width", 6, "height", 6),
-                        "fill",
-                        Map.of("red", 69, "green", 69, "blue", 69)
-                    )
-                )
-            )
-        ).isEqualTo(
-            new Execution(
-                Map.of(
-                    "shape",
-                    "circle",
-                    "size",
-                    Map.of("width", 6, "height", 6),
-                    "fill",
-                    Map.of("red", 69, "green", 69, "blue", 69)
-                ),
-                List.of()
-            )
-        );
-    }
-
-    @Test
-    void givenExpressionInNestedObject_thenExpressionIsEvaluated(
-        Workflows workflows
-    ) throws IOException {
-        assertThat(
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "setValue": {
-                        "set": {
-                          "outer": {
-                            "inner": "${ .key }",
-                            "literal": "text"
-                          }
-                        }
-                      }
-                    }
-                  ]
-                }
-                """,
-                Map.of("key", "value")
-            )
-        ).isEqualTo(
-            new Execution(
-                Map.of("outer", Map.of("inner", "value", "literal", "text")),
-                List.of()
-            )
-        );
-    }
-
-    @Test
-    void givenExpressionInArrayElement_thenExpressionIsEvaluated(
-        Workflows workflows
-    ) throws IOException {
-        assertThat(
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "setValue": {
-                        "set": {
-                          "list": [
-                            "${ .key }",
-                            "literal"
-                          ]
-                        }
-                      }
-                    }
-                  ]
-                }
-                """,
-                Map.of("key", "value")
-            )
-        ).isEqualTo(
-            new Execution(
-                Map.of("list", List.of("value", "literal")),
-                List.of()
-            )
-        );
-    }
-
-    @Test
-    void givenContextExpression_thenValueIsFromWorkflowInput(
-        Workflows workflows
-    ) throws IOException {
-        assertThat(
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "setValue": {
-                        "set": {
-                          "value": "${ $context.key }"
-                        }
-                      }
-                    }
-                  ]
-                }
-                """,
-                Map.of("key", "value")
-            )
-        ).isEqualTo(new Execution(Map.of("value", "value"), List.of()));
-    }
-
-    @Test
-    void givenSetTask_thenContextIsUnchanged(Workflows workflows)
-        throws IOException {
-        assertThat(
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "first": {
-                        "set": {
-                          "other": "x"
-                        }
-                      }
-                    },
-                    {
-                      "second": {
-                        "set": {
-                          "value": "${ $context.key }"
-                        }
-                      }
-                    }
-                  ]
-                }
-                """,
-                Map.of("key", "value")
-            )
-        ).isEqualTo(new Execution(Map.of("value", "value"), List.of()));
-    }
-
-    @Test
-    void givenTaskInputAndContextDiverge_thenExpressionsReadEach(
-        Workflows workflows
-    ) throws IOException {
-        assertThat(
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "first": {
-                        "set": {
-                          "key": "changed"
-                        }
-                      }
-                    },
-                    {
-                      "second": {
-                        "set": {
-                          "fromInput": "${ .key }",
-                          "fromContext": "${ $context.key }"
-                        }
-                      }
-                    }
-                  ]
-                }
-                """,
-                Map.of("key", "original")
-            )
-        ).isEqualTo(
-            new Execution(
-                Map.of("fromInput", "changed", "fromContext", "original"),
-                List.of()
-            )
-        );
-    }
-
-    @Test
-    void givenInputArgument_thenValueEqualsTaskInput(Workflows workflows)
-        throws IOException {
-        assertThat(
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "first": {
-                        "set": {
-                          "key": "fromPreviousTask"
-                        }
-                      }
-                    },
-                    {
-                      "second": {
-                        "set": {
-                          "dot": "${ .key }",
-                          "input": "${ $input.key }"
-                        }
-                      }
-                    }
-                  ]
-                }
-                """,
-                Map.of("key", "original")
-            )
-        ).isEqualTo(
-            new Execution(
-                Map.of("dot", "fromPreviousTask", "input", "fromPreviousTask"),
-                List.of()
-            )
-        );
-    }
-
-    @Test
-    void givenWorkflowInputArgument_thenValueIsRawWorkflowInput(
-        Workflows workflows
-    ) throws IOException {
-        assertThat(
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "first": {
-                        "set": {
-                          "key": "changed"
-                        }
-                      }
-                    },
-                    {
-                      "second": {
-                        "set": {
-                          "value": "${ $workflow.input.key }"
-                        }
-                      }
-                    }
-                  ]
-                }
-                """,
-                Map.of("key", "original")
-            )
-        ).isEqualTo(new Execution(Map.of("value", "original"), List.of()));
-    }
-
-    @Test
-    void givenInvalidExpressionSyntax_thenWorkflowFaults(Workflows workflows) {
-        assertThatThrownBy(() ->
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "setValue": {
-                        "set": {
-                          "value": "${ .key | }"
-                        }
-                      }
-                    }
-                  ]
-                }
-                """,
-                Map.of("key", "value")
-            )
-        )
-            .isInstanceOf(WorkflowFailedException.class)
-            .cause()
-            .asInstanceOf(type(ApplicationFailure.class))
-            .extracting(ApplicationFailure::getDetails)
-            .extracting(details -> details.get(ErrorDescriptor.class))
-            .isEqualTo(
-                new ErrorDescriptor(
-                    URI.create(
-                        "https://open-workflow-specification.org/spec/1.0.0/errors/expression"
-                    ),
-                    400,
-                    JsonPointer.compile("/do/0/setValue/set/value"),
-                    "Invalid expression",
-                    "Could not evaluate expression ' .key | '"
-                )
-            );
-    }
-
-    @Test
     void givenExpressionErrorAfterValue_thenWorkflowFaults(
         Workflows workflows
     ) {
@@ -978,7 +382,390 @@ final class ExpressionTests {
     }
 
     @Test
-    void givenIfEvaluatingToString_thenWorkflowFaults(Workflows workflows) {
+    void givenExpressionInArrayElement_thenExpressionIsEvaluated(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "set": {
+                          "list": [
+                            "${ .key }",
+                            "literal"
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+                """,
+                Map.of("key", "value")
+            )
+        ).isEqualTo(
+            new Execution(
+                Map.of("list", List.of("value", "literal")),
+                List.of()
+            )
+        );
+    }
+
+    @Test
+    void givenExpressionInInputData_thenItIsNotEvaluated(Workflows workflows)
+        throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "set": {
+                          "value": "${ .key }"
+                        }
+                      }
+                    }
+                  ]
+                }
+                """,
+                Map.of("key", "${ .secret }", "secret", "s3cr3t")
+            )
+        ).isEqualTo(new Execution(Map.of("value", "${ .secret }"), List.of()));
+    }
+
+    @Test
+    void givenExpressionInNestedObject_thenExpressionIsEvaluated(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "set": {
+                          "outer": {
+                            "inner": "${ .key }",
+                            "literal": "text"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+                """,
+                Map.of("key", "value")
+            )
+        ).isEqualTo(
+            new Execution(
+                Map.of("outer", Map.of("inner", "value", "literal", "text")),
+                List.of()
+            )
+        );
+    }
+
+    @Test
+    void givenExpressionSelectingArray_thenValueIsArray(Workflows workflows)
+        throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "set": {
+                          "value": "${ .items }"
+                        }
+                      }
+                    }
+                  ]
+                }
+                """,
+                Map.of("items", List.of(1, "two", Map.of("three", 3)))
+            )
+        ).isEqualTo(
+            new Execution(
+                Map.of("value", List.of(1, "two", Map.of("three", 3))),
+                List.of()
+            )
+        );
+    }
+
+    @Test
+    void givenExpressionSelectingBoolean_thenValueIsBoolean(Workflows workflows)
+        throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "set": {
+                          "value": "${ .enabled }"
+                        }
+                      }
+                    }
+                  ]
+                }
+                """,
+                Map.of("enabled", true)
+            )
+        ).isEqualTo(new Execution(Map.of("value", true), List.of()));
+    }
+
+    @Test
+    void givenExpressionSelectingMissingField_thenValueIsNull(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "set": {
+                          "value": "${ .missing }"
+                        }
+                      }
+                    }
+                  ]
+                }
+                """,
+                Map.of("key", "value")
+            )
+        ).isEqualTo(
+            new Execution(Collections.singletonMap("value", null), List.of())
+        );
+    }
+
+    @Test
+    void givenExpressionSelectingNumber_thenValueIsNumber(Workflows workflows)
+        throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "set": {
+                          "value": "${ .count }"
+                        }
+                      }
+                    }
+                  ]
+                }
+                """,
+                Map.of("count", 42)
+            )
+        ).isEqualTo(new Execution(Map.of("value", 42), List.of()));
+    }
+
+    @Test
+    void givenExpressionSelectingObject_thenValueIsObject(Workflows workflows)
+        throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "set": {
+                          "value": "${ .user }"
+                        }
+                      }
+                    }
+                  ]
+                }
+                """,
+                Map.of("user", Map.of("id", 1, "name", "John"))
+            )
+        ).isEqualTo(
+            new Execution(
+                Map.of("value", Map.of("id", 1, "name", "John")),
+                List.of()
+            )
+        );
+    }
+
+    @Test
+    void givenExpressionSelectingString_thenValueIsString(Workflows workflows)
+        throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "set": {
+                          "value": "${ .name }"
+                        }
+                      }
+                    }
+                  ]
+                }
+                """,
+                Map.of("name", "John")
+            )
+        ).isEqualTo(new Execution(Map.of("value", "John"), List.of()));
+    }
+
+    @Test
+    void givenExpressionWithSurroundingWhitespace_thenExpressionIsEvaluated(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "set": {
+                          "taskKey": "  ${ .key }  "
+                        }
+                      }
+                    }
+                  ]
+                }
+                """,
+                Map.of("key", "value")
+            )
+        ).isEqualTo(new Execution(Map.of("taskKey", "value"), List.of()));
+    }
+
+    @Test
+    void givenIdentityExpression_thenValueIsWholeInput(Workflows workflows)
+        throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "set": {
+                          "value": "${ . }"
+                        }
+                      }
+                    }
+                  ]
+                }
+                """,
+                Map.of("key", "value")
+            )
+        ).isEqualTo(
+            new Execution(Map.of("value", Map.of("key", "value")), List.of())
+        );
+    }
+
+    @Test
+    void givenIf_thenExpressionHasArguments(Workflows workflows)
+        throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "if": "${ ($context.key == \\"value\\") and ($workflow.id | type == \\"string\\") and ($workflow.definition.document.name == \\"workflow\\") and ($workflow.input.key == \\"value\\") and ($workflow.startedAt.iso8601 | type == \\"string\\") and ($workflow.startedAt.epoch.seconds | type == \\"number\\") and ($workflow.startedAt.epoch.milliseconds | type == \\"number\\") and ($task.name == \\"setValue\\") and ($task.reference == \\"/do/0/setValue\\") and ($task.definition | type == \\"object\\") and ($task.definition.set.success == true) and ($task.input.key == \\"value\\") and ($task.startedAt.iso8601 | type == \\"string\\") and ($task.startedAt.epoch.seconds | type == \\"number\\") and ($task.startedAt.epoch.milliseconds | type == \\"number\\") }",
+                        "set": {
+                          "success": true
+                        }
+                      }
+                    }
+                  ]
+                }
+                """,
+                Map.of("key", "value")
+            )
+        ).isEqualTo(new Execution(Map.of("success", true), List.of()));
+    }
+
+    @Test
+    void givenIfEvaluatingToNull_thenWorkflowFaults(Workflows workflows) {
         assertThatThrownBy(() ->
             workflows.execution(
                 """
@@ -992,7 +779,7 @@ final class ExpressionTests {
                   "do": [
                     {
                       "setValue": {
-                        "if": "${ .run }",
+                        "if": "${ .missing }",
                         "set": {
                           "key": "value"
                         }
@@ -1000,8 +787,7 @@ final class ExpressionTests {
                     }
                   ]
                 }
-                """,
-                Map.of("run", "true")
+                """
             )
         )
             .isInstanceOf(WorkflowFailedException.class)
@@ -1018,8 +804,8 @@ final class ExpressionTests {
                     JsonPointer.compile("/do/0/setValue/if"),
                     "Invalid expression result",
                     """
-                    Expression '${ .run }' evaluated to non-boolean:
-                    "true"\
+                    Expression '${ .missing }' evaluated to non-boolean:
+                    null\
                     """
                 )
             );
@@ -1074,7 +860,7 @@ final class ExpressionTests {
     }
 
     @Test
-    void givenIfEvaluatingToNull_thenWorkflowFaults(Workflows workflows) {
+    void givenIfEvaluatingToString_thenWorkflowFaults(Workflows workflows) {
         assertThatThrownBy(() ->
             workflows.execution(
                 """
@@ -1088,7 +874,7 @@ final class ExpressionTests {
                   "do": [
                     {
                       "setValue": {
-                        "if": "${ .missing }",
+                        "if": "${ .run }",
                         "set": {
                           "key": "value"
                         }
@@ -1096,7 +882,8 @@ final class ExpressionTests {
                     }
                   ]
                 }
-                """
+                """,
+                Map.of("run", "true")
             )
         )
             .isInstanceOf(WorkflowFailedException.class)
@@ -1113,8 +900,8 @@ final class ExpressionTests {
                     JsonPointer.compile("/do/0/setValue/if"),
                     "Invalid expression result",
                     """
-                    Expression '${ .missing }' evaluated to non-boolean:
-                    null\
+                    Expression '${ .run }' evaluated to non-boolean:
+                    "true"\
                     """
                 )
             );
@@ -1168,7 +955,7 @@ final class ExpressionTests {
     }
 
     @Test
-    void givenIf_thenExpressionHasArguments(Workflows workflows)
+    void givenInputArgument_thenValueEqualsTaskInput(Workflows workflows)
         throws IOException {
         assertThat(
             workflows.execution(
@@ -1182,19 +969,31 @@ final class ExpressionTests {
                   },
                   "do": [
                     {
-                      "setValue": {
-                        "if": "${ ($context.key == \\"value\\") and ($workflow.id | type == \\"string\\") and ($workflow.definition.document.name == \\"workflow\\") and ($workflow.input.key == \\"value\\") and ($workflow.startedAt.iso8601 | type == \\"string\\") and ($workflow.startedAt.epoch.seconds | type == \\"number\\") and ($workflow.startedAt.epoch.milliseconds | type == \\"number\\") and ($task.name == \\"setValue\\") and ($task.reference == \\"/do/0/setValue\\") and ($task.definition | type == \\"object\\") and ($task.definition.set.success == true) and ($task.input.key == \\"value\\") and ($task.startedAt.iso8601 | type == \\"string\\") and ($task.startedAt.epoch.seconds | type == \\"number\\") and ($task.startedAt.epoch.milliseconds | type == \\"number\\") }",
+                      "first": {
                         "set": {
-                          "success": true
+                          "key": "fromPreviousTask"
+                        }
+                      }
+                    },
+                    {
+                      "second": {
+                        "set": {
+                          "dot": "${ .key }",
+                          "input": "${ $input.key }"
                         }
                       }
                     }
                   ]
                 }
                 """,
-                Map.of("key", "value")
+                Map.of("key", "original")
             )
-        ).isEqualTo(new Execution(Map.of("success", true), List.of()));
+        ).isEqualTo(
+            new Execution(
+                Map.of("dot", "fromPreviousTask", "input", "fromPreviousTask"),
+                List.of()
+            )
+        );
     }
 
     @Test
@@ -1250,108 +1049,6 @@ final class ExpressionTests {
                 ),
                 List.of()
             )
-        );
-    }
-
-    @Test
-    void givenOutputAs_thenExpressionHasArguments(Workflows workflows)
-        throws IOException {
-        var expected = new HashMap<>();
-        expected.put("hasContext", true);
-        expected.put("hasInput", true);
-        expected.put("hasWorkflowId", true);
-        expected.put("hasWorkflowDefinition", true);
-        expected.put("hasWorkflowInput", true);
-        expected.put("hasWorkflowStartedAt", true);
-        expected.put("hasTaskName", true);
-        expected.put("hasTaskReference", true);
-        expected.put("hasTaskDefinition", true);
-        expected.put("hasTaskInput", true);
-        expected.put("hasTaskOutput", true);
-        expected.put("hasTaskStartedAt", true);
-        assertThat(
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "setValue": {
-                        "input": {
-                          "from": {
-                            "transformed": "yes"
-                          }
-                        },
-                        "set": {
-                          "raw": "output"
-                        },
-                        "output": {
-                          "as": {
-                            "hasContext": "${ $context.key == \\"value\\" }",
-                            "hasInput": "${ $input.transformed == \\"yes\\" }",
-                            "hasWorkflowId": "${ $workflow.id | type == \\"string\\" }",
-                            "hasWorkflowDefinition": "${ $workflow.definition.document.name == \\"workflow\\" }",
-                            "hasWorkflowInput": "${ $workflow.input.key == \\"value\\" }",
-                            "hasWorkflowStartedAt": "${ ($workflow.startedAt.iso8601 | type == \\"string\\") and ($workflow.startedAt.epoch.seconds | type == \\"number\\") and ($workflow.startedAt.epoch.milliseconds | type == \\"number\\") }",
-                            "hasTaskName": "${ $task.name == \\"setValue\\" }",
-                            "hasTaskReference": "${ $task.reference == \\"/do/0/setValue\\" }",
-                            "hasTaskDefinition": "${ ($task.definition | type == \\"object\\") and ($task.definition.set.raw == \\"output\\") }",
-                            "hasTaskInput": "${ $task.input.key == \\"value\\" }",
-                            "hasTaskOutput": "${ $task.output.raw == \\"output\\" }",
-                            "hasTaskStartedAt": "${ ($task.startedAt.iso8601 | type == \\"string\\") and ($task.startedAt.epoch.seconds | type == \\"number\\") and ($task.startedAt.epoch.milliseconds | type == \\"number\\") }"
-                          }
-                        }
-                      }
-                    }
-                  ]
-                }
-                """,
-                Map.of("key", "value")
-            )
-        ).isEqualTo(new Execution(expected, List.of()));
-    }
-
-    @Test
-    void givenInputFromObject_thenExpressionsInObjectAreEvaluated(
-        Workflows workflows
-    ) throws IOException {
-        assertThat(
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "setPetId": {
-                        "input": {
-                          "from": {
-                            "id": "${ .order.id }",
-                            "source": "order"
-                          }
-                        },
-                        "set": {
-                          "petId": "${ .id }",
-                          "source": "${ .source }"
-                        }
-                      }
-                    }
-                  ]
-                }
-                """,
-                Map.of("order", Map.of("id", "1"), "extra", true)
-            )
-        ).isEqualTo(
-            new Execution(Map.of("petId", "1", "source", "order"), List.of())
         );
     }
 
@@ -1464,6 +1161,45 @@ final class ExpressionTests {
     }
 
     @Test
+    void givenInputFromObject_thenExpressionsInObjectAreEvaluated(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setPetId": {
+                        "input": {
+                          "from": {
+                            "id": "${ .order.id }",
+                            "source": "order"
+                          }
+                        },
+                        "set": {
+                          "petId": "${ .id }",
+                          "source": "${ .source }"
+                        }
+                      }
+                    }
+                  ]
+                }
+                """,
+                Map.of("order", Map.of("id", "1"), "extra", true)
+            )
+        ).isEqualTo(
+            new Execution(Map.of("petId", "1", "source", "order"), List.of())
+        );
+    }
+
+    @Test
     void givenInputFromWithInvalidExpressionSyntax_thenWorkflowFaults(
         Workflows workflows
     ) {
@@ -1513,22 +1249,103 @@ final class ExpressionTests {
     }
 
     @Test
-    void givenExportAs_thenExpressionHasArguments(Workflows workflows)
+    void givenInvalidExpressionSyntax_thenWorkflowFaults(Workflows workflows) {
+        assertThatThrownBy(() ->
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "set": {
+                          "value": "${ .key | }"
+                        }
+                      }
+                    }
+                  ]
+                }
+                """,
+                Map.of("key", "value")
+            )
+        )
+            .isInstanceOf(WorkflowFailedException.class)
+            .cause()
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/expression"
+                    ),
+                    400,
+                    JsonPointer.compile("/do/0/setValue/set/value"),
+                    "Invalid expression",
+                    "Could not evaluate expression ' .key | '"
+                )
+            );
+    }
+
+    @Test
+    void givenLiteralsAndExpressions_thenBothAreSet(Workflows workflows)
         throws IOException {
-        var expected = new HashMap<>();
-        expected.put("hasContext", true);
-        expected.put("hasInput", true);
-        expected.put("hasWorkflowId", true);
-        expected.put("hasWorkflowDefinition", true);
-        expected.put("hasWorkflowInput", true);
-        expected.put("hasWorkflowStartedAt", true);
-        expected.put("hasTaskName", true);
-        expected.put("hasTaskReference", true);
-        expected.put("hasTaskDefinition", true);
-        expected.put("hasTaskInput", true);
-        expected.put("hasTaskOutput", true);
-        expected.put("hasTaskStartedAt", true);
-        expected.put("hasOutput", true);
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setShape": {
+                        "set": {
+                          "shape": "circle",
+                          "size": "${ .configuration.size }",
+                          "fill": "${ .configuration.fill }"
+                        }
+                      }
+                    }
+                  ]
+                }
+                """,
+                Map.of(
+                    "configuration",
+                    Map.of(
+                        "size",
+                        Map.of("width", 6, "height", 6),
+                        "fill",
+                        Map.of("red", 69, "green", 69, "blue", 69)
+                    )
+                )
+            )
+        ).isEqualTo(
+            new Execution(
+                Map.of(
+                    "shape",
+                    "circle",
+                    "size",
+                    Map.of("width", 6, "height", 6),
+                    "fill",
+                    Map.of("red", 69, "green", 69, "blue", 69)
+                ),
+                List.of()
+            )
+        );
+    }
+
+    @Test
+    void givenNonExpressionString_thenValueIsLiteral(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -1543,43 +1360,146 @@ final class ExpressionTests {
                     {
                       "setValue": {
                         "set": {
-                          "raw": "value"
-                        },
-                        "output": {
-                          "as": {
-                            "transformed": "yes"
-                          }
-                        },
-                        "export": {
-                          "as": {
-                            "hasContext": "${ $context.in == \\"value\\" }",
-                            "hasInput": "${ $input.in == \\"value\\" }",
-                            "hasWorkflowId": "${ $workflow.id | type == \\"string\\" }",
-                            "hasWorkflowDefinition": "${ $workflow.definition.document.name == \\"workflow\\" }",
-                            "hasWorkflowInput": "${ $workflow.input.in == \\"value\\" }",
-                            "hasWorkflowStartedAt": "${ ($workflow.startedAt.iso8601 | type == \\"string\\") and ($workflow.startedAt.epoch.seconds | type == \\"number\\") and ($workflow.startedAt.epoch.milliseconds | type == \\"number\\") }",
-                            "hasTaskName": "${ $task.name == \\"setValue\\" }",
-                            "hasTaskReference": "${ $task.reference == \\"/do/0/setValue\\" }",
-                            "hasTaskDefinition": "${ ($task.definition | type == \\"object\\") and ($task.definition.set.raw == \\"value\\" ) }",
-                            "hasTaskInput": "${ $task.input.in == \\"value\\" }",
-                            "hasTaskOutput": "${ $task.output.raw == \\"value\\" }",
-                            "hasTaskStartedAt": "${ ($task.startedAt.iso8601 | type == \\"string\\") and ($task.startedAt.epoch.seconds | type == \\"number\\") and ($task.startedAt.epoch.milliseconds | type == \\"number\\") }",
-                            "hasOutput": "${ $output.transformed == \\"yes\\" }"
-                          }
+                          "value": ".key"
                         }
-                      }
-                    },
-                    {
-                      "outputContext": {
-                        "set": "${ $context }"
                       }
                     }
                   ]
                 }
                 """,
-                Map.of("in", "value")
+                Map.of("key", "value")
+            )
+        ).isEqualTo(new Execution(Map.of("value", ".key"), List.of()));
+    }
+
+    @Test
+    void givenOutputAs_thenExpressionHasArguments(Workflows workflows)
+        throws IOException {
+        var expected = new HashMap<>();
+        expected.put("hasContext", true);
+        expected.put("hasInput", true);
+        expected.put("hasWorkflowId", true);
+        expected.put("hasWorkflowDefinition", true);
+        expected.put("hasWorkflowInput", true);
+        expected.put("hasWorkflowStartedAt", true);
+        expected.put("hasTaskName", true);
+        expected.put("hasTaskReference", true);
+        expected.put("hasTaskDefinition", true);
+        expected.put("hasTaskInput", true);
+        expected.put("hasTaskOutput", true);
+        expected.put("hasTaskStartedAt", true);
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "input": {
+                          "from": {
+                            "transformed": "yes"
+                          }
+                        },
+                        "set": {
+                          "raw": "output"
+                        },
+                        "output": {
+                          "as": {
+                            "hasContext": "${ $context.key == \\"value\\" }",
+                            "hasInput": "${ $input.transformed == \\"yes\\" }",
+                            "hasWorkflowId": "${ $workflow.id | type == \\"string\\" }",
+                            "hasWorkflowDefinition": "${ $workflow.definition.document.name == \\"workflow\\" }",
+                            "hasWorkflowInput": "${ $workflow.input.key == \\"value\\" }",
+                            "hasWorkflowStartedAt": "${ ($workflow.startedAt.iso8601 | type == \\"string\\") and ($workflow.startedAt.epoch.seconds | type == \\"number\\") and ($workflow.startedAt.epoch.milliseconds | type == \\"number\\") }",
+                            "hasTaskName": "${ $task.name == \\"setValue\\" }",
+                            "hasTaskReference": "${ $task.reference == \\"/do/0/setValue\\" }",
+                            "hasTaskDefinition": "${ ($task.definition | type == \\"object\\") and ($task.definition.set.raw == \\"output\\") }",
+                            "hasTaskInput": "${ $task.input.key == \\"value\\" }",
+                            "hasTaskOutput": "${ $task.output.raw == \\"output\\" }",
+                            "hasTaskStartedAt": "${ ($task.startedAt.iso8601 | type == \\"string\\") and ($task.startedAt.epoch.seconds | type == \\"number\\") and ($task.startedAt.epoch.milliseconds | type == \\"number\\") }"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+                """,
+                Map.of("key", "value")
             )
         ).isEqualTo(new Execution(expected, List.of()));
+    }
+
+    @Test
+    void givenPartialInterpolation_thenValueIsLiteral(Workflows workflows)
+        throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "set": {
+                          "value": "Hello ${ .name }"
+                        }
+                      }
+                    }
+                  ]
+                }
+                """,
+                Map.of("name", "John")
+            )
+        ).isEqualTo(
+            new Execution(Map.of("value", "Hello ${ .name }"), List.of())
+        );
+    }
+
+    @Test
+    void givenSetTask_thenContextIsUnchanged(Workflows workflows)
+        throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "first": {
+                        "set": {
+                          "other": "x"
+                        }
+                      }
+                    },
+                    {
+                      "second": {
+                        "set": {
+                          "value": "${ $context.key }"
+                        }
+                      }
+                    }
+                  ]
+                }
+                """,
+                Map.of("key", "value")
+            )
+        ).isEqualTo(new Execution(Map.of("value", "value"), List.of()));
     }
 
     @Test
@@ -1641,5 +1561,85 @@ final class ExpressionTests {
                 List.of()
             )
         );
+    }
+
+    @Test
+    void givenTaskInputAndContextDiverge_thenExpressionsReadEach(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "first": {
+                        "set": {
+                          "key": "changed"
+                        }
+                      }
+                    },
+                    {
+                      "second": {
+                        "set": {
+                          "fromInput": "${ .key }",
+                          "fromContext": "${ $context.key }"
+                        }
+                      }
+                    }
+                  ]
+                }
+                """,
+                Map.of("key", "original")
+            )
+        ).isEqualTo(
+            new Execution(
+                Map.of("fromInput", "changed", "fromContext", "original"),
+                List.of()
+            )
+        );
+    }
+
+    @Test
+    void givenWorkflowInputArgument_thenValueIsRawWorkflowInput(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "first": {
+                        "set": {
+                          "key": "changed"
+                        }
+                      }
+                    },
+                    {
+                      "second": {
+                        "set": {
+                          "value": "${ $workflow.input.key }"
+                        }
+                      }
+                    }
+                  ]
+                }
+                """,
+                Map.of("key", "original")
+            )
+        ).isEqualTo(new Execution(Map.of("value", "original"), List.of()));
     }
 }

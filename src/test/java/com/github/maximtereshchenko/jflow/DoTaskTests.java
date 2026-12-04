@@ -12,6 +12,41 @@ import org.junit.jupiter.api.extension.ExtendWith;
 final class DoTaskTests {
 
     @Test
+    void givenDoTask_thenFirstSubtaskInputEqualsDoTaskInput(Workflows workflows)
+        throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "outer": {
+                        "do": [
+                          {
+                            "second": {
+                              "set": {
+                                "steps": "${ .steps + [2] }"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+                """,
+                Map.of("steps", List.of(1))
+            )
+        ).isEqualTo(new Execution(Map.of("steps", List.of(1, 2)), List.of()));
+    }
+
+    @Test
     void givenDoTask_thenOutputEqualsSubtaskOutput(Workflows workflows)
         throws IOException {
         assertThat(
@@ -71,41 +106,6 @@ final class DoTaskTests {
                 Map.of("steps", List.of(1))
             )
         ).isEqualTo(new Execution(Map.of("steps", List.of(1)), List.of()));
-    }
-
-    @Test
-    void givenDoTask_thenFirstSubtaskInputEqualsDoTaskInput(Workflows workflows)
-        throws IOException {
-        assertThat(
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "outer": {
-                        "do": [
-                          {
-                            "second": {
-                              "set": {
-                                "steps": "${ .steps + [2] }"
-                              }
-                            }
-                          }
-                        ]
-                      }
-                    }
-                  ]
-                }
-                """,
-                Map.of("steps", List.of(1))
-            )
-        ).isEqualTo(new Execution(Map.of("steps", List.of(1, 2)), List.of()));
     }
 
     @Test
