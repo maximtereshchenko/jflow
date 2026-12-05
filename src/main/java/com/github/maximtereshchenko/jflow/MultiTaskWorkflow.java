@@ -6,7 +6,9 @@ import io.serverlessworkflow.api.types.*;
 import io.serverlessworkflow.types.Errors;
 import io.temporal.activity.ActivityOptions;
 import io.temporal.api.enums.v1.TimeoutType;
-import io.temporal.failure.*;
+import io.temporal.failure.ApplicationFailure;
+import io.temporal.failure.TemporalFailure;
+import io.temporal.failure.TimeoutFailure;
 import io.temporal.workflow.Async;
 import io.temporal.workflow.Promise;
 import io.temporal.workflow.Workflow;
@@ -199,6 +201,13 @@ final class MultiTaskWorkflow {
                 raiseTask,
                 notStartedTaskDescriptor,
                 expressionScope
+            ).executionResult(
+                context,
+                notStartedTaskDescriptor,
+                expressionScope
+            );
+            case TryTask _ -> Workflow.newChildWorkflowStub(
+                TryWorkflow.class
             ).executionResult(
                 context,
                 notStartedTaskDescriptor,

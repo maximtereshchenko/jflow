@@ -162,18 +162,11 @@ final class TaskActivity<T extends TaskBase> {
         return new ExecutionResult(
             transformedContext,
             transformedOutput,
-            flowDirective(executionResult.flowDirective(), taskDefinition)
+            flowDirectives.propagated(
+                executionResult.flowDirective(),
+                taskDefinition.getThen()
+            )
         );
-    }
-
-    private FlowDirective flowDirective(
-        FlowDirective flowDirective,
-        TaskBase task
-    ) {
-        if (flowDirective != FlowCommand.CONTINUE) {
-            return flowDirective;
-        }
-        return flowDirectives.flowDirective(task.getThen());
     }
 
     private T taskDefinition(StartedTaskDescriptor startedTaskDescriptor) {

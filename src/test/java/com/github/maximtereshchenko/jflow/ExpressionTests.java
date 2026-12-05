@@ -10,7 +10,6 @@ import io.temporal.failure.ApplicationFailure;
 import java.io.IOException;
 import java.net.URI;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -52,20 +51,6 @@ final class ExpressionTests {
     @Test
     void givenExportAs_thenExpressionHasArguments(Workflows workflows)
         throws IOException {
-        var expected = new HashMap<>();
-        expected.put("hasContext", true);
-        expected.put("hasInput", true);
-        expected.put("hasWorkflowId", true);
-        expected.put("hasWorkflowDefinition", true);
-        expected.put("hasWorkflowInput", true);
-        expected.put("hasWorkflowStartedAt", true);
-        expected.put("hasTaskName", true);
-        expected.put("hasTaskReference", true);
-        expected.put("hasTaskDefinition", true);
-        expected.put("hasTaskInput", true);
-        expected.put("hasTaskOutput", true);
-        expected.put("hasTaskStartedAt", true);
-        expected.put("hasOutput", true);
         assertThat(
             workflows.execution(
                 """
@@ -116,7 +101,26 @@ final class ExpressionTests {
                 """,
                 Map.of("in", "value")
             )
-        ).isEqualTo(new Execution(expected, List.of()));
+        ).isEqualTo(
+            new Execution(
+                Map.ofEntries(
+                    Map.entry("hasContext", true),
+                    Map.entry("hasInput", true),
+                    Map.entry("hasWorkflowId", true),
+                    Map.entry("hasWorkflowDefinition", true),
+                    Map.entry("hasWorkflowInput", true),
+                    Map.entry("hasWorkflowStartedAt", true),
+                    Map.entry("hasTaskName", true),
+                    Map.entry("hasTaskReference", true),
+                    Map.entry("hasTaskDefinition", true),
+                    Map.entry("hasTaskInput", true),
+                    Map.entry("hasTaskOutput", true),
+                    Map.entry("hasTaskStartedAt", true),
+                    Map.entry("hasOutput", true)
+                ),
+                List.of()
+            )
+        );
     }
 
     @Test
@@ -1375,19 +1379,6 @@ final class ExpressionTests {
     @Test
     void givenOutputAs_thenExpressionHasArguments(Workflows workflows)
         throws IOException {
-        var expected = new HashMap<>();
-        expected.put("hasContext", true);
-        expected.put("hasInput", true);
-        expected.put("hasWorkflowId", true);
-        expected.put("hasWorkflowDefinition", true);
-        expected.put("hasWorkflowInput", true);
-        expected.put("hasWorkflowStartedAt", true);
-        expected.put("hasTaskName", true);
-        expected.put("hasTaskReference", true);
-        expected.put("hasTaskDefinition", true);
-        expected.put("hasTaskInput", true);
-        expected.put("hasTaskOutput", true);
-        expected.put("hasTaskStartedAt", true);
         assertThat(
             workflows.execution(
                 """
@@ -1432,7 +1423,25 @@ final class ExpressionTests {
                 """,
                 Map.of("key", "value")
             )
-        ).isEqualTo(new Execution(expected, List.of()));
+        ).isEqualTo(
+            new Execution(
+                Map.ofEntries(
+                    Map.entry("hasContext", true),
+                    Map.entry("hasInput", true),
+                    Map.entry("hasWorkflowId", true),
+                    Map.entry("hasWorkflowDefinition", true),
+                    Map.entry("hasWorkflowInput", true),
+                    Map.entry("hasWorkflowStartedAt", true),
+                    Map.entry("hasTaskName", true),
+                    Map.entry("hasTaskReference", true),
+                    Map.entry("hasTaskDefinition", true),
+                    Map.entry("hasTaskInput", true),
+                    Map.entry("hasTaskOutput", true),
+                    Map.entry("hasTaskStartedAt", true)
+                ),
+                List.of()
+            )
+        );
     }
 
     @Test

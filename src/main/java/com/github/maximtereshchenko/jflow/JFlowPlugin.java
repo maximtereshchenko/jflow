@@ -32,7 +32,8 @@ final class JFlowPlugin extends SimplePlugin {
                         SpecificationWorkflow.class,
                         DefaultDoWorkflow.class,
                         DefaultForWorkflow.class,
-                        DefaultForkWorkflow.class
+                        DefaultForkWorkflow.class,
+                        DefaultTryWorkflow.class
                     )
                 )
                 .registerActivitiesImplementations(
