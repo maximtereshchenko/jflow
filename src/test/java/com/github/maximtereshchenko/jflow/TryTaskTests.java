@@ -12,7 +12,6 @@ import java.net.URI;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
@@ -80,6 +79,91 @@ final class TryTaskTests {
                 List.of()
             )
         );
+    }
+
+    @Test
+    void givenCatchNotMatchedByFilter_thenDoesNotRetryAndWorkflowFaults(
+        Workflows workflows
+    ) {
+        assertThatThrownBy(() ->
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "tryTask": {
+                        "try": [
+                          {
+                            "failStep": {
+                              "raise": {
+                                "error": {
+                                  "type": "https://open-workflow-specification.org/spec/1.0.0/errors/authentication",
+                                  "status": 401,
+                                  "instance": "/failStep"
+                                }
+                              }
+                            }
+                          }
+                        ],
+                        "catch": {
+                          "errors": {
+                            "with": {
+                              "status": 503
+                            }
+                          },
+                          "retry": {
+                            "when": "${ true }",
+                            "delay": {
+                              "seconds": 2
+                            },
+                            "backoff": {
+                              "constant": {}
+                            },
+                            "limit": {
+                              "attempt": {
+                                "count": 3
+                              }
+                            }
+                          },
+                          "do": [
+                            {
+                              "shouldNotRun": {
+                                "set": {
+                                  "reached": true
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        )
+            .isInstanceOf(WorkflowFailedException.class)
+            .cause()
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/authentication"
+                    ),
+                    401,
+                    JsonPointer.compile("/failStep"),
+                    null,
+                    null
+                )
+            );
     }
 
     @Test
@@ -443,6 +527,540 @@ final class TryTaskTests {
     }
 
     @Test
+    void givenConstantBackoffAndAttemptCountLimit_thenRetriesExactCountAndRunsCatchDo(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "tryTask": {
+                        "try": [
+                          {
+                            "alwaysFails": {
+                              "raise": {
+                                "error": {
+                                  "type": "https://open-workflow-specification.org/spec/1.0.0/errors/communication",
+                                  "status": 503
+                                }
+                              }
+                            }
+                          }
+                        ],
+                        "catch": {
+                          "errors": {
+                            "with": {
+                              "status": 503
+                            }
+                          },
+                          "retry": {
+                            "delay": {
+                              "seconds": 2
+                            },
+                            "backoff": {
+                              "constant": {}
+                            },
+                            "limit": {
+                              "attempt": {
+                                "count": 3
+                              }
+                            }
+                          },
+                          "do": [
+                            {
+                              "afterExhaustion": {
+                                "set": {
+                                  "exhausted": true
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        ).isEqualTo(
+            new Execution(
+                Map.of("exhausted", true),
+                List.of(Duration.ofSeconds(2), Duration.ofSeconds(2))
+            )
+        );
+    }
+
+    @Test
+    void givenExponentialBackoff_thenCalculatesDelayUsingPowersOfTwo(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "tryTask": {
+                        "try": [
+                          {
+                            "alwaysFails": {
+                              "raise": {
+                                "error": {
+                                  "type": "https://open-workflow-specification.org/spec/1.0.0/errors/communication",
+                                  "status": 503
+                                }
+                              }
+                            }
+                          }
+                        ],
+                        "catch": {
+                          "retry": {
+                            "delay": {
+                              "seconds": 1
+                            },
+                            "backoff": {
+                              "exponential": {}
+                            },
+                            "limit": {
+                              "attempt": {
+                                "count": 4
+                              }
+                            }
+                          },
+                          "do": [
+                            {
+                              "done": {
+                                "set": {
+                                  "backoff": "exponential"
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        ).isEqualTo(
+            new Execution(
+                Map.of("backoff", "exponential"),
+                List.of(
+                    Duration.ofSeconds(1),
+                    Duration.ofSeconds(2),
+                    Duration.ofSeconds(4)
+                )
+            )
+        );
+    }
+
+    @Test
+    void givenJitterRange_thenAppliesDelayWithinJitterBounds(
+        Workflows workflows
+    ) throws IOException {
+        Execution execution = workflows.execution(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "tryTask": {
+                    "try": [
+                      {
+                        "failStep": {
+                          "raise": {
+                            "error": {
+                              "type": "https://open-workflow-specification.org/spec/1.0.0/errors/communication",
+                              "status": 503
+                            }
+                          }
+                        }
+                      }
+                    ],
+                    "catch": {
+                      "retry": {
+                        "delay": {
+                          "seconds": 2
+                        },
+                        "backoff": {
+                          "constant": {}
+                        },
+                        "jitter": {
+                          "from": {
+                            "seconds": 1
+                          },
+                          "to": {
+                            "seconds": 3
+                          }
+                        },
+                        "limit": {
+                          "attempt": {
+                            "count": 3
+                          }
+                        }
+                      },
+                      "do": [
+                        {
+                          "done": {
+                            "set": {
+                              "jitterApplied": true
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+            """
+        );
+        assertThat(execution.output()).isEqualTo(Map.of("jitterApplied", true));
+        assertThat(execution.timers())
+            .hasSize(2)
+            .allSatisfy(duration ->
+                assertThat(duration).isGreaterThanOrEqualTo(
+                    Duration.ofSeconds(3)
+                )
+            )
+            .allSatisfy(duration ->
+                assertThat(duration).isLessThan(Duration.ofSeconds(5))
+            );
+    }
+
+    @Test
+    void givenJitterToLessThanFrom_thenWorkflowFaultsWithConfigurationError(
+        Workflows workflows
+    ) {
+        assertThatThrownBy(() ->
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "tryTask": {
+                        "try": [
+                          {
+                            "failStep": {
+                              "raise": {
+                                "error": {
+                                  "type": "https://open-workflow-specification.org/spec/1.0.0/errors/communication",
+                                  "status": 503
+                                }
+                              }
+                            }
+                          }
+                        ],
+                        "catch": {
+                          "retry": {
+                            "delay": {
+                              "seconds": 2
+                            },
+                            "backoff": {
+                              "constant": {}
+                            },
+                            "jitter": {
+                              "from": {
+                                "seconds": 3
+                              },
+                              "to": {
+                                "seconds": 1
+                              }
+                            },
+                            "limit": {
+                              "attempt": {
+                                "count": 3
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        )
+            .isInstanceOf(WorkflowFailedException.class)
+            .cause()
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/configuration"
+                    ),
+                    400,
+                    JsonPointer.compile("/do/0/tryTask/catch/retry/jitter"),
+                    "Invalid jitter interval",
+                    "Jitter from duration 'PT3S' is greater than to duration 'PT1S'"
+                )
+            );
+    }
+
+    @Test
+    void givenLimitAttemptDuration_thenFailsOnAttemptTimeLimit(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "tryTask": {
+                        "try": [
+                          {
+                            "failStep": {
+                              "raise": {
+                                "error": {
+                                  "type": "https://open-workflow-specification.org/spec/1.0.0/errors/communication",
+                                  "status": 503,
+                                  "instance": "/failStep"
+                                }
+                              }
+                            }
+                          }
+                        ],
+                        "catch": {
+                          "retry": {
+                            "delay": {
+                              "seconds": 2
+                            },
+                            "backoff": {
+                              "exponential": {}
+                            },
+                            "limit": {
+                              "attempt": {
+                                "count": 3,
+                                "duration": {
+                                  "seconds": 3
+                                }
+                              }
+                            }
+                          },
+                          "do": [
+                            {
+                              "done": {
+                                "set": {
+                                  "limited": true,
+                                  "errorType": "${ $error.type }",
+                                  "errorStatus": "${ $error.status }"
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        ).isEqualTo(
+            new Execution(
+                Map.of(
+                    "limited",
+                    true,
+                    "errorType",
+                    "https://open-workflow-specification.org/spec/1.0.0/errors/communication",
+                    "errorStatus",
+                    503
+                ),
+                List.of(Duration.ofSeconds(2), Duration.ofSeconds(3))
+            )
+        );
+    }
+
+    @Test
+    void givenLimitTotalDuration_thenFailsOnTotalLimit(Workflows workflows)
+        throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "tryTask": {
+                        "try": [
+                          {
+                            "failStep": {
+                              "raise": {
+                                "error": {
+                                  "type": "https://open-workflow-specification.org/spec/1.0.0/errors/communication",
+                                  "status": 503,
+                                  "instance": "/failStep"
+                                }
+                              }
+                            }
+                          }
+                        ],
+                        "catch": {
+                          "retry": {
+                            "delay": {
+                              "seconds": 2
+                            },
+                            "backoff": {
+                              "exponential": {}
+                            },
+                            "limit": {
+                              "attempt": {
+                                "count": 5
+                              },
+                              "duration": {
+                                "seconds": 20
+                              }
+                            }
+                          },
+                          "do": [
+                            {
+                              "done": {
+                                "set": {
+                                  "limited": true,
+                                  "errorType": "${ $error.type }",
+                                  "errorStatus": "${ $error.status }"
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        ).isEqualTo(
+            new Execution(
+                Map.of(
+                    "limited",
+                    true,
+                    "errorType",
+                    "https://open-workflow-specification.org/spec/1.0.0/errors/communication",
+                    "errorStatus",
+                    503
+                ),
+                List.of(
+                    Duration.ofSeconds(2),
+                    Duration.ofSeconds(4),
+                    Duration.ofSeconds(8),
+                    Duration.ofSeconds(16)
+                )
+            )
+        );
+    }
+
+    @Test
+    void givenLinearBackoff_thenCalculatesDelayUsingZeroBasedAttemptIndex(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "tryTask": {
+                        "try": [
+                          {
+                            "alwaysFails": {
+                              "raise": {
+                                "error": {
+                                  "type": "https://open-workflow-specification.org/spec/1.0.0/errors/communication",
+                                  "status": 503
+                                }
+                              }
+                            }
+                          }
+                        ],
+                        "catch": {
+                          "retry": {
+                            "delay": {
+                              "seconds": 2
+                            },
+                            "backoff": {
+                              "linear": {}
+                            },
+                            "limit": {
+                              "attempt": {
+                                "count": 4
+                              }
+                            }
+                          },
+                          "do": [
+                            {
+                              "done": {
+                                "set": {
+                                  "backoff": "linear"
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        ).isEqualTo(
+            new Execution(
+                Map.of("backoff", "linear"),
+                List.of(
+                    Duration.ofSeconds(2),
+                    Duration.ofSeconds(4),
+                    Duration.ofSeconds(6)
+                )
+            )
+        );
+    }
+
+    @Test
     void givenMatchingStaticErrorFilter_thenCatchesError(Workflows workflows)
         throws IOException {
         assertThat(
@@ -574,9 +1192,9 @@ final class TryTaskTests {
     }
 
     @Test
-    @Disabled
-    void givenRetryExhausted_thenExecutesCatchDoOrFaults(Workflows workflows)
-        throws IOException {
+    void givenRetryExceptWhenEvaluatingToTrue_thenSkipsRetryAndRunsCatchDo(
+        Workflows workflows
+    ) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -592,40 +1210,39 @@ final class TryTaskTests {
                       "tryTask": {
                         "try": [
                           {
-                            "alwaysFails": {
+                            "failStep": {
                               "raise": {
                                 "error": {
-                                  "type": "https://open-workflow-specification.org/spec/1.0.0/errors/communication",
-                                  "status": 503
+                                  "type": "https://example.com/errors/rate-limit",
+                                  "status": 429,
+                                  "title": "Too Many Requests"
                                 }
                               }
                             }
                           }
                         ],
                         "catch": {
-                          "errors": {
-                            "with": {
-                              "status": 503
-                            }
-                          },
                           "retry": {
+                            "when": "${ $error.status >= 400 }",
+                            "exceptWhen": "${ $error.status == 429 }",
                             "delay": {
-                              "seconds": 2
+                              "seconds": 3
                             },
                             "backoff": {
                               "constant": {}
                             },
                             "limit": {
                               "attempt": {
-                                "count": 2
+                                "count": 3
                               }
                             }
                           },
                           "do": [
                             {
-                              "afterRetriesFailed": {
+                              "handleRateLimit": {
                                 "set": {
-                                  "exhausted": true
+                                  "skippedRetry": true,
+                                  "status": "${ $error.status }"
                                 }
                               }
                             }
@@ -639,8 +1256,148 @@ final class TryTaskTests {
             )
         ).isEqualTo(
             new Execution(
-                Map.of("exhausted", true),
-                List.of(Duration.ofSeconds(2), Duration.ofSeconds(2))
+                Map.of("skippedRetry", true, "status", 429),
+                List.of()
+            )
+        );
+    }
+
+    @Test
+    void givenRetryExhaustedWithoutCatchDo_thenWorkflowFaultsWithOriginalError(
+        Workflows workflows
+    ) {
+        assertThatThrownBy(() ->
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "tryTask": {
+                        "try": [
+                          {
+                            "failStep": {
+                              "raise": {
+                                "error": {
+                                  "type": "https://open-workflow-specification.org/spec/1.0.0/errors/communication",
+                                  "status": 503,
+                                  "instance": "/failStep"
+                                }
+                              }
+                            }
+                          }
+                        ],
+                        "catch": {
+                          "retry": {
+                            "delay": {
+                              "seconds": 1
+                            },
+                            "backoff": {
+                              "constant": {}
+                            },
+                            "limit": {
+                              "attempt": {
+                                "count": 2
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        )
+            .isInstanceOf(WorkflowFailedException.class)
+            .cause()
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/communication"
+                    ),
+                    503,
+                    JsonPointer.compile("/failStep"),
+                    null,
+                    null
+                )
+            );
+    }
+
+    @Test
+    void givenRetryWhenEvaluatingToFalse_thenDoesNotRetryAndRunsCatchDo(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "tryTask": {
+                        "try": [
+                          {
+                            "failStep": {
+                              "raise": {
+                                "error": {
+                                  "type": "https://example.com/errors/no-retry",
+                                  "status": 500,
+                                  "detail": "Do not retry"
+                                }
+                              }
+                            }
+                          }
+                        ],
+                        "catch": {
+                          "retry": {
+                            "when": "${ $error.status == 503 }",
+                            "delay": {
+                              "seconds": 5
+                            },
+                            "backoff": {
+                              "constant": {}
+                            },
+                            "limit": {
+                              "attempt": {
+                                "count": 3
+                              }
+                            }
+                          },
+                          "do": [
+                            {
+                              "fallback": {
+                                "set": {
+                                  "retried": false,
+                                  "reason": "${ $error.detail }"
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        ).isEqualTo(
+            new Execution(
+                Map.of("retried", false, "reason", "Do not retry"),
+                List.of()
             )
         );
     }

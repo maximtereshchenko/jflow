@@ -11,8 +11,8 @@ import java.util.Map;
 
 final class SmartExpressions implements ExpressionsActivity {
 
-    private final ExpressionsActivity original;
     private final ApplicationFailures applicationFailures;
+    private final ExpressionsActivity original;
 
     SmartExpressions(
         ExpressionsActivity original,
@@ -22,24 +22,14 @@ final class SmartExpressions implements ExpressionsActivity {
         this.applicationFailures = applicationFailures;
     }
 
-    private ApplicationFailure applicationFailure(
+    @Override
+    public JsonNode evaluated(
         JsonPointer jsonPointer,
-        String result,
-        String expression,
-        JsonNode jsonNode
+        Object object,
+        Object input,
+        ExpressionScope expressionScope
     ) {
-        return applicationFailures.applicationFailure(
-            new ErrorDescriptor(
-                Errors.VALIDATION,
-                jsonPointer,
-                "Invalid expression result",
-                "Expression '%s' evaluated to %s:%n%s".formatted(
-                    expression,
-                    result,
-                    jsonNode.toPrettyString()
-                )
-            )
-        );
+        return original.evaluated(jsonPointer, object, input, expressionScope);
     }
 
     boolean asBoolean(
@@ -141,14 +131,24 @@ final class SmartExpressions implements ExpressionsActivity {
         return jsonNode.asText();
     }
 
-    @Override
-    public JsonNode evaluated(
+    private ApplicationFailure applicationFailure(
         JsonPointer jsonPointer,
-        Object object,
-        Object input,
-        ExpressionScope expressionScope
+        String result,
+        String expression,
+        JsonNode jsonNode
     ) {
-        return original.evaluated(jsonPointer, object, input, expressionScope);
+        return applicationFailures.applicationFailure(
+            new ErrorDescriptor(
+                Errors.VALIDATION,
+                jsonPointer,
+                "Invalid expression result",
+                "Expression '%s' evaluated to %s:%n%s".formatted(
+                    expression,
+                    result,
+                    jsonNode.toPrettyString()
+                )
+            )
+        );
     }
 
     private ApplicationFailure nonObjectFailure(

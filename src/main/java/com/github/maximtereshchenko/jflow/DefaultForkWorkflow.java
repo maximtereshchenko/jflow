@@ -9,9 +9,9 @@ public final class DefaultForkWorkflow
 {
 
     private final TaskActivity<ForkTask> activity;
-    private final MultiTaskWorkflow multiTaskWorkflow;
-    private final FirstExecutionResultAggregationPolicy firstExecutionResultAggregationPolicy;
     private final ArrayAggregationPolicy arrayAggregationPolicy;
+    private final FirstExecutionResultAggregationPolicy firstExecutionResultAggregationPolicy;
+    private final MultiTaskWorkflow multiTaskWorkflow;
 
     public DefaultForkWorkflow() {
         this.activity = new TaskActivity<>(
@@ -37,13 +37,6 @@ public final class DefaultForkWorkflow
             Dependencies.INSTANCE.firstExecutionResultAggregationPolicy;
         this.arrayAggregationPolicy =
             Dependencies.INSTANCE.arrayAggregationPolicy;
-    }
-
-    private AggregationPolicy aggregationPolicy(ForkTask taskDefinition) {
-        if (taskDefinition.getFork().isCompete()) {
-            return firstExecutionResultAggregationPolicy;
-        }
-        return arrayAggregationPolicy;
     }
 
     @Override
@@ -79,5 +72,12 @@ public final class DefaultForkWorkflow
             notStartedTaskDescriptor,
             expressionScope
         );
+    }
+
+    private AggregationPolicy aggregationPolicy(ForkTask taskDefinition) {
+        if (taskDefinition.getFork().isCompete()) {
+            return firstExecutionResultAggregationPolicy;
+        }
+        return arrayAggregationPolicy;
     }
 }

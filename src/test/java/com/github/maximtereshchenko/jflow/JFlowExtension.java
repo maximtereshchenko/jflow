@@ -17,41 +17,6 @@ final class JFlowExtension
         AfterEachCallback
 {
 
-    private static final class FakeParameterContext
-        implements ParameterContext
-    {
-
-        private final int index;
-
-        FakeParameterContext(int index) {
-            this.index = index;
-        }
-
-        @Override
-        public int getIndex() {
-            return index;
-        }
-
-        @Override
-        public Parameter getParameter() {
-            return ReflectionUtils.findMethod(
-                getClass(),
-                "parameters",
-                Worker.class,
-                WorkflowClient.class
-            )
-                .map(method -> method.getParameters()[index])
-                .orElseThrow();
-        }
-
-        @Override
-        public Optional<Object> getTarget() {
-            return Optional.empty();
-        }
-
-        private void parameters(Worker worker, WorkflowClient workflowClient) {}
-    }
-
     private final InMemoryWorkflowDefinitionsActivity inMemorySpecificationActivity =
         new InMemoryWorkflowDefinitionsActivity(
             Dependencies.INSTANCE.objectMapper
@@ -105,5 +70,40 @@ final class JFlowExtension
     @Override
     public void testFailed(ExtensionContext context, Throwable cause) {
         testWorkflowExtension.testFailed(context, cause);
+    }
+
+    private static final class FakeParameterContext
+        implements ParameterContext
+    {
+
+        private final int index;
+
+        FakeParameterContext(int index) {
+            this.index = index;
+        }
+
+        @Override
+        public int getIndex() {
+            return index;
+        }
+
+        @Override
+        public Parameter getParameter() {
+            return ReflectionUtils.findMethod(
+                getClass(),
+                "parameters",
+                Worker.class,
+                WorkflowClient.class
+            )
+                .map(method -> method.getParameters()[index])
+                .orElseThrow();
+        }
+
+        @Override
+        public Optional<Object> getTarget() {
+            return Optional.empty();
+        }
+
+        private void parameters(Worker worker, WorkflowClient workflowClient) {}
     }
 }

@@ -12,8 +12,8 @@ final class DefaultRaiseActivity
 
     private final TaskActivity<RaiseTask> activity;
     private final ApplicationFailures applicationFailures;
-    private final Uris uris;
     private final SmartExpressions smartExpressions;
+    private final Uris uris;
 
     DefaultRaiseActivity(
         NoTimeoutPolicy noTimeoutPolicy,
@@ -40,27 +40,6 @@ final class DefaultRaiseActivity
         this.applicationFailures = applicationFailures;
         this.uris = uris;
         this.smartExpressions = smartExpressions;
-    }
-
-    private String detail(
-        JsonPointer jsonPointer,
-        ErrorDetails errorDetails,
-        JsonNode input,
-        ExpressionScope expressionScope
-    ) {
-        if (errorDetails == null) {
-            return null;
-        }
-        var literalErrorDetails = errorDetails.getLiteralErrorDetails();
-        if (literalErrorDetails != null) {
-            return literalErrorDetails;
-        }
-        return smartExpressions.asString(
-            jsonPointer,
-            errorDetails.getExpressionErrorDetails(),
-            input,
-            expressionScope
-        );
     }
 
     @Override
@@ -117,6 +96,27 @@ final class DefaultRaiseActivity
                     expressionScope
                 )
             )
+        );
+    }
+
+    private String detail(
+        JsonPointer jsonPointer,
+        ErrorDetails errorDetails,
+        JsonNode input,
+        ExpressionScope expressionScope
+    ) {
+        if (errorDetails == null) {
+            return null;
+        }
+        var literalErrorDetails = errorDetails.getLiteralErrorDetails();
+        if (literalErrorDetails != null) {
+            return literalErrorDetails;
+        }
+        return smartExpressions.asString(
+            jsonPointer,
+            errorDetails.getExpressionErrorDetails(),
+            input,
+            expressionScope
         );
     }
 

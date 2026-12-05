@@ -12,12 +12,12 @@ import java.util.UUID;
 
 public final class SpecificationWorkflow implements DynamicWorkflow {
 
+    private final AggregationPolicy aggregationPolicy;
+    private final ApplicationFailures applicationFailures;
+    private final MultiTaskWorkflow multiTaskWorkflow;
     private final Timeouts timeouts;
     private final Transformation transformation;
     private final Validation validation;
-    private final ApplicationFailures applicationFailures;
-    private final MultiTaskWorkflow multiTaskWorkflow;
-    private final AggregationPolicy aggregationPolicy;
 
     public SpecificationWorkflow() {
         this.timeouts = Dependencies.INSTANCE.timeouts;

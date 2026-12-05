@@ -12,10 +12,10 @@ public final class DefaultForWorkflow
 {
 
     private final TaskActivity<ForTask> activity;
-    private final SmartExpressions smartExpressions;
-    private final ObjectMapper objectMapper;
-    private final MultiTaskWorkflow multiTaskWorkflow;
     private final AggregationPolicy aggregationPolicy;
+    private final MultiTaskWorkflow multiTaskWorkflow;
+    private final ObjectMapper objectMapper;
+    private final SmartExpressions smartExpressions;
 
     public DefaultForWorkflow() {
         this.activity = new TaskActivity<>(

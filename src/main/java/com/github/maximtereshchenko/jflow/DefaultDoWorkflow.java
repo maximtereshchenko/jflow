@@ -9,8 +9,8 @@ public final class DefaultDoWorkflow
 {
 
     private final TaskActivity<DoTask> activity;
-    private final MultiTaskWorkflow multiTaskWorkflow;
     private final AggregationPolicy aggregationPolicy;
+    private final MultiTaskWorkflow multiTaskWorkflow;
 
     public DefaultDoWorkflow() {
         this.activity = new TaskActivity<>(

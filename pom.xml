@@ -93,6 +93,10 @@
                         </includes>
                         <eclipse>
                             <sortMembersEnabled>true</sortMembersEnabled>
+                            <sortMembersOrder>SF,SI,SM,F,I,C,M,T</sortMembersOrder>
+                            <sortMembersVisibilityOrder>B,R,D,V</sortMembersVisibilityOrder>
+                            <sortMembersDoNotSortFields>false</sortMembersDoNotSortFields>
+                            <sortMembersVisibilityOrderEnabled>true</sortMembersVisibilityOrderEnabled>
                         </eclipse>
                         <prettier>
                             <devDependencies>

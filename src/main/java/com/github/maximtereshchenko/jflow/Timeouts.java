@@ -12,12 +12,33 @@ import java.util.function.Supplier;
 
 final class Timeouts {
 
-    private final Durations durations;
     private final ApplicationFailures applicationFailures;
+    private final Durations durations;
 
     Timeouts(Durations durations, ApplicationFailures applicationFailures) {
         this.durations = durations;
         this.applicationFailures = applicationFailures;
+    }
+
+    <T> T execute(
+        JsonPointer jsonPointer,
+        Timeout timeout,
+        JsonNode input,
+        ExpressionScope expressionScope,
+        Supplier<T> supplier
+    ) {
+        if (timeout == null) {
+            return supplier.get();
+        }
+        return durations
+            .duration(
+                jsonPointer.appendProperty("after"),
+                timeout.getAfter(),
+                input,
+                expressionScope
+            )
+            .map(duration -> execute(jsonPointer, supplier, duration))
+            .orElseGet(supplier);
     }
 
     private <T> T execute(
@@ -47,26 +68,5 @@ final class Timeouts {
             );
         }
         return reference.get();
-    }
-
-    <T> T execute(
-        JsonPointer jsonPointer,
-        Timeout timeout,
-        JsonNode input,
-        ExpressionScope expressionScope,
-        Supplier<T> supplier
-    ) {
-        if (timeout == null) {
-            return supplier.get();
-        }
-        return durations
-            .duration(
-                jsonPointer.appendProperty("after"),
-                timeout.getAfter(),
-                input,
-                expressionScope
-            )
-            .map(duration -> execute(jsonPointer, supplier, duration))
-            .orElseGet(supplier);
     }
 }

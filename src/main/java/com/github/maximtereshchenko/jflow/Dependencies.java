@@ -11,23 +11,23 @@ import java.time.Duration;
 enum Dependencies {
     INSTANCE;
 
-    final ObjectMapper objectMapper;
-    final NoTimeoutPolicy noTimeoutPolicy;
     final ActivityOptions activityOptions;
-    final SynchronousExecutionPolicy synchronousExecutionPolicy;
+    final ApplicationFailures applicationFailures;
+    final ArrayAggregationPolicy arrayAggregationPolicy;
     final AsynchronousExecutionPolicy asynchronousExecutionPolicy;
-    final LastExecutionResultAggregationPolicy lastExecutionResultAggregationPolicy;
+    final Durations durations;
     final FirstExecutionResultAggregationPolicy firstExecutionResultAggregationPolicy;
     final FlowDirectives flowDirectives;
-    final ApplicationFailures applicationFailures;
-    final Uris uris;
-    final ArrayAggregationPolicy arrayAggregationPolicy;
+    final LastExecutionResultAggregationPolicy lastExecutionResultAggregationPolicy;
+    final NoTimeoutPolicy noTimeoutPolicy;
+    final ObjectMapper objectMapper;
     final SmartExpressions smartExpressions;
-    final Durations durations;
-    final Transformation transformation;
-    final Validation validation;
-    final Timeouts timeouts;
+    final SynchronousExecutionPolicy synchronousExecutionPolicy;
     final TaskTimeoutPolicy taskTimeoutPolicy;
+    final Timeouts timeouts;
+    final Transformation transformation;
+    final Uris uris;
+    final Validation validation;
     final WaitActivity waitActivity;
 
     Dependencies() {

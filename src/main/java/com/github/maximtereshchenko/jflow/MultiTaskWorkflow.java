@@ -19,11 +19,11 @@ import java.util.OptionalInt;
 
 final class MultiTaskWorkflow {
 
+    private final ActivityOptions activityOptions;
+    private final ApplicationFailures applicationFailures;
+    private final Durations durations;
     private final ExecutionPolicy executionPolicy;
     private final WaitActivity waitActivity;
-    private final Durations durations;
-    private final ApplicationFailures applicationFailures;
-    private final ActivityOptions activityOptions;
 
     MultiTaskWorkflow(
         ExecutionPolicy executionPolicy,
@@ -37,6 +37,48 @@ final class MultiTaskWorkflow {
         this.durations = durations;
         this.applicationFailures = applicationFailures;
         this.activityOptions = activityOptions;
+    }
+
+    ExecutionResult executionResult(
+        JsonNode context,
+        JsonPointer head,
+        JsonPointer jsonPointer,
+        JsonNode definition,
+        List<TaskItem> taskItems,
+        JsonNode input,
+        ExpressionScope expressionScope,
+        AggregationPolicy aggregationPolicy
+    ) {
+        var promises = new ArrayList<Promise<ExecutionResult>>();
+        var cancellationScope = Workflow.newCancellationScope(() ->
+            collectPromises(
+                promises,
+                context,
+                head,
+                jsonPointer,
+                definition,
+                taskItems,
+                input,
+                expressionScope
+            )
+        );
+        cancellationScope.run();
+        if (promises.isEmpty()) {
+            return new ExecutionResult(context, input, FlowCommand.CONTINUE);
+        }
+        var executionResult = aggregationPolicy.output(
+            cancellationScope,
+            promises,
+            context
+        );
+        if (executionResult.flowDirective() == FlowCommand.EXIT) {
+            return new ExecutionResult(
+                executionResult.context(),
+                executionResult.output(),
+                FlowCommand.CONTINUE
+            );
+        }
+        return executionResult;
     }
 
     private void collectPromises(
@@ -86,48 +128,6 @@ final class MultiTaskWorkflow {
             );
             promises.add(promise);
         }
-    }
-
-    ExecutionResult executionResult(
-        JsonNode context,
-        JsonPointer head,
-        JsonPointer jsonPointer,
-        JsonNode definition,
-        List<TaskItem> taskItems,
-        JsonNode input,
-        ExpressionScope expressionScope,
-        AggregationPolicy aggregationPolicy
-    ) {
-        var promises = new ArrayList<Promise<ExecutionResult>>();
-        var cancellationScope = Workflow.newCancellationScope(() ->
-            collectPromises(
-                promises,
-                context,
-                head,
-                jsonPointer,
-                definition,
-                taskItems,
-                input,
-                expressionScope
-            )
-        );
-        cancellationScope.run();
-        if (promises.isEmpty()) {
-            return new ExecutionResult(context, input, FlowCommand.CONTINUE);
-        }
-        var executionResult = aggregationPolicy.output(
-            cancellationScope,
-            promises,
-            context
-        );
-        if (executionResult.flowDirective() == FlowCommand.EXIT) {
-            return new ExecutionResult(
-                executionResult.context(),
-                executionResult.output(),
-                FlowCommand.CONTINUE
-            );
-        }
-        return executionResult;
     }
 
     private ExecutionResult executionResult(

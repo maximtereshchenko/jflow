@@ -28,6 +28,21 @@ final class Expressions implements ExpressionsActivity {
         this.pattern = Pattern.compile("^\\s*\\$\\{(?<expression>.+)}\\s*$");
     }
 
+    @Override
+    public JsonNode evaluated(
+        JsonPointer jsonPointer,
+        Object object,
+        Object input,
+        ExpressionScope expressionScope
+    ) {
+        return evaluated(
+            jsonPointer,
+            objectMapper.valueToTree(object),
+            input,
+            expressionScope
+        );
+    }
+
     private JsonNode evaluated(
         JsonPointer jsonPointer,
         JsonNode jsonNode,
@@ -56,21 +71,6 @@ final class Expressions implements ExpressionsActivity {
         return evaluated(
             jsonPointer,
             jsonNode.asText(),
-            input,
-            expressionScope
-        );
-    }
-
-    @Override
-    public JsonNode evaluated(
-        JsonPointer jsonPointer,
-        Object object,
-        Object input,
-        ExpressionScope expressionScope
-    ) {
-        return evaluated(
-            jsonPointer,
-            objectMapper.valueToTree(object),
             input,
             expressionScope
         );

@@ -25,10 +25,10 @@ final class DefaultCallHttpActivity
 {
 
     private final TaskActivity<CallHTTP> activity;
-    private final SmartExpressions smartExpressions;
-    private final Uris uris;
     private final ApplicationFailures applicationFailures;
     private final ObjectMapper objectMapper;
+    private final SmartExpressions smartExpressions;
+    private final Uris uris;
 
     DefaultCallHttpActivity(
         NoTimeoutPolicy noTimeoutPolicy,
@@ -56,6 +56,63 @@ final class DefaultCallHttpActivity
         this.uris = uris;
         this.applicationFailures = applicationFailures;
         this.objectMapper = objectMapper;
+    }
+
+    @Override
+    public ExecutionResult executionResult(
+        JsonNode context,
+        CallHTTP taskDefinition,
+        StartedTaskDescriptor startedTaskDescriptor,
+        JsonNode input,
+        ExpressionScope expressionScope
+    ) {
+        var httpArguments = taskDefinition.getWith();
+        var httpRequest = httpRequest(
+            startedTaskDescriptor.reference().appendProperty("with"),
+            httpArguments,
+            input,
+            expressionScope
+        );
+        var httpResponse = httpResponse(
+            startedTaskDescriptor.reference(),
+            httpRequest,
+            httpArguments
+        );
+        if (
+            httpResponse.statusCode() < 200 || httpResponse.statusCode() > 299
+        ) {
+            throw applicationFailures.applicationFailure(
+                new ErrorDescriptor(
+                    Errors.COMMUNICATION,
+                    startedTaskDescriptor.reference(),
+                    "Request failed",
+                    "Request '%s' failed with response '%s'".formatted(
+                        httpRequest,
+                        httpResponse
+                    )
+                )
+            );
+        }
+        return executionResult(
+            startedTaskDescriptor.reference(),
+            context,
+            httpArguments,
+            httpResponse,
+            httpRequest
+        );
+    }
+
+    @Override
+    public ExecutionResult executionResult(
+        JsonNode context,
+        NotStartedTaskDescriptor notStartedTaskDescriptor,
+        ExpressionScope expressionScope
+    ) {
+        return activity.executionResult(
+            context,
+            notStartedTaskDescriptor,
+            expressionScope
+        );
     }
 
     private JsonNode base64Encoded(HttpResponse<byte[]> httpResponse) {
@@ -184,63 +241,6 @@ final class DefaultCallHttpActivity
 
     private String encoded(String value) {
         return URLEncoder.encode(value, StandardCharsets.UTF_8);
-    }
-
-    @Override
-    public ExecutionResult executionResult(
-        JsonNode context,
-        CallHTTP taskDefinition,
-        StartedTaskDescriptor startedTaskDescriptor,
-        JsonNode input,
-        ExpressionScope expressionScope
-    ) {
-        var httpArguments = taskDefinition.getWith();
-        var httpRequest = httpRequest(
-            startedTaskDescriptor.reference().appendProperty("with"),
-            httpArguments,
-            input,
-            expressionScope
-        );
-        var httpResponse = httpResponse(
-            startedTaskDescriptor.reference(),
-            httpRequest,
-            httpArguments
-        );
-        if (
-            httpResponse.statusCode() < 200 || httpResponse.statusCode() > 299
-        ) {
-            throw applicationFailures.applicationFailure(
-                new ErrorDescriptor(
-                    Errors.COMMUNICATION,
-                    startedTaskDescriptor.reference(),
-                    "Request failed",
-                    "Request '%s' failed with response '%s'".formatted(
-                        httpRequest,
-                        httpResponse
-                    )
-                )
-            );
-        }
-        return executionResult(
-            startedTaskDescriptor.reference(),
-            context,
-            httpArguments,
-            httpResponse,
-            httpRequest
-        );
-    }
-
-    @Override
-    public ExecutionResult executionResult(
-        JsonNode context,
-        NotStartedTaskDescriptor notStartedTaskDescriptor,
-        ExpressionScope expressionScope
-    ) {
-        return activity.executionResult(
-            context,
-            notStartedTaskDescriptor,
-            expressionScope
-        );
     }
 
     private ExecutionResult executionResult(

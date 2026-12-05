@@ -10,8 +10,8 @@ import java.util.Optional;
 
 final class Durations {
 
-    private final SmartExpressions smartExpressions;
     private final ApplicationFailures applicationFailures;
+    private final SmartExpressions smartExpressions;
 
     Durations(
         SmartExpressions smartExpressions,

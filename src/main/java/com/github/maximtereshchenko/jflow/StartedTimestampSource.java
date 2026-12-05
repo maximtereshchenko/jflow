@@ -4,12 +4,6 @@ import io.temporal.activity.Activity;
 import io.temporal.workflow.Workflow;
 
 enum StartedTimestampSource {
-    WORKFLOW_RUN {
-        @Override
-        long epochMilliseconds() {
-            return Workflow.getInfo().getRunStartedTimestampMillis();
-        }
-    },
     ACTIVITY {
         @Override
         long epochMilliseconds() {
@@ -22,6 +16,12 @@ enum StartedTimestampSource {
         @Override
         long epochMilliseconds() {
             return Workflow.currentTimeMillis();
+        }
+    },
+    WORKFLOW_RUN {
+        @Override
+        long epochMilliseconds() {
+            return Workflow.getInfo().getRunStartedTimestampMillis();
         }
     };
 

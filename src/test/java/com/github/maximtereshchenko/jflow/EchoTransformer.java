@@ -12,13 +12,6 @@ import java.util.stream.Collectors;
 
 public final class EchoTransformer implements ResponseDefinitionTransformerV2 {
 
-    record Body(
-        String method,
-        String url,
-        Map<String, String> headers,
-        String body
-    ) {}
-
     @Override
     public boolean applyGlobally() {
         return false;
@@ -63,4 +56,11 @@ public final class EchoTransformer implements ResponseDefinitionTransformerV2 {
             throw new UncheckedIOException(e);
         }
     }
+
+    record Body(
+        String method,
+        String url,
+        Map<String, String> headers,
+        String body
+    ) {}
 }

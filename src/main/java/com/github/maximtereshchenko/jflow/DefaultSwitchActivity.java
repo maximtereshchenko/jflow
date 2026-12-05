@@ -10,8 +10,8 @@ final class DefaultSwitchActivity
 {
 
     private final TaskActivity<SwitchTask> activity;
-    private final SmartExpressions smartExpressions;
     private final FlowDirectives flowDirectives;
+    private final SmartExpressions smartExpressions;
 
     DefaultSwitchActivity(
         NoTimeoutPolicy noTimeoutPolicy,

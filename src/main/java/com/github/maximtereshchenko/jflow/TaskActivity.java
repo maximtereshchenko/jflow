@@ -9,16 +9,16 @@ import io.serverlessworkflow.types.Errors;
 
 final class TaskActivity<T extends TaskBase> {
 
-    private final Class<T> type;
-    private final StartedTimestampSource startedTimestampSource;
-    private final TimeoutPolicy timeoutPolicy;
-    private final TaskExecution<T> taskExecution;
-    private final SmartExpressions smartExpressions;
-    private final Transformation transformation;
-    private final Validation validation;
-    private final FlowDirectives flowDirectives;
     private final ApplicationFailures applicationFailures;
+    private final FlowDirectives flowDirectives;
     private final ObjectMapper objectMapper;
+    private final SmartExpressions smartExpressions;
+    private final StartedTimestampSource startedTimestampSource;
+    private final TaskExecution<T> taskExecution;
+    private final TimeoutPolicy timeoutPolicy;
+    private final Transformation transformation;
+    private final Class<T> type;
+    private final Validation validation;
 
     TaskActivity(
         Class<T> type,
@@ -44,23 +44,6 @@ final class TaskActivity<T extends TaskBase> {
         this.objectMapper = objectMapper;
     }
 
-    private boolean enabled(
-        T taskDefinition,
-        StartedTaskDescriptor startedTaskDescriptor,
-        ExpressionScope expressionScope
-    ) {
-        var expression = taskDefinition.getIf();
-        if (expression == null) {
-            return true;
-        }
-        return smartExpressions.asBoolean(
-            startedTaskDescriptor.reference().appendProperty("if"),
-            expression,
-            startedTaskDescriptor.input(),
-            expressionScope
-        );
-    }
-
     ExecutionResult executionResult(
         JsonNode context,
         NotStartedTaskDescriptor notStartedTaskDescriptor,
@@ -84,6 +67,23 @@ final class TaskActivity<T extends TaskBase> {
                     startedTaskDescriptor,
                     taskScope
                 )
+        );
+    }
+
+    private boolean enabled(
+        T taskDefinition,
+        StartedTaskDescriptor startedTaskDescriptor,
+        ExpressionScope expressionScope
+    ) {
+        var expression = taskDefinition.getIf();
+        if (expression == null) {
+            return true;
+        }
+        return smartExpressions.asBoolean(
+            startedTaskDescriptor.reference().appendProperty("if"),
+            expression,
+            startedTaskDescriptor.input(),
+            expressionScope
         );
     }
 
