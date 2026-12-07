@@ -3,21 +3,18 @@ package com.github.maximtereshchenko.jflow;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.serverlessworkflow.api.types.Workflow;
-import io.temporal.activity.Activity;
-import java.util.Map;
+import java.util.HashSet;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArraySet;
 
 final class InMemoryWorkflowDefinitionsActivity
     implements WorkflowDefinitionActivity
 {
 
     private final ObjectMapper objectMapper;
-    private final Map<String, Set<Workflow>> workflowDefinitions;
+    private final Set<Workflow> workflowDefinitions;
 
     InMemoryWorkflowDefinitionsActivity(ObjectMapper objectMapper) {
-        this.workflowDefinitions = new ConcurrentHashMap<>();
+        this.workflowDefinitions = new HashSet<>();
         this.objectMapper = objectMapper;
     }
 
@@ -28,9 +25,6 @@ final class InMemoryWorkflowDefinitionsActivity
         String version
     ) {
         return workflowDefinitions
-            .get(
-                Activity.getExecutionContext().getInfo().getActivityTaskQueue()
-            )
             .stream()
             .filter(workflow -> equals(workflow, namespace, name, version))
             .<JsonNode>map(objectMapper::valueToTree)
@@ -38,10 +32,8 @@ final class InMemoryWorkflowDefinitionsActivity
             .orElseThrow();
     }
 
-    void register(String taskQueue, Workflow workflow) {
-        workflowDefinitions
-            .computeIfAbsent(taskQueue, _ -> new CopyOnWriteArraySet<>())
-            .add(workflow);
+    void register(Workflow workflow) {
+        workflowDefinitions.add(workflow);
     }
 
     private boolean equals(

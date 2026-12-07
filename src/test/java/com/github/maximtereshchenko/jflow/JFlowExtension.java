@@ -1,44 +1,43 @@
 package com.github.maximtereshchenko.jflow;
 
-import io.temporal.client.WorkflowClient;
 import io.temporal.client.WorkflowClientOptions;
-import io.temporal.testing.TestWorkflowExtension;
-import io.temporal.worker.Worker;
-import java.lang.reflect.Parameter;
-import java.util.Optional;
+import io.temporal.testing.TestEnvironmentOptions;
+import io.temporal.testing.TestWorkflowEnvironment;
 import org.junit.jupiter.api.extension.*;
-import org.junit.platform.commons.util.ReflectionUtils;
 
-final class JFlowExtension
-    implements
-        ParameterResolver,
-        TestWatcher,
-        BeforeEachCallback,
-        AfterEachCallback
-{
+final class JFlowExtension implements ParameterResolver, BeforeEachCallback {
 
-    private final InMemoryWorkflowDefinitionsActivity inMemorySpecificationActivity =
-        new InMemoryWorkflowDefinitionsActivity(
-            Dependencies.INSTANCE.objectMapper
-        );
-
-    private final TestWorkflowExtension testWorkflowExtension =
-        TestWorkflowExtension.newBuilder()
-            .setWorkflowClientOptions(
-                WorkflowClientOptions.newBuilder()
-                    .setPlugins(new JFlowPlugin(inMemorySpecificationActivity))
-                    .build()
-            )
-            .build();
-
-    @Override
-    public void afterEach(ExtensionContext context) {
-        testWorkflowExtension.afterEach(context);
-    }
+    private final ExtensionContext.Namespace namespace =
+        ExtensionContext.Namespace.create(JFlowExtension.class);
 
     @Override
     public void beforeEach(ExtensionContext context) {
-        testWorkflowExtension.beforeEach(context);
+        var inMemoryWorkflowDefinitionsActivity =
+            new InMemoryWorkflowDefinitionsActivity(
+                Dependencies.INSTANCE.objectMapper
+            );
+        var testWorkflowEnvironment = TestWorkflowEnvironment.newInstance(
+            TestEnvironmentOptions.newBuilder()
+                .setWorkflowClientOptions(
+                    WorkflowClientOptions.newBuilder()
+                        .setPlugins(
+                            new JFlowPlugin(inMemoryWorkflowDefinitionsActivity)
+                        )
+                        .build()
+                )
+                .build()
+        );
+        context
+            .getStore(namespace)
+            .put(
+                Workflows.class,
+                new Workflows(
+                    testWorkflowEnvironment.newWorker("task-queue"),
+                    testWorkflowEnvironment.getWorkflowClient(),
+                    inMemoryWorkflowDefinitionsActivity
+                )
+            );
+        testWorkflowEnvironment.start();
     }
 
     @Override
@@ -46,17 +45,7 @@ final class JFlowExtension
         ParameterContext parameterContext,
         ExtensionContext extensionContext
     ) throws ParameterResolutionException {
-        return new Workflows(
-            inMemorySpecificationActivity,
-            (Worker) testWorkflowExtension.resolveParameter(
-                new FakeParameterContext(0),
-                extensionContext
-            ),
-            (WorkflowClient) testWorkflowExtension.resolveParameter(
-                new FakeParameterContext(1),
-                extensionContext
-            )
-        );
+        return extensionContext.getStore(namespace).get(Workflows.class);
     }
 
     @Override
@@ -65,45 +54,5 @@ final class JFlowExtension
         ExtensionContext extensionContext
     ) throws ParameterResolutionException {
         return parameterContext.getParameter().getType() == Workflows.class;
-    }
-
-    @Override
-    public void testFailed(ExtensionContext context, Throwable cause) {
-        testWorkflowExtension.testFailed(context, cause);
-    }
-
-    private static final class FakeParameterContext
-        implements ParameterContext
-    {
-
-        private final int index;
-
-        FakeParameterContext(int index) {
-            this.index = index;
-        }
-
-        @Override
-        public int getIndex() {
-            return index;
-        }
-
-        @Override
-        public Parameter getParameter() {
-            return ReflectionUtils.findMethod(
-                getClass(),
-                "parameters",
-                Worker.class,
-                WorkflowClient.class
-            )
-                .map(method -> method.getParameters()[index])
-                .orElseThrow();
-        }
-
-        @Override
-        public Optional<Object> getTarget() {
-            return Optional.empty();
-        }
-
-        private void parameters(Worker worker, WorkflowClient workflowClient) {}
     }
 }

@@ -18,13 +18,13 @@ final class Workflows {
     private final WorkflowClient workflowClient;
 
     Workflows(
-        InMemoryWorkflowDefinitionsActivity inMemorySpecificationActivity,
         Worker worker,
-        WorkflowClient workflowClient
+        WorkflowClient workflowClient,
+        InMemoryWorkflowDefinitionsActivity inMemorySpecificationActivity
     ) {
-        this.inMemorySpecificationActivity = inMemorySpecificationActivity;
         this.worker = worker;
         this.workflowClient = workflowClient;
+        this.inMemorySpecificationActivity = inMemorySpecificationActivity;
     }
 
     Execution execution(String specification) throws IOException {
@@ -37,10 +37,7 @@ final class Workflows {
             specification,
             WorkflowFormat.JSON
         );
-        inMemorySpecificationActivity.register(
-            worker.getTaskQueue(),
-            workflowSpecification
-        );
+        inMemorySpecificationActivity.register(workflowSpecification);
         var document = workflowSpecification.getDocument();
         var workflow = workflowClient.newUntypedWorkflowStub(
             "%s:%s:%s".formatted(
