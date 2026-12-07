@@ -28,7 +28,6 @@ public final class DefaultForkWorkflow
         );
         this.multiTaskWorkflow = new MultiTaskWorkflow(
             Dependencies.INSTANCE.asynchronousExecutionPolicy,
-            Dependencies.INSTANCE.waitActivity,
             Dependencies.INSTANCE.durations,
             Dependencies.INSTANCE.applicationFailures,
             Dependencies.INSTANCE.activityOptions

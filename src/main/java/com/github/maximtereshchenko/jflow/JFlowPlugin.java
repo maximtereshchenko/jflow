@@ -30,6 +30,7 @@ final class JFlowPlugin extends SimplePlugin {
                             )
                             .build(),
                         SpecificationWorkflow.class,
+                        DefaultWaitWorkflow.class,
                         DefaultDoWorkflow.class,
                         DefaultForWorkflow.class,
                         DefaultForkWorkflow.class,

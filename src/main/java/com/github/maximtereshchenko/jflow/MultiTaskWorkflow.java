@@ -23,17 +23,14 @@ final class MultiTaskWorkflow {
     private final ApplicationFailures applicationFailures;
     private final Durations durations;
     private final ExecutionPolicy executionPolicy;
-    private final WaitActivity waitActivity;
 
     MultiTaskWorkflow(
         ExecutionPolicy executionPolicy,
-        WaitActivity waitActivity,
         Durations durations,
         ApplicationFailures applicationFailures,
         ActivityOptions activityOptions
     ) {
         this.executionPolicy = executionPolicy;
-        this.waitActivity = waitActivity;
         this.durations = durations;
         this.applicationFailures = applicationFailures;
         this.activityOptions = activityOptions;
@@ -160,7 +157,9 @@ final class MultiTaskWorkflow {
                 );
                 default -> throw new IllegalStateException();
             };
-            case WaitTask _ -> waitActivity.executionResult(
+            case WaitTask _ -> Workflow.newChildWorkflowStub(
+                WaitWorkflow.class
+            ).executionResult(
                 context,
                 notStartedTaskDescriptor,
                 expressionScope

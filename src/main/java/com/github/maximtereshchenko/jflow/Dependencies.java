@@ -28,7 +28,6 @@ enum Dependencies {
     final Transformation transformation;
     final Uris uris;
     final Validation validation;
-    final WaitActivity waitActivity;
 
     Dependencies() {
         this.objectMapper = WorkflowFormat.JSON.mapper()
@@ -69,15 +68,5 @@ enum Dependencies {
         this.durations = new Durations(smartExpressions, applicationFailures);
         this.timeouts = new Timeouts(durations, applicationFailures);
         this.taskTimeoutPolicy = new TaskTimeoutPolicy(timeouts);
-        this.waitActivity = new WaitActivity(
-            taskTimeoutPolicy,
-            smartExpressions,
-            transformation,
-            validation,
-            flowDirectives,
-            applicationFailures,
-            objectMapper,
-            durations
-        );
     }
 }

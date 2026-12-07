@@ -12,12 +12,6 @@ enum StartedTimestampSource {
                 .getStartedTimestamp();
         }
     },
-    WORKFLOW_CURRENT_TIME {
-        @Override
-        long epochMilliseconds() {
-            return Workflow.currentTimeMillis();
-        }
-    },
     WORKFLOW_RUN {
         @Override
         long epochMilliseconds() {

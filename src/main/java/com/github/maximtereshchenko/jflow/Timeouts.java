@@ -4,7 +4,9 @@ import com.fasterxml.jackson.core.JsonPointer;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.serverlessworkflow.api.types.Timeout;
 import io.serverlessworkflow.types.Errors;
+import io.temporal.failure.ApplicationFailure;
 import io.temporal.failure.CanceledFailure;
+import io.temporal.failure.ChildWorkflowFailure;
 import io.temporal.workflow.Workflow;
 import java.time.Duration;
 import java.util.concurrent.atomic.AtomicReference;
@@ -41,6 +43,22 @@ final class Timeouts {
             .orElseGet(supplier);
     }
 
+    private ApplicationFailure applicationFailure(
+        JsonPointer jsonPointer,
+        Duration duration,
+        Throwable cause
+    ) {
+        return applicationFailures.applicationFailure(
+            new ErrorDescriptor(
+                Errors.TIMEOUT,
+                jsonPointer,
+                "Operation timed out",
+                "Operation timed out after '%s'".formatted(duration)
+            ),
+            cause
+        );
+    }
+
     private <T> T execute(
         JsonPointer jsonPointer,
         Supplier<T> supplier,
@@ -57,15 +75,12 @@ final class Timeouts {
         try {
             scope.run();
         } catch (CanceledFailure e) {
-            throw applicationFailures.applicationFailure(
-                new ErrorDescriptor(
-                    Errors.TIMEOUT,
-                    jsonPointer,
-                    "Operation timed out",
-                    "Operation timed out after '%s'".formatted(timeout)
-                ),
-                e
-            );
+            throw applicationFailure(jsonPointer, timeout, e);
+        } catch (ChildWorkflowFailure e) {
+            if (e.getCause() instanceof CanceledFailure) {
+                throw applicationFailure(jsonPointer, timeout, e);
+            }
+            throw e;
         }
         return reference.get();
     }

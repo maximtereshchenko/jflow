@@ -27,7 +27,6 @@ public final class DefaultDoWorkflow
         );
         this.multiTaskWorkflow = new MultiTaskWorkflow(
             Dependencies.INSTANCE.synchronousExecutionPolicy,
-            Dependencies.INSTANCE.waitActivity,
             Dependencies.INSTANCE.durations,
             Dependencies.INSTANCE.applicationFailures,
             Dependencies.INSTANCE.activityOptions
