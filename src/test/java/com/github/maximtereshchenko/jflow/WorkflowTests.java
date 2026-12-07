@@ -1,7 +1,6 @@
 package com.github.maximtereshchenko.jflow;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.InstanceOfAssertFactories.type;
 
 import com.fasterxml.jackson.core.JsonPointer;
@@ -14,6 +13,7 @@ import java.net.URI;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutionException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -34,41 +34,42 @@ final class WorkflowTests {
     @Test
     void givenActivityExceedingTimeout_thenFaultsWithTimeoutError(
         Workflows workflows
-    ) {
-        assertThatThrownBy(() ->
-            workflows.execution(
-                """
+    ) throws IOException {
+        var execution = workflows.execution(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "slowWait": {
-                        "timeout": {
-                          "after": {
-                            "seconds": 1
-                          }
-                        },
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": "%s/wait"
-                        }
+                  "slowWait": {
+                    "timeout": {
+                      "after": {
+                        "seconds": 1
                       }
+                    },
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": "%s/wait"
                     }
-                  ]
+                  }
                 }
-                """.formatted(
-                    wireMockExtension.getRuntimeInfo().getHttpBaseUrl()
-                )
-            )
-        )
+              ]
+            }
+            """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
+        );
+        workflows.wait(Duration.ofSeconds(1));
+        assertThat(execution)
+            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
-            .cause()
+            .havingCause()
             .asInstanceOf(type(ApplicationFailure.class))
             .extracting(ApplicationFailure::getDetails)
             .extracting(details -> details.get(ErrorDescriptor.class))
@@ -125,7 +126,9 @@ final class WorkflowTests {
                 }
                 """
             )
-        ).isEqualTo(new Execution(Map.of("count", 3), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("count", 3), List.of()));
     }
 
     @Test
@@ -161,49 +164,54 @@ final class WorkflowTests {
                 }
                 """
             )
-        ).isEqualTo(new Execution(Map.of("second", "other"), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("second", "other"), List.of()));
     }
 
     @Test
     void givenChildWorkflowExceedingTimeout_thenFaultsWithTimeoutError(
         Workflows workflows
-    ) {
-        assertThatThrownBy(() ->
-            workflows.execution(
-                """
+    ) throws IOException {
+        var execution = workflows.execution(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "timedDo": {
-                        "timeout": {
-                          "after": {
-                            "seconds": 1
-                          }
-                        },
-                        "do": [
-                          {
-                            "slowWait": {
-                              "wait": {
-                                "seconds": 5
-                              }
-                            }
-                          }
-                        ]
+                  "timedDo": {
+                    "timeout": {
+                      "after": {
+                        "seconds": 1
                       }
-                    }
-                  ]
+                    },
+                    "do": [
+                      {
+                        "slowWait": {
+                          "wait": {
+                            "seconds": 5
+                          }
+                        }
+                      }
+                    ]
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        workflows.wait(Duration.ofSeconds(1));
+        assertThat(execution)
+            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
-            .cause()
+            .havingCause()
             .asInstanceOf(type(ApplicationFailure.class))
             .extracting(ApplicationFailure::getDetails)
             .extracting(details -> details.get(ErrorDescriptor.class))
@@ -258,7 +266,9 @@ final class WorkflowTests {
                 }
                 """
             )
-        ).isEqualTo(new Execution("early", List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution("early", List.of()));
     }
 
     @Test
@@ -308,7 +318,11 @@ final class WorkflowTests {
                 }
                 """
             )
-        ).isEqualTo(new Execution(Map.of("source", "innerFirst"), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(Map.of("source", "innerFirst"), List.of())
+            );
     }
 
     @Test
@@ -345,7 +359,11 @@ final class WorkflowTests {
                 }
                 """
             )
-        ).isEqualTo(new Execution(Map.of("completedAt", "first"), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(Map.of("completedAt", "first"), List.of())
+            );
     }
 
     @Test
@@ -398,9 +416,11 @@ final class WorkflowTests {
                 }
                 """
             )
-        ).isEqualTo(
-            new Execution(Map.of("processed", List.of(1, 3)), List.of())
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(Map.of("processed", List.of(1, 3)), List.of())
+            );
     }
 
     @Test
@@ -451,12 +471,19 @@ final class WorkflowTests {
                 }
                 """
             )
-        ).isEqualTo(
-            new Execution(
-                Map.of("received", "innerFirst", "fromOuter", "outerSecond"),
-                List.of()
-            )
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Map.of(
+                        "received",
+                        "innerFirst",
+                        "fromOuter",
+                        "outerSecond"
+                    ),
+                    List.of()
+                )
+            );
     }
 
     @Test
@@ -493,7 +520,9 @@ final class WorkflowTests {
                 }
                 """
             )
-        ).isEqualTo(new Execution(Map.of("status", "exited"), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("status", "exited"), List.of()));
     }
 
     @Test
@@ -531,7 +560,9 @@ final class WorkflowTests {
                 }
                 """
             )
-        ).isEqualTo(new Execution(Map.of("step", "second"), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("step", "second"), List.of()));
     }
 
     @Test
@@ -567,14 +598,16 @@ final class WorkflowTests {
                 }
                 """
             )
-        ).isEqualTo(new Execution("value", List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution("value", List.of()));
     }
 
     @Test
     void givenExportSchema_thenInvalidExportedContextFailsWithValidationError(
         Workflows workflows
-    ) {
-        assertThatThrownBy(() ->
+    ) throws IOException {
+        assertThat(
             workflows.execution(
                 """
                 {
@@ -616,8 +649,11 @@ final class WorkflowTests {
                 Map.of("count", "value")
             )
         )
+            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
-            .cause()
+            .havingCause()
             .asInstanceOf(type(ApplicationFailure.class))
             .extracting(ApplicationFailure::getDetails)
             .extracting(details -> details.get(ErrorDescriptor.class))
@@ -680,7 +716,9 @@ final class WorkflowTests {
                 """,
                 Map.of("count", 42)
             )
-        ).isEqualTo(new Execution("ignored", List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution("ignored", List.of()));
     }
 
     @Test
@@ -725,14 +763,16 @@ final class WorkflowTests {
                 }
                 """
             )
-        ).isEqualTo(new Execution("ignored", List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution("ignored", List.of()));
     }
 
     @Test
     void givenFlowDirectiveTargetingDifferentScopeDepth_thenFails(
         Workflows workflows
-    ) {
-        assertThatThrownBy(() ->
+    ) throws IOException {
+        assertThat(
             workflows.execution(
                 """
                 {
@@ -769,8 +809,11 @@ final class WorkflowTests {
                 """
             )
         )
+            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
-            .cause()
+            .havingCause()
             .asInstanceOf(type(ApplicationFailure.class))
             .extracting(ApplicationFailure::getDetails)
             .extracting(details -> details.get(ErrorDescriptor.class))
@@ -790,8 +833,8 @@ final class WorkflowTests {
     @Test
     void givenFlowDirectiveTargetingNonExistentTask_thenFails(
         Workflows workflows
-    ) {
-        assertThatThrownBy(() ->
+    ) throws IOException {
+        assertThat(
             workflows.execution(
                 """
                 {
@@ -815,8 +858,11 @@ final class WorkflowTests {
                 """
             )
         )
+            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
-            .cause()
+            .havingCause()
             .asInstanceOf(type(ApplicationFailure.class))
             .extracting(ApplicationFailure::getDetails)
             .extracting(details -> details.get(ErrorDescriptor.class))
@@ -864,7 +910,9 @@ final class WorkflowTests {
                 """,
                 Map.of("key", true, "nested", Map.of("key", false))
             )
-        ).isEqualTo(new Execution(Map.of("key", false), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("key", false), List.of()));
     }
 
     @Test
@@ -909,7 +957,9 @@ final class WorkflowTests {
                 """,
                 Map.of("run", false)
             )
-        ).isEqualTo(new Execution(Map.of("run", false), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("run", false), List.of()));
     }
 
     @Test
@@ -947,7 +997,9 @@ final class WorkflowTests {
                 """,
                 Map.of("run", true)
             )
-        ).isEqualTo(new Execution(Map.of("run", false), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("run", false), List.of()));
     }
 
     @Test
@@ -989,14 +1041,16 @@ final class WorkflowTests {
                 """,
                 Map.of("wrapped", Map.of("key", "input"))
             )
-        ).isEqualTo(new Execution(Map.of("result", "first"), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("result", "first"), List.of()));
     }
 
     @Test
     void givenInputSchema_thenInvalidInputFailsWithValidationError(
         Workflows workflows
-    ) {
-        assertThatThrownBy(() ->
+    ) throws IOException {
+        assertThat(
             workflows.execution(
                 """
                 {
@@ -1035,8 +1089,11 @@ final class WorkflowTests {
                 Map.of("name", 123)
             )
         )
+            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
-            .cause()
+            .havingCause()
             .asInstanceOf(type(ApplicationFailure.class))
             .extracting(ApplicationFailure::getDetails)
             .extracting(details -> details.get(ErrorDescriptor.class))
@@ -1100,14 +1157,15 @@ final class WorkflowTests {
                 """,
                 Map.of("name", "test")
             )
-        ).isEqualTo(new Execution(Map.of("validated", true), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("validated", true), List.of()));
     }
 
     @Test
-    void givenInputSchemaWithFrom_thenInvalidRawInputFails(
-        Workflows workflows
-    ) {
-        assertThatThrownBy(() ->
+    void givenInputSchemaWithFrom_thenInvalidRawInputFails(Workflows workflows)
+        throws IOException {
+        assertThat(
             workflows.execution(
                 """
                 {
@@ -1147,8 +1205,11 @@ final class WorkflowTests {
                 Map.of("order", Map.of("id", "123"))
             )
         )
+            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
-            .cause()
+            .havingCause()
             .asInstanceOf(type(ApplicationFailure.class))
             .extracting(ApplicationFailure::getDetails)
             .extracting(details -> details.get(ErrorDescriptor.class))
@@ -1218,50 +1279,55 @@ final class WorkflowTests {
                 """,
                 Map.of("id", "123")
             )
-        ).isEqualTo(new Execution(Map.of("id", 1), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("id", 1), List.of()));
     }
 
     @Test
     void givenMultipleTasksExceedingWorkflowTimeoutCumulatively_thenFaultsWithTimeoutError(
         Workflows workflows
-    ) {
-        assertThatThrownBy(() ->
-            workflows.execution(
-                """
+    ) throws IOException {
+        var execution = workflows.execution(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "timeout": {
+                "after": {
+                  "seconds": 2
+                }
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "timeout": {
-                    "after": {
+                  "firstWait": {
+                    "wait": {
+                      "seconds": 1
+                    }
+                  }
+                },
+                {
+                  "secondWait": {
+                    "wait": {
                       "seconds": 2
                     }
-                  },
-                  "do": [
-                    {
-                      "firstWait": {
-                        "wait": {
-                          "seconds": 1
-                        }
-                      }
-                    },
-                    {
-                      "secondWait": {
-                        "wait": {
-                          "seconds": 2
-                        }
-                      }
-                    }
-                  ]
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        workflows.wait(Duration.ofSeconds(2));
+        assertThat(execution)
+            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
-            .cause()
+            .havingCause()
             .asInstanceOf(type(ApplicationFailure.class))
             .extracting(ApplicationFailure::getDetails)
             .extracting(details -> details.get(ErrorDescriptor.class))
@@ -1297,7 +1363,9 @@ final class WorkflowTests {
                 """,
                 Map.of("key", "value")
             )
-        ).isEqualTo(new Execution(Map.of("key", "value"), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("key", "value"), List.of()));
     }
 
     @Test
@@ -1336,7 +1404,9 @@ final class WorkflowTests {
                 }
                 """
             )
-        ).isEqualTo(new Execution(Map.of("result", "value"), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("result", "value"), List.of()));
     }
 
     @Test
@@ -1371,7 +1441,9 @@ final class WorkflowTests {
                 }
                 """
             )
-        ).isEqualTo(new Execution(Map.of("result", "value"), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("result", "value"), List.of()));
     }
 
     @Test
@@ -1406,7 +1478,9 @@ final class WorkflowTests {
                 }
                 """
             )
-        ).isEqualTo(new Execution(Map.of("result", "value"), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("result", "value"), List.of()));
     }
 
     @Test
@@ -1439,7 +1513,9 @@ final class WorkflowTests {
                 }
                 """
             )
-        ).isEqualTo(new Execution("value", List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution("value", List.of()));
     }
 
     @Test
@@ -1471,16 +1547,18 @@ final class WorkflowTests {
                 }
                 """
             )
-        ).isEqualTo(
-            new Execution(Map.of("fromTaskOutput", "raw-value"), List.of())
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(Map.of("fromTaskOutput", "raw-value"), List.of())
+            );
     }
 
     @Test
     void givenOutputSchema_thenInvalidOutputFailsWithValidationError(
         Workflows workflows
-    ) {
-        assertThatThrownBy(() ->
+    ) throws IOException {
+        assertThat(
             workflows.execution(
                 """
                 {
@@ -1516,8 +1594,11 @@ final class WorkflowTests {
                 """
             )
         )
+            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
-            .cause()
+            .havingCause()
             .asInstanceOf(type(ApplicationFailure.class))
             .extracting(ApplicationFailure::getDetails)
             .extracting(details -> details.get(ErrorDescriptor.class))
@@ -1578,14 +1659,16 @@ final class WorkflowTests {
                 }
                 """
             )
-        ).isEqualTo(new Execution(Map.of("name", "John"), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("name", "John"), List.of()));
     }
 
     @Test
     void givenOutputSchemaWithAs_thenInvalidTransformedOutputFails(
         Workflows workflows
-    ) {
-        assertThatThrownBy(() ->
+    ) throws IOException {
+        assertThat(
             workflows.execution(
                 """
                 {
@@ -1625,8 +1708,11 @@ final class WorkflowTests {
                 Map.of("order", Map.of("id", "123"))
             )
         )
+            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
-            .cause()
+            .havingCause()
             .asInstanceOf(type(ApplicationFailure.class))
             .extracting(ApplicationFailure::getDetails)
             .extracting(details -> details.get(ErrorDescriptor.class))
@@ -1692,7 +1778,9 @@ final class WorkflowTests {
                 """,
                 Map.of("id", 123)
             )
-        ).isEqualTo(new Execution(Map.of("id", "123"), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("id", "123"), List.of()));
     }
 
     @Test
@@ -1737,7 +1825,9 @@ final class WorkflowTests {
                 }
                 """
             )
-        ).isEqualTo(new Execution(Map.of("result", "first"), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("result", "first"), List.of()));
     }
 
     @Test
@@ -1775,7 +1865,9 @@ final class WorkflowTests {
                 }
                 """
             )
-        ).isEqualTo(new Execution(Map.of("ran", "nextTask"), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("ran", "nextTask"), List.of()));
     }
 
     @Test
@@ -1804,7 +1896,9 @@ final class WorkflowTests {
                 """,
                 Map.of("inputKey", "inputValue")
             )
-        ).isEqualTo(new Execution(Map.of("key", "value"), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("key", "value"), List.of()));
     }
 
     @Test
@@ -1848,81 +1942,90 @@ final class WorkflowTests {
                 }
                 """
             )
-        ).isEqualTo(new Execution(Map.of("receivedFrom", "first"), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(Map.of("receivedFrom", "first"), List.of())
+            );
     }
 
     @Test
     void givenTaskWithinTimeout_thenCompletesNormally(Workflows workflows)
         throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        var execution = workflows.execution(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "quickWait": {
-                        "timeout": {
-                          "after": {
-                            "seconds": 5
-                          }
-                        },
-                        "wait": {
-                          "seconds": 1
-                        }
+                  "quickWait": {
+                    "timeout": {
+                      "after": {
+                        "seconds": 5
                       }
+                    },
+                    "wait": {
+                      "seconds": 1
                     }
-                  ]
+                  }
                 }
-                """
-            )
-        ).isEqualTo(
-            new Execution(
-                Map.of(),
-                List.of(Duration.ofSeconds(5), Duration.ofSeconds(1))
-            )
+              ]
+            }
+            """
         );
+        workflows.wait(Duration.ofSeconds(1));
+        assertThat(execution)
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Map.of(),
+                    List.of(Duration.ofSeconds(5), Duration.ofSeconds(1))
+                )
+            );
     }
 
     @Test
     void givenWaitWorkflowActivityExceedingTimeout_thenFaultsWithTimeoutError(
         Workflows workflows
-    ) {
-        assertThatThrownBy(() ->
-            workflows.execution(
-                """
+    ) throws IOException {
+        var execution = workflows.execution(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "slowWait": {
-                        "timeout": {
-                          "after": {
-                            "seconds": 1
-                          }
-                        },
-                        "wait": {
-                          "seconds": 5
-                        }
+                  "slowWait": {
+                    "timeout": {
+                      "after": {
+                        "seconds": 1
                       }
+                    },
+                    "wait": {
+                      "seconds": 5
                     }
-                  ]
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        workflows.wait(Duration.ofSeconds(1));
+        assertThat(execution)
+            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
-            .cause()
+            .havingCause()
             .asInstanceOf(type(ApplicationFailure.class))
             .extracting(ApplicationFailure::getDetails)
             .extracting(details -> details.get(ErrorDescriptor.class))
@@ -1943,75 +2046,80 @@ final class WorkflowTests {
     void givenWorkflowCompletingWithinTimeout_thenCompletesNormally(
         Workflows workflows
     ) throws IOException {
-        assertThat(
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "timeout": {
-                    "after": {
-                      "seconds": 5
-                    }
-                  },
-                  "do": [
-                    {
-                      "quickWait": {
-                        "wait": {
-                          "seconds": 1
-                        }
-                      }
-                    }
-                  ]
+        var execution = workflows.execution(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "timeout": {
+                "after": {
+                  "seconds": 5
                 }
-                """
-            )
-        ).isEqualTo(
-            new Execution(
-                Map.of(),
-                List.of(Duration.ofSeconds(5), Duration.ofSeconds(1))
-            )
+              },
+              "do": [
+                {
+                  "quickWait": {
+                    "wait": {
+                      "seconds": 1
+                    }
+                  }
+                }
+              ]
+            }
+            """
         );
+        workflows.wait(Duration.ofSeconds(1));
+        assertThat(execution)
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Map.of(),
+                    List.of(Duration.ofSeconds(5), Duration.ofSeconds(1))
+                )
+            );
     }
 
     @Test
     void givenWorkflowExceedingTimeout_thenFaultsWithTimeoutError(
         Workflows workflows
-    ) {
-        assertThatThrownBy(() ->
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "timeout": {
-                    "after": {
-                      "seconds": 1
-                    }
-                  },
-                  "do": [
-                    {
-                      "slowWait": {
-                        "wait": {
-                          "seconds": 5
-                        }
-                      }
-                    }
-                  ]
+    ) throws IOException {
+        var execution = workflows.execution(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "timeout": {
+                "after": {
+                  "seconds": 1
                 }
-                """
-            )
-        )
+              },
+              "do": [
+                {
+                  "slowWait": {
+                    "wait": {
+                      "seconds": 5
+                    }
+                  }
+                }
+              ]
+            }
+            """
+        );
+        workflows.wait(Duration.ofSeconds(1));
+        assertThat(execution)
+            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
-            .cause()
+            .havingCause()
             .asInstanceOf(type(ApplicationFailure.class))
             .extracting(ApplicationFailure::getDetails)
             .extracting(details -> details.get(ErrorDescriptor.class))
@@ -2063,12 +2171,14 @@ final class WorkflowTests {
                     Map.of("value", "updated")
                 )
             )
-        ).isEqualTo(
-            new Execution(
-                Map.of("context", Map.of("value", "updated")),
-                List.of()
-            )
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Map.of("context", Map.of("value", "updated")),
+                    List.of()
+                )
+            );
     }
 
     @Test
@@ -2093,14 +2203,16 @@ final class WorkflowTests {
                 """,
                 Map.of("nested", Map.of("key", "value"))
             )
-        ).isEqualTo(new Execution(Map.of("key", "value"), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("key", "value"), List.of()));
     }
 
     @Test
     void givenWorkflowInputSchema_thenInvalidInputFailsWithValidationError(
         Workflows workflows
-    ) {
-        assertThatThrownBy(() ->
+    ) throws IOException {
+        assertThat(
             workflows.execution(
                 """
                 {
@@ -2131,8 +2243,11 @@ final class WorkflowTests {
                 Map.of("name", 123)
             )
         )
+            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
-            .cause()
+            .havingCause()
             .asInstanceOf(type(ApplicationFailure.class))
             .extracting(ApplicationFailure::getDetails)
             .extracting(details -> details.get(ErrorDescriptor.class))
@@ -2189,7 +2304,9 @@ final class WorkflowTests {
                 """,
                 Map.of("name", "test")
             )
-        ).isEqualTo(new Execution(Map.of("name", "test"), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("name", "test"), List.of()));
     }
 
     @Test
@@ -2229,7 +2346,9 @@ final class WorkflowTests {
                 """,
                 Map.of("id", "123")
             )
-        ).isEqualTo(new Execution(Map.of("id", 1), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("id", 1), List.of()));
     }
 
     @Test
@@ -2262,7 +2381,9 @@ final class WorkflowTests {
                 }
                 """
             )
-        ).isEqualTo(new Execution("value", List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution("value", List.of()));
     }
 
     @Test
@@ -2287,7 +2408,9 @@ final class WorkflowTests {
                 """,
                 Map.of("key", "value", "ignored", true)
             )
-        ).isEqualTo(new Execution("value", List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution("value", List.of()));
     }
 
     @Test
@@ -2327,19 +2450,21 @@ final class WorkflowTests {
                 }
                 """
             )
-        ).isEqualTo(
-            new Execution(
-                Map.of("task", "taskValue", "context", "contextValue"),
-                List.of()
-            )
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Map.of("task", "taskValue", "context", "contextValue"),
+                    List.of()
+                )
+            );
     }
 
     @Test
     void givenWorkflowOutputSchema_thenInvalidOutputFailsWithValidationError(
         Workflows workflows
-    ) {
-        assertThatThrownBy(() ->
+    ) throws IOException {
+        assertThat(
             workflows.execution(
                 """
                 {
@@ -2375,8 +2500,11 @@ final class WorkflowTests {
                 """
             )
         )
+            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
-            .cause()
+            .havingCause()
             .asInstanceOf(type(ApplicationFailure.class))
             .extracting(ApplicationFailure::getDetails)
             .extracting(details -> details.get(ErrorDescriptor.class))
@@ -2438,14 +2566,16 @@ final class WorkflowTests {
                 }
                 """
             )
-        ).isEqualTo(new Execution(Map.of("name", "John"), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("name", "John"), List.of()));
     }
 
     @Test
     void givenWorkflowOutputSchemaWithAs_thenInvalidTransformedOutputFails(
         Workflows workflows
-    ) {
-        assertThatThrownBy(() ->
+    ) throws IOException {
+        assertThat(
             workflows.execution(
                 """
                 {
@@ -2486,8 +2616,11 @@ final class WorkflowTests {
                 """
             )
         )
+            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
-            .cause()
+            .havingCause()
             .asInstanceOf(type(ApplicationFailure.class))
             .extracting(ApplicationFailure::getDetails)
             .extracting(details -> details.get(ErrorDescriptor.class))
@@ -2554,6 +2687,8 @@ final class WorkflowTests {
                 }
                 """
             )
-        ).isEqualTo(new Execution(Map.of("id", "123"), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("id", "123"), List.of()));
     }
 }

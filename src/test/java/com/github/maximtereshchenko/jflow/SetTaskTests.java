@@ -3,6 +3,7 @@ package com.github.maximtereshchenko.jflow;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -36,7 +37,9 @@ final class SetTaskTests {
                 """,
                 Map.of("items", List.of("a", "b"))
             )
-        ).isEqualTo(new Execution(List.of("a", "b"), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(List.of("a", "b"), List.of()));
     }
 
     @Test
@@ -64,7 +67,11 @@ final class SetTaskTests {
                 """,
                 Map.of("user", Map.of("id", 1, "name", "John"))
             )
-        ).isEqualTo(new Execution(Map.of("id", 1, "name", "John"), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(Map.of("id", 1, "name", "John"), List.of())
+            );
     }
 
     @Test
@@ -92,7 +99,9 @@ final class SetTaskTests {
                 """,
                 Map.of("color", "red")
             )
-        ).isEqualTo(new Execution("red", List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution("red", List.of()));
     }
 
     @Test
@@ -118,7 +127,9 @@ final class SetTaskTests {
                 }
                 """
             )
-        ).isEqualTo(new Execution("hello", List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution("hello", List.of()));
     }
 
     @Test
@@ -146,6 +157,8 @@ final class SetTaskTests {
                 }
                 """
             )
-        ).isEqualTo(new Execution(Map.of("key", "value"), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("key", "value"), List.of()));
     }
 }

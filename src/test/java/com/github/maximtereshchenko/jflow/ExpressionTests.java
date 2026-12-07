@@ -1,7 +1,6 @@
 package com.github.maximtereshchenko.jflow;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.InstanceOfAssertFactories.type;
 
 import com.fasterxml.jackson.core.JsonPointer;
@@ -9,9 +8,11 @@ import io.temporal.client.WorkflowFailedException;
 import io.temporal.failure.ApplicationFailure;
 import java.io.IOException;
 import java.net.URI;
+import java.time.Duration;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutionException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
@@ -45,7 +46,9 @@ final class ExpressionTests {
                 """,
                 Map.of("key", "value")
             )
-        ).isEqualTo(new Execution(Map.of("value", "value"), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("value", "value"), List.of()));
     }
 
     @Test
@@ -101,26 +104,28 @@ final class ExpressionTests {
                 """,
                 Map.of("in", "value")
             )
-        ).isEqualTo(
-            new Execution(
-                Map.ofEntries(
-                    Map.entry("hasContext", true),
-                    Map.entry("hasInput", true),
-                    Map.entry("hasWorkflowId", true),
-                    Map.entry("hasWorkflowDefinition", true),
-                    Map.entry("hasWorkflowInput", true),
-                    Map.entry("hasWorkflowStartedAt", true),
-                    Map.entry("hasTaskName", true),
-                    Map.entry("hasTaskReference", true),
-                    Map.entry("hasTaskDefinition", true),
-                    Map.entry("hasTaskInput", true),
-                    Map.entry("hasTaskOutput", true),
-                    Map.entry("hasTaskStartedAt", true),
-                    Map.entry("hasOutput", true)
-                ),
-                List.of()
-            )
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Map.ofEntries(
+                        Map.entry("hasContext", true),
+                        Map.entry("hasInput", true),
+                        Map.entry("hasWorkflowId", true),
+                        Map.entry("hasWorkflowDefinition", true),
+                        Map.entry("hasWorkflowInput", true),
+                        Map.entry("hasWorkflowStartedAt", true),
+                        Map.entry("hasTaskName", true),
+                        Map.entry("hasTaskReference", true),
+                        Map.entry("hasTaskDefinition", true),
+                        Map.entry("hasTaskInput", true),
+                        Map.entry("hasTaskOutput", true),
+                        Map.entry("hasTaskStartedAt", true),
+                        Map.entry("hasOutput", true)
+                    ),
+                    List.of()
+                )
+            );
     }
 
     @Test
@@ -149,7 +154,9 @@ final class ExpressionTests {
                 """,
                 Map.of("a", 1, "b", 2)
             )
-        ).isEqualTo(new Execution(Map.of("value", 3), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("value", 3), List.of()));
     }
 
     @Test
@@ -179,7 +186,9 @@ final class ExpressionTests {
                 """,
                 Map.of("first", "John", "last", "Doe")
             )
-        ).isEqualTo(new Execution(Map.of("value", "John Doe"), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("value", "John Doe"), List.of()));
     }
 
     @Test
@@ -208,7 +217,11 @@ final class ExpressionTests {
                 """,
                 Map.of("a", 1, "b", 2)
             )
-        ).isEqualTo(new Execution(Map.of("value", List.of(1, 2)), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(Map.of("value", List.of(1, 2)), List.of())
+            );
     }
 
     @Test
@@ -238,12 +251,14 @@ final class ExpressionTests {
                 """,
                 Map.of("user", Map.of("id", 1, "name", "John"))
             )
-        ).isEqualTo(
-            new Execution(
-                Map.of("value", Map.of("id", 1, "active", true)),
-                List.of()
-            )
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Map.of("value", Map.of("id", 1, "active", true)),
+                    List.of()
+                )
+            );
     }
 
     @Test
@@ -273,9 +288,11 @@ final class ExpressionTests {
                 """,
                 Map.of("numbers", List.of(1, 2, 3))
             )
-        ).isEqualTo(
-            new Execution(Map.of("value", List.of(1, 2, 3)), List.of())
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(Map.of("value", List.of(1, 2, 3)), List.of())
+            );
     }
 
     @Test
@@ -304,9 +321,14 @@ final class ExpressionTests {
                 """,
                 Map.of("key", "value")
             )
-        ).isEqualTo(
-            new Execution(Collections.singletonMap("value", null), List.of())
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Collections.singletonMap("value", null),
+                    List.of()
+                )
+            );
     }
 
     @Test
@@ -336,14 +358,15 @@ final class ExpressionTests {
                 """,
                 Map.of("numbers", List.of(1, 2, 3))
             )
-        ).isEqualTo(new Execution(Map.of("value", List.of(1)), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("value", List.of(1)), List.of()));
     }
 
     @Test
-    void givenExpressionErrorAfterValue_thenWorkflowFaults(
-        Workflows workflows
-    ) {
-        assertThatThrownBy(() ->
+    void givenExpressionErrorAfterValue_thenWorkflowFaults(Workflows workflows)
+        throws IOException {
+        assertThat(
             workflows.execution(
                 """
                 {
@@ -367,8 +390,11 @@ final class ExpressionTests {
                 Map.of("key", "value")
             )
         )
+            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
-            .cause()
+            .havingCause()
             .asInstanceOf(type(ApplicationFailure.class))
             .extracting(ApplicationFailure::getDetails)
             .extracting(details -> details.get(ErrorDescriptor.class))
@@ -415,12 +441,14 @@ final class ExpressionTests {
                 """,
                 Map.of("key", "value")
             )
-        ).isEqualTo(
-            new Execution(
-                Map.of("list", List.of("value", "literal")),
-                List.of()
-            )
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Map.of("list", List.of("value", "literal")),
+                    List.of()
+                )
+            );
     }
 
     @Test
@@ -449,7 +477,11 @@ final class ExpressionTests {
                 """,
                 Map.of("key", "${ .secret }", "secret", "s3cr3t")
             )
-        ).isEqualTo(new Execution(Map.of("value", "${ .secret }"), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(Map.of("value", "${ .secret }"), List.of())
+            );
     }
 
     @Test
@@ -482,12 +514,17 @@ final class ExpressionTests {
                 """,
                 Map.of("key", "value")
             )
-        ).isEqualTo(
-            new Execution(
-                Map.of("outer", Map.of("inner", "value", "literal", "text")),
-                List.of()
-            )
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Map.of(
+                        "outer",
+                        Map.of("inner", "value", "literal", "text")
+                    ),
+                    List.of()
+                )
+            );
     }
 
     @Test
@@ -516,12 +553,14 @@ final class ExpressionTests {
                 """,
                 Map.of("items", List.of(1, "two", Map.of("three", 3)))
             )
-        ).isEqualTo(
-            new Execution(
-                Map.of("value", List.of(1, "two", Map.of("three", 3))),
-                List.of()
-            )
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Map.of("value", List.of(1, "two", Map.of("three", 3))),
+                    List.of()
+                )
+            );
     }
 
     @Test
@@ -550,7 +589,9 @@ final class ExpressionTests {
                 """,
                 Map.of("enabled", true)
             )
-        ).isEqualTo(new Execution(Map.of("value", true), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("value", true), List.of()));
     }
 
     @Test
@@ -580,9 +621,14 @@ final class ExpressionTests {
                 """,
                 Map.of("key", "value")
             )
-        ).isEqualTo(
-            new Execution(Collections.singletonMap("value", null), List.of())
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Collections.singletonMap("value", null),
+                    List.of()
+                )
+            );
     }
 
     @Test
@@ -611,7 +657,9 @@ final class ExpressionTests {
                 """,
                 Map.of("count", 42)
             )
-        ).isEqualTo(new Execution(Map.of("value", 42), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("value", 42), List.of()));
     }
 
     @Test
@@ -640,12 +688,14 @@ final class ExpressionTests {
                 """,
                 Map.of("user", Map.of("id", 1, "name", "John"))
             )
-        ).isEqualTo(
-            new Execution(
-                Map.of("value", Map.of("id", 1, "name", "John")),
-                List.of()
-            )
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Map.of("value", Map.of("id", 1, "name", "John")),
+                    List.of()
+                )
+            );
     }
 
     @Test
@@ -674,7 +724,9 @@ final class ExpressionTests {
                 """,
                 Map.of("name", "John")
             )
-        ).isEqualTo(new Execution(Map.of("value", "John"), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("value", "John"), List.of()));
     }
 
     @Test
@@ -704,7 +756,9 @@ final class ExpressionTests {
                 """,
                 Map.of("key", "value")
             )
-        ).isEqualTo(new Execution(Map.of("taskKey", "value"), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("taskKey", "value"), List.of()));
     }
 
     @Test
@@ -733,9 +787,14 @@ final class ExpressionTests {
                 """,
                 Map.of("key", "value")
             )
-        ).isEqualTo(
-            new Execution(Map.of("value", Map.of("key", "value")), List.of())
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Map.of("value", Map.of("key", "value")),
+                    List.of()
+                )
+            );
     }
 
     @Test
@@ -765,12 +824,15 @@ final class ExpressionTests {
                 """,
                 Map.of("key", "value")
             )
-        ).isEqualTo(new Execution(Map.of("success", true), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("success", true), List.of()));
     }
 
     @Test
-    void givenIfEvaluatingToNull_thenWorkflowFaults(Workflows workflows) {
-        assertThatThrownBy(() ->
+    void givenIfEvaluatingToNull_thenWorkflowFaults(Workflows workflows)
+        throws IOException {
+        assertThat(
             workflows.execution(
                 """
                 {
@@ -794,8 +856,11 @@ final class ExpressionTests {
                 """
             )
         )
+            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
-            .cause()
+            .havingCause()
             .asInstanceOf(type(ApplicationFailure.class))
             .extracting(ApplicationFailure::getDetails)
             .extracting(details -> details.get(ErrorDescriptor.class))
@@ -816,8 +881,9 @@ final class ExpressionTests {
     }
 
     @Test
-    void givenIfEvaluatingToNumber_thenWorkflowFaults(Workflows workflows) {
-        assertThatThrownBy(() ->
+    void givenIfEvaluatingToNumber_thenWorkflowFaults(Workflows workflows)
+        throws IOException {
+        assertThat(
             workflows.execution(
                 """
                 {
@@ -842,8 +908,11 @@ final class ExpressionTests {
                 Map.of("run", 1)
             )
         )
+            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
-            .cause()
+            .havingCause()
             .asInstanceOf(type(ApplicationFailure.class))
             .extracting(ApplicationFailure::getDetails)
             .extracting(details -> details.get(ErrorDescriptor.class))
@@ -864,8 +933,9 @@ final class ExpressionTests {
     }
 
     @Test
-    void givenIfEvaluatingToString_thenWorkflowFaults(Workflows workflows) {
-        assertThatThrownBy(() ->
+    void givenIfEvaluatingToString_thenWorkflowFaults(Workflows workflows)
+        throws IOException {
+        assertThat(
             workflows.execution(
                 """
                 {
@@ -890,8 +960,11 @@ final class ExpressionTests {
                 Map.of("run", "true")
             )
         )
+            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
-            .cause()
+            .havingCause()
             .asInstanceOf(type(ApplicationFailure.class))
             .extracting(ApplicationFailure::getDetails)
             .extracting(details -> details.get(ErrorDescriptor.class))
@@ -914,8 +987,8 @@ final class ExpressionTests {
     @Test
     void givenIfWithInvalidExpressionSyntax_thenWorkflowFaults(
         Workflows workflows
-    ) {
-        assertThatThrownBy(() ->
+    ) throws IOException {
+        assertThat(
             workflows.execution(
                 """
                 {
@@ -940,8 +1013,11 @@ final class ExpressionTests {
                 Map.of("run", true)
             )
         )
+            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
-            .cause()
+            .havingCause()
             .asInstanceOf(type(ApplicationFailure.class))
             .extracting(ApplicationFailure::getDetails)
             .extracting(details -> details.get(ErrorDescriptor.class))
@@ -992,12 +1068,19 @@ final class ExpressionTests {
                 """,
                 Map.of("key", "original")
             )
-        ).isEqualTo(
-            new Execution(
-                Map.of("dot", "fromPreviousTask", "input", "fromPreviousTask"),
-                List.of()
-            )
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Map.of(
+                        "dot",
+                        "fromPreviousTask",
+                        "input",
+                        "fromPreviousTask"
+                    ),
+                    List.of()
+                )
+            );
     }
 
     @Test
@@ -1027,33 +1110,35 @@ final class ExpressionTests {
                 """,
                 Map.of("key", "value")
             )
-        ).isEqualTo(
-            new Execution(
-                Map.of(
-                    "hasContext",
-                    true,
-                    "hasWorkflowId",
-                    true,
-                    "hasWorkflowDefinition",
-                    true,
-                    "hasWorkflowInput",
-                    true,
-                    "hasWorkflowStartedAt",
-                    true,
-                    "hasTaskName",
-                    true,
-                    "hasTaskReference",
-                    true,
-                    "hasTaskDefinition",
-                    true,
-                    "hasTaskInput",
-                    true,
-                    "hasTaskStartedAt",
-                    true
-                ),
-                List.of()
-            )
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Map.of(
+                        "hasContext",
+                        true,
+                        "hasWorkflowId",
+                        true,
+                        "hasWorkflowDefinition",
+                        true,
+                        "hasWorkflowInput",
+                        true,
+                        "hasWorkflowStartedAt",
+                        true,
+                        "hasTaskName",
+                        true,
+                        "hasTaskReference",
+                        true,
+                        "hasTaskDefinition",
+                        true,
+                        "hasTaskInput",
+                        true,
+                        "hasTaskStartedAt",
+                        true
+                    ),
+                    List.of()
+                )
+            );
     }
 
     @Test
@@ -1086,9 +1171,11 @@ final class ExpressionTests {
                 """,
                 Map.of("order", Map.of("id", "1"), "extra", true)
             )
-        ).isEqualTo(
-            new Execution(Map.of("value", Map.of("id", "1")), List.of())
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(Map.of("value", Map.of("id", "1")), List.of())
+            );
     }
 
     @Test
@@ -1120,15 +1207,17 @@ final class ExpressionTests {
                 """,
                 Map.of("order", Map.of("id", "1"), "extra", true)
             )
-        ).isEqualTo(
-            new Execution(
-                Map.of(
-                    "raw",
-                    Map.of("order", Map.of("id", "1"), "extra", true)
-                ),
-                List.of()
-            )
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Map.of(
+                        "raw",
+                        Map.of("order", Map.of("id", "1"), "extra", true)
+                    ),
+                    List.of()
+                )
+            );
     }
 
     @Test
@@ -1161,7 +1250,11 @@ final class ExpressionTests {
                 """,
                 Map.of("items", List.of(1, 2))
             )
-        ).isEqualTo(new Execution(Map.of("values", List.of(1, 2)), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(Map.of("values", List.of(1, 2)), List.of())
+            );
     }
 
     @Test
@@ -1198,16 +1291,21 @@ final class ExpressionTests {
                 """,
                 Map.of("order", Map.of("id", "1"), "extra", true)
             )
-        ).isEqualTo(
-            new Execution(Map.of("petId", "1", "source", "order"), List.of())
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Map.of("petId", "1", "source", "order"),
+                    List.of()
+                )
+            );
     }
 
     @Test
     void givenInputFromWithInvalidExpressionSyntax_thenWorkflowFaults(
         Workflows workflows
-    ) {
-        assertThatThrownBy(() ->
+    ) throws IOException {
+        assertThat(
             workflows.execution(
                 """
                 {
@@ -1234,8 +1332,11 @@ final class ExpressionTests {
                 Map.of("order", Map.of("id", "1"), "extra", true)
             )
         )
+            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
-            .cause()
+            .havingCause()
             .asInstanceOf(type(ApplicationFailure.class))
             .extracting(ApplicationFailure::getDetails)
             .extracting(details -> details.get(ErrorDescriptor.class))
@@ -1253,8 +1354,9 @@ final class ExpressionTests {
     }
 
     @Test
-    void givenInvalidExpressionSyntax_thenWorkflowFaults(Workflows workflows) {
-        assertThatThrownBy(() ->
+    void givenInvalidExpressionSyntax_thenWorkflowFaults(Workflows workflows)
+        throws IOException {
+        assertThat(
             workflows.execution(
                 """
                 {
@@ -1278,8 +1380,11 @@ final class ExpressionTests {
                 Map.of("key", "value")
             )
         )
+            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
-            .cause()
+            .havingCause()
             .asInstanceOf(type(ApplicationFailure.class))
             .extracting(ApplicationFailure::getDetails)
             .extracting(details -> details.get(ErrorDescriptor.class))
@@ -1332,19 +1437,21 @@ final class ExpressionTests {
                     )
                 )
             )
-        ).isEqualTo(
-            new Execution(
-                Map.of(
-                    "shape",
-                    "circle",
-                    "size",
-                    Map.of("width", 6, "height", 6),
-                    "fill",
-                    Map.of("red", 69, "green", 69, "blue", 69)
-                ),
-                List.of()
-            )
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Map.of(
+                        "shape",
+                        "circle",
+                        "size",
+                        Map.of("width", 6, "height", 6),
+                        "fill",
+                        Map.of("red", 69, "green", 69, "blue", 69)
+                    ),
+                    List.of()
+                )
+            );
     }
 
     @Test
@@ -1373,7 +1480,9 @@ final class ExpressionTests {
                 """,
                 Map.of("key", "value")
             )
-        ).isEqualTo(new Execution(Map.of("value", ".key"), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("value", ".key"), List.of()));
     }
 
     @Test
@@ -1423,25 +1532,27 @@ final class ExpressionTests {
                 """,
                 Map.of("key", "value")
             )
-        ).isEqualTo(
-            new Execution(
-                Map.ofEntries(
-                    Map.entry("hasContext", true),
-                    Map.entry("hasInput", true),
-                    Map.entry("hasWorkflowId", true),
-                    Map.entry("hasWorkflowDefinition", true),
-                    Map.entry("hasWorkflowInput", true),
-                    Map.entry("hasWorkflowStartedAt", true),
-                    Map.entry("hasTaskName", true),
-                    Map.entry("hasTaskReference", true),
-                    Map.entry("hasTaskDefinition", true),
-                    Map.entry("hasTaskInput", true),
-                    Map.entry("hasTaskOutput", true),
-                    Map.entry("hasTaskStartedAt", true)
-                ),
-                List.of()
-            )
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Map.ofEntries(
+                        Map.entry("hasContext", true),
+                        Map.entry("hasInput", true),
+                        Map.entry("hasWorkflowId", true),
+                        Map.entry("hasWorkflowDefinition", true),
+                        Map.entry("hasWorkflowInput", true),
+                        Map.entry("hasWorkflowStartedAt", true),
+                        Map.entry("hasTaskName", true),
+                        Map.entry("hasTaskReference", true),
+                        Map.entry("hasTaskDefinition", true),
+                        Map.entry("hasTaskInput", true),
+                        Map.entry("hasTaskOutput", true),
+                        Map.entry("hasTaskStartedAt", true)
+                    ),
+                    List.of()
+                )
+            );
     }
 
     @Test
@@ -1470,9 +1581,11 @@ final class ExpressionTests {
                 """,
                 Map.of("name", "John")
             )
-        ).isEqualTo(
-            new Execution(Map.of("value", "Hello ${ .name }"), List.of())
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(Map.of("value", "Hello ${ .name }"), List.of())
+            );
     }
 
     @Test
@@ -1508,7 +1621,9 @@ final class ExpressionTests {
                 """,
                 Map.of("key", "value")
             )
-        ).isEqualTo(new Execution(Map.of("value", "value"), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("value", "value"), List.of()));
     }
 
     @Test
@@ -1552,24 +1667,26 @@ final class ExpressionTests {
                 """,
                 Map.of("key", "value")
             )
-        ).isEqualTo(
-            new Execution(
-                Map.ofEntries(
-                    Map.entry("hasContext", true),
-                    Map.entry("hasInput", true),
-                    Map.entry("hasWorkflowId", true),
-                    Map.entry("hasWorkflowDefinition", true),
-                    Map.entry("hasWorkflowInput", true),
-                    Map.entry("hasWorkflowStartedAt", true),
-                    Map.entry("hasTaskName", true),
-                    Map.entry("hasTaskReference", true),
-                    Map.entry("hasTaskDefinition", true),
-                    Map.entry("hasTaskInput", true),
-                    Map.entry("hasTaskStartedAt", true)
-                ),
-                List.of()
-            )
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Map.ofEntries(
+                        Map.entry("hasContext", true),
+                        Map.entry("hasInput", true),
+                        Map.entry("hasWorkflowId", true),
+                        Map.entry("hasWorkflowDefinition", true),
+                        Map.entry("hasWorkflowInput", true),
+                        Map.entry("hasWorkflowStartedAt", true),
+                        Map.entry("hasTaskName", true),
+                        Map.entry("hasTaskReference", true),
+                        Map.entry("hasTaskDefinition", true),
+                        Map.entry("hasTaskInput", true),
+                        Map.entry("hasTaskStartedAt", true)
+                    ),
+                    List.of()
+                )
+            );
     }
 
     @Test
@@ -1607,12 +1724,14 @@ final class ExpressionTests {
                 """,
                 Map.of("key", "original")
             )
-        ).isEqualTo(
-            new Execution(
-                Map.of("fromInput", "changed", "fromContext", "original"),
-                List.of()
-            )
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Map.of("fromInput", "changed", "fromContext", "original"),
+                    List.of()
+                )
+            );
     }
 
     @Test
@@ -1649,6 +1768,8 @@ final class ExpressionTests {
                 """,
                 Map.of("key", "original")
             )
-        ).isEqualTo(new Execution(Map.of("value", "original"), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("value", "original"), List.of()));
     }
 }

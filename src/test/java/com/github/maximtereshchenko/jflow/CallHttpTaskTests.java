@@ -1,7 +1,6 @@
 package com.github.maximtereshchenko.jflow;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.InstanceOfAssertFactories.type;
 
 import com.fasterxml.jackson.core.JsonPointer;
@@ -12,9 +11,11 @@ import io.temporal.failure.ApplicationFailure;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutionException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.extension.RegisterExtension;
@@ -35,9 +36,9 @@ final class CallHttpTaskTests {
     @Test
     void givenArrayVariableInUriTemplate_thenFaultsWithExpressionError(
         Workflows workflows
-    ) {
+    ) throws IOException {
         var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
-        assertThatThrownBy(() ->
+        assertThat(
             workflows.execution(
                 """
                 {
@@ -63,8 +64,11 @@ final class CallHttpTaskTests {
                 Map.of("items", List.of("a", "b"))
             )
         )
+            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
-            .cause()
+            .havingCause()
             .asInstanceOf(type(ApplicationFailure.class))
             .extracting(ApplicationFailure::getDetails)
             .extracting(details -> details.get(ErrorDescriptor.class))
@@ -121,26 +125,28 @@ final class CallHttpTaskTests {
                 ),
                 Map.of("orderId", "ord-99")
             )
-        ).isEqualTo(
-            new Execution(
-                Map.of(
-                    "method",
-                    "POST",
-                    "url",
-                    "/echo",
-                    "headers",
-                    Map.of(),
-                    "body",
-                    """
-                    {
-                      "orderId" : "ord-99",
-                      "items" : [ 1, 2, 3 ]
-                    }\
-                    """
-                ),
-                List.of()
-            )
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Map.of(
+                        "method",
+                        "POST",
+                        "url",
+                        "/echo",
+                        "headers",
+                        Map.of(),
+                        "body",
+                        """
+                        {
+                          "orderId" : "ord-99",
+                          "items" : [ 1, 2, 3 ]
+                        }\
+                        """
+                    ),
+                    List.of()
+                )
+            );
     }
 
     @Test
@@ -178,21 +184,23 @@ final class CallHttpTaskTests {
                         "/echo"
                 )
             )
-        ).isEqualTo(
-            new Execution(
-                Map.of(
-                    "method",
-                    "GET",
-                    "url",
-                    "/echo",
-                    "headers",
-                    Map.of(),
-                    "body",
-                    ""
-                ),
-                List.of()
-            )
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Map.of(
+                        "method",
+                        "GET",
+                        "url",
+                        "/echo",
+                        "headers",
+                        Map.of(),
+                        "body",
+                        ""
+                    ),
+                    List.of()
+                )
+            );
     }
 
     @Test
@@ -224,21 +232,23 @@ final class CallHttpTaskTests {
                 """,
                 Map.of("url", baseUrl + "/echo")
             )
-        ).isEqualTo(
-            new Execution(
-                Map.of(
-                    "method",
-                    "GET",
-                    "url",
-                    "/echo",
-                    "headers",
-                    Map.of(),
-                    "body",
-                    ""
-                ),
-                List.of()
-            )
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Map.of(
+                        "method",
+                        "GET",
+                        "url",
+                        "/echo",
+                        "headers",
+                        Map.of(),
+                        "body",
+                        ""
+                    ),
+                    List.of()
+                )
+            );
     }
 
     @Test
@@ -272,21 +282,28 @@ final class CallHttpTaskTests {
                 ),
                 Map.of("first", "firstValue", "second", "secondValue")
             )
-        ).isEqualTo(
-            new Execution(
-                Map.of(
-                    "method",
-                    "GET",
-                    "url",
-                    "/echo",
-                    "headers",
-                    Map.of("x-first", "firstValue", "x-second", "secondValue"),
-                    "body",
-                    ""
-                ),
-                List.of()
-            )
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Map.of(
+                        "method",
+                        "GET",
+                        "url",
+                        "/echo",
+                        "headers",
+                        Map.of(
+                            "x-first",
+                            "firstValue",
+                            "x-second",
+                            "secondValue"
+                        ),
+                        "body",
+                        ""
+                    ),
+                    List.of()
+                )
+            );
     }
 
     @Test
@@ -322,21 +339,23 @@ final class CallHttpTaskTests {
                 ),
                 Map.of("headerValue", "abc-123")
             )
-        ).isEqualTo(
-            new Execution(
-                Map.of(
-                    "method",
-                    "GET",
-                    "url",
-                    "/echo",
-                    "headers",
-                    Map.of("x-custom-header", "abc-123"),
-                    "body",
-                    ""
-                ),
-                List.of()
-            )
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Map.of(
+                        "method",
+                        "GET",
+                        "url",
+                        "/echo",
+                        "headers",
+                        Map.of("x-custom-header", "abc-123"),
+                        "body",
+                        ""
+                    ),
+                    List.of()
+                )
+            );
     }
 
     @Test
@@ -370,21 +389,23 @@ final class CallHttpTaskTests {
                 ),
                 Map.of()
             )
-        ).isEqualTo(
-            new Execution(
-                Map.of(
-                    "method",
-                    "GET",
-                    "url",
-                    "/echo/",
-                    "headers",
-                    Map.of(),
-                    "body",
-                    ""
-                ),
-                List.of()
-            )
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Map.of(
+                        "method",
+                        "GET",
+                        "url",
+                        "/echo/",
+                        "headers",
+                        Map.of(),
+                        "body",
+                        ""
+                    ),
+                    List.of()
+                )
+            );
     }
 
     @Test
@@ -423,21 +444,23 @@ final class CallHttpTaskTests {
                     "literal-dot-id"
                 )
             )
-        ).isEqualTo(
-            new Execution(
-                Map.of(
-                    "method",
-                    "GET",
-                    "url",
-                    "/echo/literal-dot-id",
-                    "headers",
-                    Map.of(),
-                    "body",
-                    ""
-                ),
-                List.of()
-            )
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Map.of(
+                        "method",
+                        "GET",
+                        "url",
+                        "/echo/literal-dot-id",
+                        "headers",
+                        Map.of(),
+                        "body",
+                        ""
+                    ),
+                    List.of()
+                )
+            );
     }
 
     @Test
@@ -469,14 +492,16 @@ final class CallHttpTaskTests {
                     wireMockExtension.getRuntimeInfo().getHttpBaseUrl()
                 )
             )
-        ).isEqualTo(
-            new Execution(
-                Base64.getEncoder().encodeToString(
-                    "body".getBytes(StandardCharsets.UTF_8)
-                ),
-                List.of()
-            )
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Base64.getEncoder().encodeToString(
+                        "body".getBytes(StandardCharsets.UTF_8)
+                    ),
+                    List.of()
+                )
+            );
     }
 
     @Test
@@ -510,20 +535,23 @@ final class CallHttpTaskTests {
                     wireMockExtension.getRuntimeInfo().getHttpBaseUrl()
                 )
             )
-        ).isEqualTo(
-            new Execution(
-                Base64.getEncoder().encodeToString(
-                    "body".getBytes(StandardCharsets.UTF_8)
-                ),
-                List.of()
-            )
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Base64.getEncoder().encodeToString(
+                        "body".getBytes(StandardCharsets.UTF_8)
+                    ),
+                    List.of()
+                )
+            );
     }
 
     @Test
-    void givenNonSuccessStatus_thenWorkflowFaults(Workflows workflows) {
+    void givenNonSuccessStatus_thenWorkflowFaults(Workflows workflows)
+        throws IOException {
         var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
-        assertThatThrownBy(() ->
+        assertThat(
             workflows.execution(
                 """
                 {
@@ -548,8 +576,11 @@ final class CallHttpTaskTests {
                 """.formatted(httpBaseUrl)
             )
         )
+            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
-            .cause()
+            .havingCause()
             .asInstanceOf(type(ApplicationFailure.class))
             .extracting(ApplicationFailure::getDetails)
             .extracting(details -> details.get(ErrorDescriptor.class))
@@ -572,9 +603,9 @@ final class CallHttpTaskTests {
     @Test
     void givenObjectVariableInUriTemplate_thenFaultsWithExpressionError(
         Workflows workflows
-    ) {
+    ) throws IOException {
         var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
-        assertThatThrownBy(() ->
+        assertThat(
             workflows.execution(
                 """
                 {
@@ -600,8 +631,11 @@ final class CallHttpTaskTests {
                 Map.of("payload", Map.of("nested", "value"))
             )
         )
+            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
-            .cause()
+            .havingCause()
             .asInstanceOf(type(ApplicationFailure.class))
             .extracting(ApplicationFailure::getDetails)
             .extracting(details -> details.get(ErrorDescriptor.class))
@@ -655,21 +689,23 @@ final class CallHttpTaskTests {
                     wireMockExtension.getRuntimeInfo().getHttpBaseUrl()
                 )
             )
-        ).isEqualTo(
-            new Execution(
-                Base64.getEncoder().encodeToString(
-                    """
-                    {
-                      "method" : "GET",
-                      "url" : "/echo",
-                      "headers" : { },
-                      "body" : ""
-                    }\
-                    """.getBytes(StandardCharsets.UTF_8)
-                ),
-                List.of()
-            )
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Base64.getEncoder().encodeToString(
+                        """
+                        {
+                          "method" : "GET",
+                          "url" : "/echo",
+                          "headers" : { },
+                          "body" : ""
+                        }\
+                        """.getBytes(StandardCharsets.UTF_8)
+                    ),
+                    List.of()
+                )
+            );
     }
 
     @Test
@@ -702,44 +738,46 @@ final class CallHttpTaskTests {
                 }
                 """.formatted(httpBaseUrl)
             )
-        ).isEqualTo(
-            new Execution(
-                Map.of(
-                    "request",
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
                     Map.of(
-                        "method",
-                        "get",
-                        "uri",
-                        httpBaseUrl + "/echo",
+                        "request",
+                        Map.of(
+                            "method",
+                            "get",
+                            "uri",
+                            httpBaseUrl + "/echo",
+                            "headers",
+                            Map.of()
+                        ),
+                        "statusCode",
+                        200,
                         "headers",
-                        Map.of()
+                        Map.of(
+                            "matched-stub-id",
+                            "00000000-0000-0000-0000-000000000001",
+                            "content-type",
+                            "application/json; charset=utf-8",
+                            ":status",
+                            "200"
+                        ),
+                        "content",
+                        Map.of(
+                            "method",
+                            "GET",
+                            "url",
+                            "/echo",
+                            "headers",
+                            Map.of(),
+                            "body",
+                            ""
+                        )
                     ),
-                    "statusCode",
-                    200,
-                    "headers",
-                    Map.of(
-                        "matched-stub-id",
-                        "00000000-0000-0000-0000-000000000001",
-                        "content-type",
-                        "application/json; charset=utf-8",
-                        ":status",
-                        "200"
-                    ),
-                    "content",
-                    Map.of(
-                        "method",
-                        "GET",
-                        "url",
-                        "/echo",
-                        "headers",
-                        Map.of(),
-                        "body",
-                        ""
-                    )
-                ),
-                List.of()
-            )
-        );
+                    List.of()
+                )
+            );
     }
 
     @Test
@@ -773,21 +811,23 @@ final class CallHttpTaskTests {
                 ),
                 Map.of("query", "filter=active&page=2&search=first+second")
             )
-        ).isEqualTo(
-            new Execution(
-                Map.of(
-                    "method",
-                    "GET",
-                    "url",
-                    "/echo?filter=active&page=2&search=first+second",
-                    "headers",
-                    Map.of(),
-                    "body",
-                    ""
-                ),
-                List.of()
-            )
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Map.of(
+                        "method",
+                        "GET",
+                        "url",
+                        "/echo?filter=active&page=2&search=first+second",
+                        "headers",
+                        Map.of(),
+                        "body",
+                        ""
+                    ),
+                    List.of()
+                )
+            );
     }
 
     @Test
@@ -825,27 +865,30 @@ final class CallHttpTaskTests {
                 ),
                 Map.of("filter", "active")
             )
-        ).isEqualTo(
-            new Execution(
-                Map.of(
-                    "method",
-                    "GET",
-                    "url",
-                    "/echo?filter=active&page=2&search=first+second",
-                    "headers",
-                    Map.of(),
-                    "body",
-                    ""
-                ),
-                List.of()
-            )
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Map.of(
+                        "method",
+                        "GET",
+                        "url",
+                        "/echo?filter=active&page=2&search=first+second",
+                        "headers",
+                        Map.of(),
+                        "body",
+                        ""
+                    ),
+                    List.of()
+                )
+            );
     }
 
     @Test
-    void givenRedirectFalse_thenRedirectFaultsWorkflow(Workflows workflows) {
+    void givenRedirectFalse_thenRedirectFaultsWorkflow(Workflows workflows)
+        throws IOException {
         var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
-        assertThatThrownBy(() ->
+        assertThat(
             workflows.execution(
                 """
                 {
@@ -874,8 +917,11 @@ final class CallHttpTaskTests {
                 """.formatted(httpBaseUrl, httpBaseUrl)
             )
         )
+            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
-            .cause()
+            .havingCause()
             .asInstanceOf(type(ApplicationFailure.class))
             .extracting(ApplicationFailure::getDetails)
             .extracting(details -> details.get(ErrorDescriptor.class))
@@ -927,32 +973,34 @@ final class CallHttpTaskTests {
                 }
                 """.formatted(httpBaseUrl, httpBaseUrl)
             )
-        ).isEqualTo(
-            new Execution(
-                Map.of(
-                    "method",
-                    "GET",
-                    "url",
-                    "/echo",
-                    "headers",
-                    Map.of(),
-                    "body",
-                    """
-                    {
-                      "url" : "%s/echo"
-                    }\
-                    """.formatted(httpBaseUrl)
-                ),
-                List.of()
-            )
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Map.of(
+                        "method",
+                        "GET",
+                        "url",
+                        "/echo",
+                        "headers",
+                        Map.of(),
+                        "body",
+                        """
+                        {
+                          "url" : "%s/echo"
+                        }\
+                        """.formatted(httpBaseUrl)
+                    ),
+                    List.of()
+                )
+            );
     }
 
     @Test
     void givenUnreachableEndpoint_thenThrowsCommunicationError(
         Workflows workflows
-    ) {
-        assertThatThrownBy(() ->
+    ) throws IOException {
+        assertThat(
             workflows.execution(
                 """
                 {
@@ -977,8 +1025,11 @@ final class CallHttpTaskTests {
                 """
             )
         )
+            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
-            .cause()
+            .havingCause()
             .asInstanceOf(type(ApplicationFailure.class))
             .extracting(ApplicationFailure::getDetails)
             .extracting(details -> details.get(ErrorDescriptor.class))
@@ -1025,21 +1076,23 @@ final class CallHttpTaskTests {
                 ),
                 Map.of("segment", "orders", "count", 7, "active", true)
             )
-        ).isEqualTo(
-            new Execution(
-                Map.of(
-                    "method",
-                    "GET",
-                    "url",
-                    "/echo/orders/7/true",
-                    "headers",
-                    Map.of(),
-                    "body",
-                    ""
-                ),
-                List.of()
-            )
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Map.of(
+                        "method",
+                        "GET",
+                        "url",
+                        "/echo/orders/7/true",
+                        "headers",
+                        Map.of(),
+                        "body",
+                        ""
+                    ),
+                    List.of()
+                )
+            );
     }
 
     @Test
@@ -1075,20 +1128,22 @@ final class CallHttpTaskTests {
                 ),
                 Map.of("segment", "orders", "count", 7, "active", true)
             )
-        ).isEqualTo(
-            new Execution(
-                Map.of(
-                    "method",
-                    "GET",
-                    "url",
-                    "/echo/orders/7/true",
-                    "headers",
-                    Map.of(),
-                    "body",
-                    ""
-                ),
-                List.of()
-            )
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Map.of(
+                        "method",
+                        "GET",
+                        "url",
+                        "/echo/orders/7/true",
+                        "headers",
+                        Map.of(),
+                        "body",
+                        ""
+                    ),
+                    List.of()
+                )
+            );
     }
 }

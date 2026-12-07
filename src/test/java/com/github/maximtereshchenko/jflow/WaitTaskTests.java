@@ -1,7 +1,6 @@
 package com.github.maximtereshchenko.jflow;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.InstanceOfAssertFactories.type;
 
 import com.fasterxml.jackson.core.JsonPointer;
@@ -12,6 +11,7 @@ import java.net.URI;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutionException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
@@ -21,40 +21,42 @@ final class WaitTaskTests {
     @Test
     void givenExpressionDuration_thenTimerEqualsDuration(Workflows workflows)
         throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        var execution = workflows.execution(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "waitAWhile": {
-                        "wait": "${ .delay }"
-                      }
-                    }
-                  ]
+                  "waitAWhile": {
+                    "wait": "${ .delay }"
+                  }
                 }
-                """,
-                Map.of("delay", "PT5S")
-            )
-        ).isEqualTo(
-            new Execution(
-                Map.of("delay", "PT5S"),
-                List.of(Duration.parse("PT5S"))
-            )
+              ]
+            }
+            """,
+            Map.of("delay", "PT5S")
         );
+        workflows.wait(Duration.ofSeconds(5));
+        assertThat(execution)
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Map.of("delay", "PT5S"),
+                    List.of(Duration.ofSeconds(5))
+                )
+            );
     }
 
     @Test
     void givenExpressionEvaluatingToInvalidDuration_thenWorkflowFaults(
         Workflows workflows
-    ) {
-        assertThatThrownBy(() ->
+    ) throws IOException {
+        assertThat(
             workflows.execution(
                 """
                 {
@@ -76,8 +78,11 @@ final class WaitTaskTests {
                 Map.of("delay", "soon")
             )
         )
+            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
-            .cause()
+            .havingCause()
             .asInstanceOf(type(ApplicationFailure.class))
             .extracting(ApplicationFailure::getDetails)
             .extracting(details -> details.get(ErrorDescriptor.class))
@@ -97,8 +102,8 @@ final class WaitTaskTests {
     @Test
     void givenExpressionEvaluatingToNonString_thenWorkflowFaults(
         Workflows workflows
-    ) {
-        assertThatThrownBy(() ->
+    ) throws IOException {
+        assertThat(
             workflows.execution(
                 """
                 {
@@ -120,8 +125,11 @@ final class WaitTaskTests {
                 Map.of("delay", 5)
             )
         )
+            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
-            .cause()
+            .havingCause()
             .asInstanceOf(type(ApplicationFailure.class))
             .extracting(ApplicationFailure::getDetails)
             .extracting(details -> details.get(ErrorDescriptor.class))
@@ -142,10 +150,9 @@ final class WaitTaskTests {
     }
 
     @Test
-    void givenExpressionEvaluatingToNull_thenWorkflowFaults(
-        Workflows workflows
-    ) {
-        assertThatThrownBy(() ->
+    void givenExpressionEvaluatingToNull_thenWorkflowFaults(Workflows workflows)
+        throws IOException {
+        assertThat(
             workflows.execution(
                 """
                 {
@@ -166,8 +173,11 @@ final class WaitTaskTests {
                 """
             )
         )
+            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
-            .cause()
+            .havingCause()
             .asInstanceOf(type(ApplicationFailure.class))
             .extracting(ApplicationFailure::getDetails)
             .extracting(details -> details.get(ErrorDescriptor.class))
@@ -190,49 +200,52 @@ final class WaitTaskTests {
     @Test
     void givenInlineDuration_thenTimerEqualsDuration(Workflows workflows)
         throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        var execution = workflows.execution(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "waitAWhile": {
-                        "wait": {
-                          "days": 1,
-                          "hours": 2,
-                          "minutes": 3,
-                          "seconds": 4,
-                          "milliseconds": 5
-                        }
-                      }
+                  "waitAWhile": {
+                    "wait": {
+                      "days": 1,
+                      "hours": 2,
+                      "minutes": 3,
+                      "seconds": 4,
+                      "milliseconds": 5
                     }
-                  ]
+                  }
                 }
-                """
-            )
-        ).isEqualTo(
-            new Execution(
-                Map.of(),
-                List.of(
-                    Duration.ofDays(1)
-                        .plusHours(2)
-                        .plusMinutes(3)
-                        .plusSeconds(4)
-                        .plusMillis(5)
-                )
-            )
+              ]
+            }
+            """
         );
+        workflows.wait(Duration.ofDays(2));
+        assertThat(execution)
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Map.of(),
+                    List.of(
+                        Duration.ofDays(1)
+                            .plusHours(2)
+                            .plusMinutes(3)
+                            .plusSeconds(4)
+                            .plusMillis(5)
+                    )
+                )
+            );
     }
 
     @Test
-    void givenInvalidExpressionSyntax_thenWorkflowFaults(Workflows workflows) {
-        assertThatThrownBy(() ->
+    void givenInvalidExpressionSyntax_thenWorkflowFaults(Workflows workflows)
+        throws IOException {
+        assertThat(
             workflows.execution(
                 """
                 {
@@ -254,8 +267,11 @@ final class WaitTaskTests {
                 Map.of("delay", "PT5S")
             )
         )
+            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
-            .cause()
+            .havingCause()
             .asInstanceOf(type(ApplicationFailure.class))
             .extracting(ApplicationFailure::getDetails)
             .extracting(details -> details.get(ErrorDescriptor.class))
@@ -275,63 +291,73 @@ final class WaitTaskTests {
     @Test
     void givenIsoLiteralDuration_thenTimerEqualsDuration(Workflows workflows)
         throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        var execution = workflows.execution(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "waitAWhile": {
-                        "wait": "PT2H15M30S"
-                      }
-                    }
-                  ]
+                  "waitAWhile": {
+                    "wait": "PT2H15M30S"
+                  }
                 }
-                """
-            )
-        ).isEqualTo(
-            new Execution(Map.of(), List.of(Duration.parse("PT2H15M30S")))
+              ]
+            }
+            """
         );
+        workflows.wait(Duration.ofHours(3));
+        assertThat(execution)
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Map.of(),
+                    List.of(Duration.ofHours(2).plusMinutes(15).plusSeconds(30))
+                )
+            );
     }
 
     @Test
     void givenPartialInlineDuration_thenMissingFieldsAreZero(
         Workflows workflows
     ) throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        var execution = workflows.execution(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "waitAWhile": {
-                        "wait": {
-                          "seconds": 30
-                        }
-                      }
+                  "waitAWhile": {
+                    "wait": {
+                      "seconds": 30
                     }
-                  ]
+                  }
                 }
-                """
-            )
-        ).isEqualTo(new Execution(Map.of(), List.of(Duration.ofSeconds(30))));
+              ]
+            }
+            """
+        );
+        workflows.wait(Duration.ofSeconds(30));
+        assertThat(execution)
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(Map.of(), List.of(Duration.ofSeconds(30)))
+            );
     }
 
     @Test
-    void givenUnsupportedIsoDuration_thenWorkflowFaults(Workflows workflows) {
-        assertThatThrownBy(() ->
+    void givenUnsupportedIsoDuration_thenWorkflowFaults(Workflows workflows)
+        throws IOException {
+        assertThat(
             workflows.execution(
                 """
                 {
@@ -352,8 +378,11 @@ final class WaitTaskTests {
                 """
             )
         )
+            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
-            .cause()
+            .havingCause()
             .asInstanceOf(type(ApplicationFailure.class))
             .extracting(ApplicationFailure::getDetails)
             .extracting(details -> details.get(ErrorDescriptor.class))
@@ -373,35 +402,37 @@ final class WaitTaskTests {
     @Test
     void givenWait_thenOutputEqualsInput(Workflows workflows)
         throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        var execution = workflows.execution(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "waitAWhile": {
-                        "wait": {
-                          "seconds": 1
-                        }
-                      }
+                  "waitAWhile": {
+                    "wait": {
+                      "seconds": 1
                     }
-                  ]
+                  }
                 }
-                """,
-                Map.of("key", "value")
-            )
-        ).isEqualTo(
-            new Execution(
-                Map.of("key", "value"),
-                List.of(Duration.ofSeconds(1))
-            )
+              ]
+            }
+            """,
+            Map.of("key", "value")
         );
+        workflows.wait(Duration.ofSeconds(1));
+        assertThat(execution)
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Map.of("key", "value"),
+                    List.of(Duration.ofSeconds(1))
+                )
+            );
     }
 
     @Test
@@ -429,6 +460,8 @@ final class WaitTaskTests {
                 }
                 """
             )
-        ).isEqualTo(new Execution(Map.of(), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of(), List.of()));
     }
 }

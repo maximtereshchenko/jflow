@@ -1,7 +1,6 @@
 package com.github.maximtereshchenko.jflow;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.InstanceOfAssertFactories.type;
 
 import com.fasterxml.jackson.core.JsonPointer;
@@ -9,8 +8,10 @@ import io.temporal.client.WorkflowFailedException;
 import io.temporal.failure.ApplicationFailure;
 import java.io.IOException;
 import java.net.URI;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutionException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
@@ -57,18 +58,20 @@ final class ForTaskTests {
                 }
                 """
             )
-        ).isEqualTo(
-            new Execution(
-                Map.of(
-                    "steps",
-                    List.of(
-                        Map.of("pet", "cat", "position", 0),
-                        Map.of("pet", "dog", "position", 1)
-                    )
-                ),
-                List.of()
-            )
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Map.of(
+                        "steps",
+                        List.of(
+                            Map.of("pet", "cat", "position", 0),
+                            Map.of("pet", "dog", "position", 1)
+                        )
+                    ),
+                    List.of()
+                )
+            );
     }
 
     @Test
@@ -107,7 +110,9 @@ final class ForTaskTests {
                 """,
                 Map.of("steps", List.of(1))
             )
-        ).isEqualTo(new Execution(Map.of("steps", List.of(1)), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("steps", List.of(1)), List.of()));
     }
 
     @Test
@@ -162,7 +167,9 @@ final class ForTaskTests {
                 }
                 """
             )
-        ).isEqualTo(new Execution(Map.of("stoppedAt", "stop"), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("stoppedAt", "stop"), List.of()));
     }
 
     @Test
@@ -223,12 +230,14 @@ final class ForTaskTests {
                 }
                 """
             )
-        ).isEqualTo(
-            new Execution(
-                Map.of("result", List.of(1, 3), "completed", true),
-                List.of()
-            )
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Map.of("result", List.of(1, 3), "completed", true),
+                    List.of()
+                )
+            );
     }
 
     @Test
@@ -289,12 +298,14 @@ final class ForTaskTests {
                 }
                 """
             )
-        ).isEqualTo(
-            new Execution(
-                Map.of("log", List.of("a:1", "a:3", "b:1", "b:3")),
-                List.of()
-            )
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Map.of("log", List.of("a:1", "a:3", "b:1", "b:3")),
+                    List.of()
+                )
+            );
     }
 
     @Test
@@ -347,17 +358,19 @@ final class ForTaskTests {
                 """,
                 Map.of("key", "value")
             )
-        ).isEqualTo(
-            new Execution(
-                Map.of(
-                    "transformed",
-                    "yes",
-                    "steps",
-                    List.of(List.of("a", 0), List.of("b", 1))
-                ),
-                List.of()
-            )
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Map.of(
+                        "transformed",
+                        "yes",
+                        "steps",
+                        List.of(List.of("a", 0), List.of("b", 1))
+                    ),
+                    List.of()
+                )
+            );
     }
 
     @Test
@@ -396,16 +409,18 @@ final class ForTaskTests {
                 """,
                 Map.of("items", List.of("a", "b"))
             )
-        ).isEqualTo(
-            new Execution(Map.of("steps", List.of("a", "b")), List.of())
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(Map.of("steps", List.of("a", "b")), List.of())
+            );
     }
 
     @Test
     void givenInExpressionEvaluatingToNull_thenWorkflowFaults(
         Workflows workflows
-    ) {
-        assertThatThrownBy(() ->
+    ) throws IOException {
+        assertThat(
             workflows.execution(
                 """
                 {
@@ -430,8 +445,11 @@ final class ForTaskTests {
                 """
             )
         )
+            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
-            .cause()
+            .havingCause()
             .asInstanceOf(type(ApplicationFailure.class))
             .extracting(ApplicationFailure::getDetails)
             .extracting(details -> details.get(ErrorDescriptor.class))
@@ -454,8 +472,8 @@ final class ForTaskTests {
     @Test
     void givenInExpressionEvaluatingToObject_thenWorkflowFaults(
         Workflows workflows
-    ) {
-        assertThatThrownBy(() ->
+    ) throws IOException {
+        assertThat(
             workflows.execution(
                 """
                 {
@@ -481,8 +499,11 @@ final class ForTaskTests {
                 Map.of("items", Map.of("key", "value"))
             )
         )
+            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
-            .cause()
+            .havingCause()
             .asInstanceOf(type(ApplicationFailure.class))
             .extracting(ApplicationFailure::getDetails)
             .extracting(details -> details.get(ErrorDescriptor.class))
@@ -507,8 +528,8 @@ final class ForTaskTests {
     @Test
     void givenInExpressionEvaluatingToString_thenWorkflowFaults(
         Workflows workflows
-    ) {
-        assertThatThrownBy(() ->
+    ) throws IOException {
+        assertThat(
             workflows.execution(
                 """
                 {
@@ -534,8 +555,11 @@ final class ForTaskTests {
                 Map.of("items", "abc")
             )
         )
+            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
-            .cause()
+            .havingCause()
             .asInstanceOf(type(ApplicationFailure.class))
             .extracting(ApplicationFailure::getDetails)
             .extracting(details -> details.get(ErrorDescriptor.class))
@@ -593,9 +617,11 @@ final class ForTaskTests {
                 }
                 """
             )
-        ).isEqualTo(
-            new Execution(Map.of("steps", List.of(1, 2, 3)), List.of())
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(Map.of("steps", List.of(1, 2, 3)), List.of())
+            );
     }
 
     @Test
@@ -637,9 +663,11 @@ final class ForTaskTests {
                 """,
                 Map.of("order", Map.of("items", List.of(1, 2, 3)))
             )
-        ).isEqualTo(
-            new Execution(Map.of("steps", List.of(1, 2, 3)), List.of())
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(Map.of("steps", List.of(1, 2, 3)), List.of())
+            );
     }
 
     @Test
@@ -685,7 +713,9 @@ final class ForTaskTests {
                 """,
                 Map.of("stop", false, "wrapper", Map.of("stop", true))
             )
-        ).isEqualTo(new Execution(Map.of("stop", true), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("stop", true), List.of()));
     }
 
     @Test
@@ -733,12 +763,14 @@ final class ForTaskTests {
                 }
                 """
             )
-        ).isEqualTo(
-            new Execution(
-                Map.of("steps", List.of("a1", "a2", "b1", "b2")),
-                List.of()
-            )
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Map.of("steps", List.of("a1", "a2", "b1", "b2")),
+                    List.of()
+                )
+            );
     }
 
     @Test
@@ -793,20 +825,22 @@ final class ForTaskTests {
                 }
                 """
             )
-        ).isEqualTo(
-            new Execution(
-                Map.of(
-                    "steps",
-                    List.of(
-                        List.of(1, "a"),
-                        List.of(1, "b"),
-                        List.of(2, "a"),
-                        List.of(2, "b")
-                    )
-                ),
-                List.of()
-            )
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Map.of(
+                        "steps",
+                        List.of(
+                            List.of(1, "a"),
+                            List.of(1, "b"),
+                            List.of(2, "a"),
+                            List.of(2, "b")
+                        )
+                    ),
+                    List.of()
+                )
+            );
     }
 
     @Test
@@ -848,9 +882,11 @@ final class ForTaskTests {
                 }
                 """
             )
-        ).isEqualTo(
-            new Execution(Map.of("steps", List.of(0, 1, 2)), List.of())
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(Map.of("steps", List.of(0, 1, 2)), List.of())
+            );
     }
 
     @Test
@@ -894,7 +930,11 @@ final class ForTaskTests {
                 }
                 """
             )
-        ).isEqualTo(new Execution(Map.of("steps", List.of(1, 2)), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(Map.of("steps", List.of(1, 2)), List.of())
+            );
     }
 
     @Test
@@ -936,14 +976,16 @@ final class ForTaskTests {
                 }
                 """
             )
-        ).isEqualTo(new Execution(Map.of("last", 3), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("last", 3), List.of()));
     }
 
     @Test
     void givenTaskAfterForTask_thenLoopVariablesAreNotAvailable(
         Workflows workflows
-    ) {
-        assertThatThrownBy(() ->
+    ) throws IOException {
+        assertThat(
             workflows.execution(
                 """
                 {
@@ -977,8 +1019,11 @@ final class ForTaskTests {
                 """
             )
         )
+            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
-            .cause()
+            .havingCause()
             .asInstanceOf(type(ApplicationFailure.class))
             .extracting(ApplicationFailure::getDetails)
             .extracting(details -> details.get(ErrorDescriptor.class))
@@ -1040,12 +1085,17 @@ final class ForTaskTests {
                 }
                 """
             )
-        ).isEqualTo(new Execution(Map.of("steps", List.of(1, 2)), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(Map.of("steps", List.of(1, 2)), List.of())
+            );
     }
 
     @Test
-    void givenWhileEvaluatingToNull_thenWorkflowFaults(Workflows workflows) {
-        assertThatThrownBy(() ->
+    void givenWhileEvaluatingToNull_thenWorkflowFaults(Workflows workflows)
+        throws IOException {
+        assertThat(
             workflows.execution(
                 """
                 {
@@ -1073,8 +1123,11 @@ final class ForTaskTests {
                 """
             )
         )
+            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
-            .cause()
+            .havingCause()
             .asInstanceOf(type(ApplicationFailure.class))
             .extracting(ApplicationFailure::getDetails)
             .extracting(details -> details.get(ErrorDescriptor.class))
@@ -1095,8 +1148,9 @@ final class ForTaskTests {
     }
 
     @Test
-    void givenWhileEvaluatingToNumber_thenWorkflowFaults(Workflows workflows) {
-        assertThatThrownBy(() ->
+    void givenWhileEvaluatingToNumber_thenWorkflowFaults(Workflows workflows)
+        throws IOException {
+        assertThat(
             workflows.execution(
                 """
                 {
@@ -1125,8 +1179,11 @@ final class ForTaskTests {
                 Map.of("run", 1)
             )
         )
+            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
-            .cause()
+            .havingCause()
             .asInstanceOf(type(ApplicationFailure.class))
             .extracting(ApplicationFailure::getDetails)
             .extracting(details -> details.get(ErrorDescriptor.class))
@@ -1147,8 +1204,9 @@ final class ForTaskTests {
     }
 
     @Test
-    void givenWhileEvaluatingToString_thenWorkflowFaults(Workflows workflows) {
-        assertThatThrownBy(() ->
+    void givenWhileEvaluatingToString_thenWorkflowFaults(Workflows workflows)
+        throws IOException {
+        assertThat(
             workflows.execution(
                 """
                 {
@@ -1177,8 +1235,11 @@ final class ForTaskTests {
                 Map.of("run", "true")
             )
         )
+            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
-            .cause()
+            .havingCause()
             .asInstanceOf(type(ApplicationFailure.class))
             .extracting(ApplicationFailure::getDetails)
             .extracting(details -> details.get(ErrorDescriptor.class))
@@ -1237,7 +1298,9 @@ final class ForTaskTests {
                 """,
                 Map.of("run", false)
             )
-        ).isEqualTo(new Execution(Map.of("run", false), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("run", false), List.of()));
     }
 
     @Test
@@ -1281,7 +1344,11 @@ final class ForTaskTests {
                 }
                 """
             )
-        ).isEqualTo(new Execution(Map.of("steps", List.of(1, 2)), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(Map.of("steps", List.of(1, 2)), List.of())
+            );
     }
 
     @Test
@@ -1325,6 +1392,10 @@ final class ForTaskTests {
                 }
                 """
             )
-        ).isEqualTo(new Execution(Map.of("steps", List.of(1, 2)), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(Map.of("steps", List.of(1, 2)), List.of())
+            );
     }
 }

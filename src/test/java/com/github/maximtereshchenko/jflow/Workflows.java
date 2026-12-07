@@ -4,35 +4,43 @@ import io.serverlessworkflow.api.WorkflowFormat;
 import io.serverlessworkflow.api.WorkflowReader;
 import io.temporal.client.WorkflowClient;
 import io.temporal.client.WorkflowOptions;
+import io.temporal.testing.TestWorkflowEnvironment;
 import io.temporal.worker.Worker;
 import java.io.IOException;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 
 final class Workflows {
 
     private final InMemoryWorkflowDefinitionsActivity inMemorySpecificationActivity;
+    private final TestWorkflowEnvironment testWorkflowEnvironment;
     private final Worker worker;
     private final WorkflowClient workflowClient;
 
     Workflows(
+        TestWorkflowEnvironment testWorkflowEnvironment,
         Worker worker,
         WorkflowClient workflowClient,
         InMemoryWorkflowDefinitionsActivity inMemorySpecificationActivity
     ) {
+        this.testWorkflowEnvironment = testWorkflowEnvironment;
         this.worker = worker;
         this.workflowClient = workflowClient;
         this.inMemorySpecificationActivity = inMemorySpecificationActivity;
     }
 
-    Execution execution(String specification) throws IOException {
+    CompletableFuture<Execution> execution(String specification)
+        throws IOException {
         return execution(specification, Map.of());
     }
 
-    Execution execution(String specification, Map<String, Object> input)
-        throws IOException {
+    CompletableFuture<Execution> execution(
+        String specification,
+        Map<String, Object> input
+    ) throws IOException {
         var workflowSpecification = WorkflowReader.readWorkflowFromString(
             specification,
             WorkflowFormat.JSON
@@ -50,10 +58,15 @@ final class Workflows {
                 .build()
         );
         var workflowExecution = workflow.start(input);
-        return new Execution(
-            workflow.getResult(Object.class),
-            timers(workflowExecution.getWorkflowId())
-        );
+        return workflow
+            .getResultAsync(Object.class)
+            .thenApply(result ->
+                new Execution(result, timers(workflowExecution.getWorkflowId()))
+            );
+    }
+
+    void wait(Duration duration) {
+        testWorkflowEnvironment.sleep(duration);
     }
 
     private List<Duration> timers(String workflowId) {

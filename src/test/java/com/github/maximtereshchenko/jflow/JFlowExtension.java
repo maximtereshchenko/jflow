@@ -32,6 +32,7 @@ final class JFlowExtension implements ParameterResolver, BeforeEachCallback {
             .put(
                 Workflows.class,
                 new Workflows(
+                    testWorkflowEnvironment,
                     testWorkflowEnvironment.newWorker("task-queue"),
                     testWorkflowEnvironment.getWorkflowClient(),
                     inMemoryWorkflowDefinitionsActivity

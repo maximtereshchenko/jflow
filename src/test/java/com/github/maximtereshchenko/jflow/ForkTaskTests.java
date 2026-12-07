@@ -1,7 +1,6 @@
 package com.github.maximtereshchenko.jflow;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.InstanceOfAssertFactories.type;
 
 import com.fasterxml.jackson.core.JsonPointer;
@@ -12,6 +11,7 @@ import java.net.URI;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutionException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
@@ -55,85 +55,91 @@ final class ForkTaskTests {
                 """,
                 Map.of("value", "shared")
             )
-        ).isEqualTo(new Execution(List.of("shared-1", "shared-2"), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(List.of("shared-1", "shared-2"), List.of())
+            );
     }
 
     @Test
     void givenBranchesExportingToContext_thenSiblingBranchesSeeIsolatedContext(
         Workflows workflows
     ) throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        var execution = workflows.execution(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "parallel": {
-                        "fork": {
-                          "branches": [
-                            {
-                              "first": {
-                                "do": [
-                                  {
-                                    "writeContext": {
-                                      "set": {
-                                        "fromFirst": true
-                                      },
-                                      "export": {
-                                        "as": "${ $context + . }"
-                                      }
-                                    }
+                  "parallel": {
+                    "fork": {
+                      "branches": [
+                        {
+                          "first": {
+                            "do": [
+                              {
+                                "writeContext": {
+                                  "set": {
+                                    "fromFirst": true
                                   },
-                                  {
-                                    "readContext": {
-                                      "set": "${ $context }"
-                                    }
+                                  "export": {
+                                    "as": "${ $context + . }"
                                   }
-                                ]
+                                }
+                              },
+                              {
+                                "readContext": {
+                                  "set": "${ $context }"
+                                }
                               }
-                            },
-                            {
-                              "second": {
-                                "do": [
-                                  {
-                                    "delay": {
-                                      "wait": {
-                                        "seconds": 1
-                                      }
-                                    }
-                                  },
-                                  {
-                                    "readContext": {
-                                      "set": "${ $context }"
-                                    }
+                            ]
+                          }
+                        },
+                        {
+                          "second": {
+                            "do": [
+                              {
+                                "delay": {
+                                  "wait": {
+                                    "seconds": 1
                                   }
-                                ]
+                                }
+                              },
+                              {
+                                "readContext": {
+                                  "set": "${ $context }"
+                                }
                               }
-                            }
-                          ]
+                            ]
+                          }
                         }
-                      }
+                      ]
                     }
-                  ]
+                  }
                 }
-                """,
-                Map.of("initial", "value")
-            )
-        ).isEqualTo(
-            new Execution(
-                List.of(
-                    Map.of("initial", "value", "fromFirst", true),
-                    Map.of("initial", "value")
-                ),
-                List.of(Duration.ofSeconds(1))
-            )
+              ]
+            }
+            """,
+            Map.of("initial", "value")
         );
+        workflows.wait(Duration.ofSeconds(1));
+        assertThat(execution)
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    List.of(
+                        Map.of("initial", "value", "fromFirst", true),
+                        Map.of("initial", "value")
+                    ),
+                    List.of(Duration.ofSeconds(1))
+                )
+            );
     }
 
     @Test
@@ -184,23 +190,25 @@ final class ForkTaskTests {
                 }
                 """
             )
-        ).isEqualTo(
-            new Execution(
-                List.of(
-                    Map.of("branch", "first"),
-                    Map.of("branch", "second"),
-                    Map.of("branch", "third")
-                ),
-                List.of()
-            )
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    List.of(
+                        Map.of("branch", "first"),
+                        Map.of("branch", "second"),
+                        Map.of("branch", "third")
+                    ),
+                    List.of()
+                )
+            );
     }
 
     @Test
     void givenBranchFaulting_thenWorkflowFaultsWithBranchError(
         Workflows workflows
-    ) {
-        assertThatThrownBy(() ->
+    ) throws IOException {
+        assertThat(
             workflows.execution(
                 """
                 {
@@ -236,8 +244,11 @@ final class ForkTaskTests {
                 """
             )
         )
+            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
-            .cause()
+            .havingCause()
             .asInstanceOf(type(ApplicationFailure.class))
             .extracting(ApplicationFailure::getDetails)
             .extracting(details -> details.get(ErrorDescriptor.class))
@@ -260,59 +271,61 @@ final class ForkTaskTests {
     void givenCompeteFalseAndSlowFirstBranch_thenDeclarationOrderIsPreserved(
         Workflows workflows
     ) throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        var execution = workflows.execution(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "parallel": {
-                        "fork": {
-                          "compete": false,
-                          "branches": [
-                            {
-                              "slowFirst": {
-                                "do": [
-                                  {
-                                    "delay": {
-                                      "wait": {
-                                        "seconds": 5
-                                      }
-                                    }
-                                  },
-                                  {
-                                    "result": {
-                                      "set": "first"
-                                    }
+                  "parallel": {
+                    "fork": {
+                      "compete": false,
+                      "branches": [
+                        {
+                          "slowFirst": {
+                            "do": [
+                              {
+                                "delay": {
+                                  "wait": {
+                                    "seconds": 5
                                   }
-                                ]
+                                }
+                              },
+                              {
+                                "result": {
+                                  "set": "first"
+                                }
                               }
-                            },
-                            {
-                              "fastSecond": {
-                                "set": "second"
-                              }
-                            }
-                          ]
+                            ]
+                          }
+                        },
+                        {
+                          "fastSecond": {
+                            "set": "second"
+                          }
                         }
-                      }
+                      ]
                     }
-                  ]
+                  }
                 }
-                """
-            )
-        ).isEqualTo(
-            new Execution(
-                List.of("first", "second"),
-                List.of(Duration.ofSeconds(5))
-            )
+              ]
+            }
+            """
         );
+        workflows.wait(Duration.ofSeconds(5));
+        assertThat(execution)
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    List.of("first", "second"),
+                    List.of(Duration.ofSeconds(5))
+                )
+            );
     }
 
     @Test
@@ -370,12 +383,14 @@ final class ForkTaskTests {
                 }
                 """
             )
-        ).isEqualTo(
-            new Execution(
-                Map.of("winner", "fast"),
-                List.of(Duration.ofSeconds(10))
-            )
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Map.of("winner", "fast"),
+                    List.of(Duration.ofSeconds(10))
+                )
+            );
     }
 
     @Test
@@ -441,12 +456,14 @@ final class ForkTaskTests {
                 }
                 """
             )
-        ).isEqualTo(
-            new Execution(
-                Map.of("winner", "fastEndBranch"),
-                List.of(Duration.ofSeconds(5))
-            )
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Map.of("winner", "fastEndBranch"),
+                    List.of(Duration.ofSeconds(5))
+                )
+            );
     }
 
     @Test
@@ -526,17 +543,19 @@ final class ForkTaskTests {
                 }
                 """
             )
-        ).isEqualTo(
-            new Execution(
-                Map.of(
-                    "winningBranch",
-                    "fastExitBranch",
-                    "continuedParent",
-                    true
-                ),
-                List.of(Duration.ofSeconds(5))
-            )
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Map.of(
+                        "winningBranch",
+                        "fastExitBranch",
+                        "continuedParent",
+                        true
+                    ),
+                    List.of(Duration.ofSeconds(5))
+                )
+            );
     }
 
     @Test
@@ -616,12 +635,14 @@ final class ForkTaskTests {
                 }
                 """
             )
-        ).isEqualTo(
-            new Execution(
-                Map.of("winner", "jumpingBranch", "from", "start"),
-                List.of(Duration.ofSeconds(5))
-            )
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Map.of("winner", "jumpingBranch", "from", "start"),
+                    List.of(Duration.ofSeconds(5))
+                )
+            );
     }
 
     @Test
@@ -652,7 +673,9 @@ final class ForkTaskTests {
                 """,
                 Map.of("key", "value")
             )
-        ).isEqualTo(new Execution(Map.of("key", "value"), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("key", "value"), List.of()));
     }
 
     @Test
@@ -683,7 +706,9 @@ final class ForkTaskTests {
                 """,
                 Map.of("key", "value")
             )
-        ).isEqualTo(new Execution(Map.of("key", "value"), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("key", "value"), List.of()));
     }
 
     @Test
@@ -741,89 +766,93 @@ final class ForkTaskTests {
                 """,
                 Map.of("steps", List.of(0))
             )
-        ).isEqualTo(
-            new Execution(
-                List.of(
-                    Map.of("steps", List.of(0, 1, 2)),
-                    Map.of("steps", List.of(0, 99))
-                ),
-                List.of()
-            )
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    List.of(
+                        Map.of("steps", List.of(0, 1, 2)),
+                        Map.of("steps", List.of(0, 99))
+                    ),
+                    List.of()
+                )
+            );
     }
 
     @Test
     void givenNonCompetingForkWithNestedEnd_thenCollectsAllBranchesAndEndsBeforeAfterFork(
         Workflows workflows
     ) throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        var execution = workflows.execution(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "parallel": {
-                        "fork": {
-                          "compete": false,
-                          "branches": [
-                            {
-                              "fastEndBranch": {
-                                "set": {
-                                  "endedBy": "fastEndBranch"
-                                },
-                                "then": "end"
-                              }
+                  "parallel": {
+                    "fork": {
+                      "compete": false,
+                      "branches": [
+                        {
+                          "fastEndBranch": {
+                            "set": {
+                              "endedBy": "fastEndBranch"
                             },
-                            {
-                              "slowBranch": {
-                                "do": [
-                                  {
-                                    "delay": {
-                                      "wait": {
-                                        "seconds": 5
-                                      }
-                                    }
-                                  },
-                                  {
-                                    "finishSlow": {
-                                      "set": {
-                                        "endedBy": "slowBranch"
-                                      }
-                                    }
+                            "then": "end"
+                          }
+                        },
+                        {
+                          "slowBranch": {
+                            "do": [
+                              {
+                                "delay": {
+                                  "wait": {
+                                    "seconds": 5
                                   }
-                                ]
+                                }
+                              },
+                              {
+                                "finishSlow": {
+                                  "set": {
+                                    "endedBy": "slowBranch"
+                                  }
+                                }
                               }
-                            }
-                          ]
+                            ]
+                          }
                         }
-                      }
-                    },
-                    {
-                      "afterFork": {
-                        "set": {
-                          "reachedAfterFork": true
-                        }
-                      }
+                      ]
                     }
-                  ]
+                  }
+                },
+                {
+                  "afterFork": {
+                    "set": {
+                      "reachedAfterFork": true
+                    }
+                  }
                 }
-                """
-            )
-        ).isEqualTo(
-            new Execution(
-                List.of(
-                    Map.of("endedBy", "fastEndBranch"),
-                    Map.of("endedBy", "slowBranch")
-                ),
-                List.of(Duration.ofSeconds(5))
-            )
+              ]
+            }
+            """
         );
+        workflows.wait(Duration.ofSeconds(5));
+        assertThat(execution)
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    List.of(
+                        Map.of("endedBy", "fastEndBranch"),
+                        Map.of("endedBy", "slowBranch")
+                    ),
+                    List.of(Duration.ofSeconds(5))
+                )
+            );
     }
 
     @Test
@@ -884,15 +913,17 @@ final class ForkTaskTests {
                 }
                 """
             )
-        ).isEqualTo(
-            new Execution(
-                List.of(
-                    Map.of("branch", 1, "step", "first"),
-                    Map.of("branch", 2)
-                ),
-                List.of()
-            )
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    List.of(
+                        Map.of("branch", 1, "step", "first"),
+                        Map.of("branch", 2)
+                    ),
+                    List.of()
+                )
+            );
     }
 
     @Test
@@ -959,14 +990,16 @@ final class ForkTaskTests {
                 }
                 """
             )
-        ).isEqualTo(
-            new Execution(
-                List.of(
-                    Map.of("branch", 1, "jumpedFrom", "start"),
-                    Map.of("branch", 2)
-                ),
-                List.of()
-            )
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    List.of(
+                        Map.of("branch", 1, "jumpedFrom", "start"),
+                        Map.of("branch", 2)
+                    ),
+                    List.of()
+                )
+            );
     }
 }

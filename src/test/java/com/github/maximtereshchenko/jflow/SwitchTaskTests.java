@@ -1,7 +1,6 @@
 package com.github.maximtereshchenko.jflow;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.InstanceOfAssertFactories.type;
 
 import com.fasterxml.jackson.core.JsonPointer;
@@ -9,8 +8,10 @@ import io.temporal.client.WorkflowFailedException;
 import io.temporal.failure.ApplicationFailure;
 import java.io.IOException;
 import java.net.URI;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutionException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 
@@ -55,7 +56,9 @@ final class SwitchTaskTests {
                 }
                 """
             )
-        ).isEqualTo(new Execution(Map.of("reached", true), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("reached", true), List.of()));
     }
 
     @Test
@@ -97,7 +100,9 @@ final class SwitchTaskTests {
                 """,
                 Map.of("stop", true)
             )
-        ).isEqualTo(new Execution(Map.of("stop", true), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("stop", true), List.of()));
     }
 
     @Test
@@ -153,12 +158,14 @@ final class SwitchTaskTests {
                 """,
                 Map.of("exitScope", true)
             )
-        ).isEqualTo(
-            new Execution(
-                Map.of("continuedParent", true, "exitScope", true),
-                List.of()
-            )
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Map.of("continuedParent", true, "exitScope", true),
+                    List.of()
+                )
+            );
     }
 
     @Test
@@ -213,7 +220,9 @@ final class SwitchTaskTests {
                 """,
                 Map.of("match", true)
             )
-        ).isEqualTo(new Execution(Map.of("branch", "specific"), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("branch", "specific"), List.of()));
     }
 
     @Test
@@ -268,7 +277,9 @@ final class SwitchTaskTests {
                 """,
                 Map.of("type", "b")
             )
-        ).isEqualTo(new Execution(Map.of("handled", "b"), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("handled", "b"), List.of()));
     }
 
     @Test
@@ -324,7 +335,9 @@ final class SwitchTaskTests {
                 """,
                 Map.of("score", 20)
             )
-        ).isEqualTo(new Execution(Map.of("selected", "first"), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("selected", "first"), List.of()));
     }
 
     @Test
@@ -375,12 +388,14 @@ final class SwitchTaskTests {
                 """,
                 Map.of("flag", false)
             )
-        ).isEqualTo(
-            new Execution(
-                Map.of("continued", true, "original", false),
-                List.of()
-            )
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(
+                    Map.of("continued", true, "original", false),
+                    List.of()
+                )
+            );
     }
 
     @Test
@@ -415,7 +430,9 @@ final class SwitchTaskTests {
                 """,
                 Map.of("key", "value")
             )
-        ).isEqualTo(new Execution(Map.of("key", "value"), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("key", "value"), List.of()));
     }
 
     @Test
@@ -470,7 +487,9 @@ final class SwitchTaskTests {
                 """,
                 Map.of("status", "unknown")
             )
-        ).isEqualTo(new Execution(Map.of("branch", "default"), List.of()));
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(new Execution(Map.of("branch", "default"), List.of()));
     }
 
     @Test
@@ -512,16 +531,18 @@ final class SwitchTaskTests {
                 """,
                 Map.of("user", "alice")
             )
-        ).isEqualTo(
-            new Execution(Map.of("greeting", "Hello, alice"), List.of())
-        );
+        )
+            .succeedsWithin(Duration.ofSeconds(10))
+            .isEqualTo(
+                new Execution(Map.of("greeting", "Hello, alice"), List.of())
+            );
     }
 
     @Test
     void givenWhenEvaluatingToNonBoolean_thenWorkflowFaultsWithValidationError(
         Workflows workflows
-    ) {
-        assertThatThrownBy(() ->
+    ) throws IOException {
+        assertThat(
             workflows.execution(
                 """
                 {
@@ -555,8 +576,11 @@ final class SwitchTaskTests {
                 Map.of("condition", "true")
             )
         )
+            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
-            .cause()
+            .havingCause()
             .asInstanceOf(type(ApplicationFailure.class))
             .extracting(ApplicationFailure::getDetails)
             .extracting(details -> details.get(ErrorDescriptor.class))
