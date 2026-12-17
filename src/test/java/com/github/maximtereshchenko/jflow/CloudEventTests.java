@@ -241,6 +241,8 @@ final class CloudEventTests {
                 new Execution(
                     List.of(
                         Map.of(
+                            "specversion",
+                            "1.0",
                             "id",
                             "123",
                             "source",
@@ -1135,6 +1137,8 @@ final class CloudEventTests {
                 new Execution(
                     List.of(
                         Map.of(
+                            "specversion",
+                            "1.0",
                             "id",
                             "inv-event-1",
                             "source",

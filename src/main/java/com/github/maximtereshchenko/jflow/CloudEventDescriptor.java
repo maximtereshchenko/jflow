@@ -4,8 +4,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import java.net.URI;
 import java.time.Instant;
 
-// todo specversion
 public record CloudEventDescriptor(
+    String specversion,
     String id,
     URI source,
     String type,

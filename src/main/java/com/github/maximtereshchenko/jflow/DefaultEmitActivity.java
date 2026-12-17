@@ -67,6 +67,7 @@ final class DefaultEmitActivity implements TaskExecution<EmitTask>, EmitActivity
                 .appendProperty("event")
                 .appendProperty("with");
             var cloudEventDescriptor = new CloudEventDescriptor(
+                "1.0",
                 id(eventProperties.getId()),
                 source(
                     eventProperties.getSource(),
