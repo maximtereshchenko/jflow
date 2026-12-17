@@ -60,13 +60,7 @@ final class TaskActivity<T extends TaskBase> {
             taskDefinition,
             startedTaskDescriptor.input(),
             taskScope,
-            () ->
-                executionResult(
-                    context,
-                    taskDefinition,
-                    startedTaskDescriptor,
-                    taskScope
-                )
+            () -> executionResult(context, taskDefinition, startedTaskDescriptor, taskScope)
         );
     }
 
@@ -101,14 +95,8 @@ final class TaskActivity<T extends TaskBase> {
                 FlowCommand.CONTINUE
             );
         }
-        var inputPointer = startedTaskDescriptor
-            .reference()
-            .appendProperty("input");
-        validation.validate(
-            inputPointer,
-            taskDefinition.getInput(),
-            startedTaskDescriptor.input()
-        );
+        var inputPointer = startedTaskDescriptor.reference().appendProperty("input");
+        validation.validate(inputPointer, taskDefinition.getInput(), startedTaskDescriptor.input());
         var transformedInput = transformation.transformed(
             inputPointer,
             taskDefinition.getInput(),
@@ -124,28 +112,17 @@ final class TaskActivity<T extends TaskBase> {
             taskScope
         );
         taskScope = taskScope.with(
-            new CompletedTaskDescriptor(
-                startedTaskDescriptor,
-                executionResult.output()
-            )
+            new CompletedTaskDescriptor(startedTaskDescriptor, executionResult.output())
         );
-        var outputPointer = startedTaskDescriptor
-            .reference()
-            .appendProperty("output");
+        var outputPointer = startedTaskDescriptor.reference().appendProperty("output");
         var transformedOutput = transformation.transformed(
             outputPointer,
             taskDefinition.getOutput(),
             executionResult.output(),
             taskScope
         );
-        validation.validate(
-            outputPointer,
-            taskDefinition.getOutput(),
-            transformedOutput
-        );
-        var exportPointer = startedTaskDescriptor
-            .reference()
-            .appendProperty("export");
+        validation.validate(outputPointer, taskDefinition.getOutput(), transformedOutput);
+        var exportPointer = startedTaskDescriptor.reference().appendProperty("export");
         var transformedContext = transformation
             .transformed(
                 exportPointer,
@@ -154,27 +131,17 @@ final class TaskActivity<T extends TaskBase> {
                 taskScope.withOutput(transformedOutput)
             )
             .orElse(executionResult.context());
-        validation.validate(
-            exportPointer,
-            taskDefinition.getExport(),
-            transformedContext
-        );
+        validation.validate(exportPointer, taskDefinition.getExport(), transformedContext);
         return new ExecutionResult(
             transformedContext,
             transformedOutput,
-            flowDirectives.propagated(
-                executionResult.flowDirective(),
-                taskDefinition.getThen()
-            )
+            flowDirectives.propagated(executionResult.flowDirective(), taskDefinition.getThen())
         );
     }
 
     private T taskDefinition(StartedTaskDescriptor startedTaskDescriptor) {
         try {
-            return objectMapper.treeToValue(
-                startedTaskDescriptor.definition(),
-                type
-            );
+            return objectMapper.treeToValue(startedTaskDescriptor.definition(), type);
         } catch (JsonProcessingException e) {
             throw applicationFailures.applicationFailure(
                 new ErrorDescriptor(

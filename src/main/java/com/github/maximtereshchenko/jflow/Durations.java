@@ -13,10 +13,7 @@ final class Durations {
     private final ApplicationFailures applicationFailures;
     private final SmartExpressions smartExpressions;
 
-    Durations(
-        SmartExpressions smartExpressions,
-        ApplicationFailures applicationFailures
-    ) {
+    Durations(SmartExpressions smartExpressions, ApplicationFailures applicationFailures) {
         this.smartExpressions = smartExpressions;
         this.applicationFailures = applicationFailures;
     }
@@ -42,9 +39,7 @@ final class Durations {
         }
         var durationLiteral = timeoutAfter.getDurationLiteral();
         if (durationLiteral != null) {
-            return Optional.of(
-                isoLiteralDuration(jsonPointer, durationLiteral)
-            );
+            return Optional.of(isoLiteralDuration(jsonPointer, durationLiteral));
         }
         return Optional.of(
             isoLiteralDuration(
@@ -59,10 +54,7 @@ final class Durations {
         );
     }
 
-    private Duration isoLiteralDuration(
-        JsonPointer jsonPointer,
-        String isoLiteral
-    ) {
+    private Duration isoLiteralDuration(JsonPointer jsonPointer, String isoLiteral) {
         try {
             return Duration.parse(isoLiteral);
         } catch (DateTimeParseException e) {
@@ -71,9 +63,7 @@ final class Durations {
                     Errors.VALIDATION,
                     jsonPointer,
                     "Invalid duration",
-                    "Could not parse ISO-8601 literal '%s'".formatted(
-                        isoLiteral
-                    )
+                    "Could not parse ISO-8601 literal '%s'".formatted(isoLiteral)
                 ),
                 e
             );

@@ -59,15 +59,9 @@ final class Timeouts {
         );
     }
 
-    private <T> T execute(
-        JsonPointer jsonPointer,
-        Supplier<T> supplier,
-        Duration timeout
-    ) {
+    private <T> T execute(JsonPointer jsonPointer, Supplier<T> supplier, Duration timeout) {
         var reference = new AtomicReference<T>();
-        var scope = Workflow.newCancellationScope(() ->
-            reference.set(supplier.get())
-        );
+        var scope = Workflow.newCancellationScope(() -> reference.set(supplier.get()));
         Workflow.newTimer(timeout).thenApply(_ -> {
             scope.cancel();
             return null;

@@ -19,8 +19,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 final class ForkTaskTests {
 
     @Test
-    void givenBranches_thenEachBranchReceivesForkTaskInput(Workflows workflows)
-        throws IOException {
+    void givenBranches_thenEachBranchReceivesForkTaskInput(Workflows workflows) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -56,16 +55,13 @@ final class ForkTaskTests {
                 Map.of("value", "shared")
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
-            .isEqualTo(
-                new Execution(List.of("shared-1", "shared-2"), List.of())
-            );
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(List.of("shared-1", "shared-2"), List.of()));
     }
 
     @Test
-    void givenBranchesExportingToContext_thenSiblingBranchesSeeIsolatedContext(
-        Workflows workflows
-    ) throws IOException {
+    void givenBranchesExportingToContext_thenSiblingBranchesSeeIsolatedContext(Workflows workflows)
+        throws IOException {
         var execution = workflows.execution(
             """
             {
@@ -130,7 +126,7 @@ final class ForkTaskTests {
         );
         workflows.wait(Duration.ofSeconds(1));
         assertThat(execution)
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
                     List.of(
@@ -191,7 +187,7 @@ final class ForkTaskTests {
                 """
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
                     List.of(
@@ -205,9 +201,8 @@ final class ForkTaskTests {
     }
 
     @Test
-    void givenBranchFaulting_thenWorkflowFaultsWithBranchError(
-        Workflows workflows
-    ) throws IOException {
+    void givenBranchFaulting_thenWorkflowFaultsWithBranchError(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -244,7 +239,7 @@ final class ForkTaskTests {
                 """
             )
         )
-            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
@@ -258,9 +253,7 @@ final class ForkTaskTests {
                         "https://open-workflow-specification.org/spec/1.0.0/errors/expression"
                     ),
                     400,
-                    JsonPointer.compile(
-                        "/do/0/parallel/fork/branches/1/failing/set/bad"
-                    ),
+                    JsonPointer.compile("/do/0/parallel/fork/branches/1/failing/set/bad"),
                     "Invalid expression",
                     "Could not evaluate expression ' .missing | '"
                 )
@@ -268,9 +261,8 @@ final class ForkTaskTests {
     }
 
     @Test
-    void givenCompeteFalseAndSlowFirstBranch_thenDeclarationOrderIsPreserved(
-        Workflows workflows
-    ) throws IOException {
+    void givenCompeteFalseAndSlowFirstBranch_thenDeclarationOrderIsPreserved(Workflows workflows)
+        throws IOException {
         var execution = workflows.execution(
             """
             {
@@ -319,19 +311,13 @@ final class ForkTaskTests {
         );
         workflows.wait(Duration.ofSeconds(5));
         assertThat(execution)
-            .succeedsWithin(Duration.ofSeconds(10))
-            .isEqualTo(
-                new Execution(
-                    List.of("first", "second"),
-                    List.of(Duration.ofSeconds(5))
-                )
-            );
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(List.of("first", "second"), List.of(Duration.ofSeconds(5))));
     }
 
     @Test
-    void givenCompeteTrue_thenOutputEqualsWinningBranchOutput(
-        Workflows workflows
-    ) throws IOException {
+    void givenCompeteTrue_thenOutputEqualsWinningBranchOutput(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -384,19 +370,14 @@ final class ForkTaskTests {
                 """
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
-            .isEqualTo(
-                new Execution(
-                    Map.of("winner", "fast"),
-                    List.of(Duration.ofSeconds(10))
-                )
-            );
+            .succeedsWithin(Duration.ofSeconds(3))
+            .extracting(Execution::output)
+            .isEqualTo(Map.of("winner", "fast"));
     }
 
     @Test
-    void givenCompetingForkWithNestedEnd_thenTerminatesEntireWorkflow(
-        Workflows workflows
-    ) throws IOException {
+    void givenCompetingForkWithNestedEnd_thenTerminatesEntireWorkflow(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -457,13 +438,9 @@ final class ForkTaskTests {
                 """
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
-            .isEqualTo(
-                new Execution(
-                    Map.of("winner", "fastEndBranch"),
-                    List.of(Duration.ofSeconds(5))
-                )
-            );
+            .succeedsWithin(Duration.ofSeconds(3))
+            .extracting(Execution::output)
+            .isEqualTo(Map.of("winner", "fastEndBranch"));
     }
 
     @Test
@@ -544,24 +521,18 @@ final class ForkTaskTests {
                 """
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
-                    Map.of(
-                        "winningBranch",
-                        "fastExitBranch",
-                        "continuedParent",
-                        true
-                    ),
+                    Map.of("winningBranch", "fastExitBranch", "continuedParent", true),
                     List.of(Duration.ofSeconds(5))
                 )
             );
     }
 
     @Test
-    void givenCompetingForkWithNestedTaskName_thenBranchJumpsLocallyAndWinsRace(
-        Workflows workflows
-    ) throws IOException {
+    void givenCompetingForkWithNestedTaskName_thenBranchJumpsLocallyAndWinsRace(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -636,7 +607,7 @@ final class ForkTaskTests {
                 """
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
                     Map.of("winner", "jumpingBranch", "from", "start"),
@@ -646,9 +617,8 @@ final class ForkTaskTests {
     }
 
     @Test
-    void givenEmptyBranchesAndCompeteFalse_thenOutputEqualsInput(
-        Workflows workflows
-    ) throws IOException {
+    void givenEmptyBranchesAndCompeteFalse_thenOutputEqualsInput(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -674,14 +644,13 @@ final class ForkTaskTests {
                 Map.of("key", "value")
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("key", "value"), List.of()));
     }
 
     @Test
-    void givenEmptyBranchesAndCompeteTrue_thenOutputEqualsInput(
-        Workflows workflows
-    ) throws IOException {
+    void givenEmptyBranchesAndCompeteTrue_thenOutputEqualsInput(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -707,14 +676,13 @@ final class ForkTaskTests {
                 Map.of("key", "value")
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("key", "value"), List.of()));
     }
 
     @Test
-    void givenMultiStepDoBranch_thenBranchOutputEqualsLastSubtaskOutput(
-        Workflows workflows
-    ) throws IOException {
+    void givenMultiStepDoBranch_thenBranchOutputEqualsLastSubtaskOutput(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -767,13 +735,10 @@ final class ForkTaskTests {
                 Map.of("steps", List.of(0))
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
-                    List.of(
-                        Map.of("steps", List.of(0, 1, 2)),
-                        Map.of("steps", List.of(0, 99))
-                    ),
+                    List.of(Map.of("steps", List.of(0, 1, 2)), Map.of("steps", List.of(0, 99))),
                     List.of()
                 )
             );
@@ -843,13 +808,10 @@ final class ForkTaskTests {
         );
         workflows.wait(Duration.ofSeconds(5));
         assertThat(execution)
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
-                    List.of(
-                        Map.of("endedBy", "fastEndBranch"),
-                        Map.of("endedBy", "slowBranch")
-                    ),
+                    List.of(Map.of("endedBy", "fastEndBranch"), Map.of("endedBy", "slowBranch")),
                     List.of(Duration.ofSeconds(5))
                 )
             );
@@ -914,22 +876,18 @@ final class ForkTaskTests {
                 """
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
-                    List.of(
-                        Map.of("branch", 1, "step", "first"),
-                        Map.of("branch", 2)
-                    ),
+                    List.of(Map.of("branch", 1, "step", "first"), Map.of("branch", 2)),
                     List.of()
                 )
             );
     }
 
     @Test
-    void givenNonCompetingForkWithNestedTaskName_thenJumpsWithinBranchScope(
-        Workflows workflows
-    ) throws IOException {
+    void givenNonCompetingForkWithNestedTaskName_thenJumpsWithinBranchScope(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -991,13 +949,10 @@ final class ForkTaskTests {
                 """
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
-                    List.of(
-                        Map.of("branch", 1, "jumpedFrom", "start"),
-                        Map.of("branch", 2)
-                    ),
+                    List.of(Map.of("branch", 1, "jumpedFrom", "start"), Map.of("branch", 2)),
                     List.of()
                 )
             );

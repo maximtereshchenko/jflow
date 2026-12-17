@@ -16,41 +16,26 @@ final class Validation {
     private final ApplicationFailures applicationFailures;
     private final ObjectMapper objectMapper;
 
-    Validation(
-        ApplicationFailures applicationFailures,
-        ObjectMapper objectMapper
-    ) {
+    Validation(ApplicationFailures applicationFailures, ObjectMapper objectMapper) {
         this.applicationFailures = applicationFailures;
         this.objectMapper = objectMapper;
     }
 
-    void validate(
-        JsonPointer jsonPointer,
-        Export exportDefinition,
-        JsonNode context
-    ) {
+    void validate(JsonPointer jsonPointer, Export exportDefinition, JsonNode context) {
         if (exportDefinition == null) {
             return;
         }
         validate(jsonPointer, "Context", exportDefinition.getSchema(), context);
     }
 
-    void validate(
-        JsonPointer jsonPointer,
-        Input inputDefinition,
-        JsonNode input
-    ) {
+    void validate(JsonPointer jsonPointer, Input inputDefinition, JsonNode input) {
         if (inputDefinition == null) {
             return;
         }
         validate(jsonPointer, "Input", inputDefinition.getSchema(), input);
     }
 
-    void validate(
-        JsonPointer jsonPointer,
-        Output outputDefinition,
-        JsonNode output
-    ) {
+    void validate(JsonPointer jsonPointer, Output outputDefinition, JsonNode output) {
         if (outputDefinition == null) {
             return;
         }
@@ -70,9 +55,7 @@ final class Validation {
         if (schemaInline == null) {
             return;
         }
-        var errors = SchemaRegistry.withDefaultDialect(
-            SpecificationVersion.DRAFT_2020_12
-        )
+        var errors = SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_2020_12)
             .getSchema(objectMapper.valueToTree(schemaInline.getDocument()))
             .validate(value);
         if (!errors.isEmpty()) {

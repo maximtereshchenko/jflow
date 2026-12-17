@@ -45,15 +45,12 @@ final class DoTaskTests {
                 Map.of("steps", List.of(1))
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
-            .isEqualTo(
-                new Execution(Map.of("steps", List.of(1, 2)), List.of())
-            );
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of("steps", List.of(1, 2)), List.of()));
     }
 
     @Test
-    void givenDoTask_thenOutputEqualsSubtaskOutput(Workflows workflows)
-        throws IOException {
+    void givenDoTask_thenOutputEqualsSubtaskOutput(Workflows workflows) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -83,13 +80,12 @@ final class DoTaskTests {
                 """
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("steps", List.of(1)), List.of()));
     }
 
     @Test
-    void givenEmptyDoTask_thenOutputEqualsInput(Workflows workflows)
-        throws IOException {
+    void givenEmptyDoTask_thenOutputEqualsInput(Workflows workflows) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -113,14 +109,13 @@ final class DoTaskTests {
                 Map.of("steps", List.of(1))
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("steps", List.of(1)), List.of()));
     }
 
     @Test
-    void givenMultipleSubtasks_thenSubtasksRunInDeclarationOrder(
-        Workflows workflows
-    ) throws IOException {
+    void givenMultipleSubtasks_thenSubtasksRunInDeclarationOrder(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -164,9 +159,7 @@ final class DoTaskTests {
                 """
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
-            .isEqualTo(
-                new Execution(Map.of("steps", List.of(1, 2, 3)), List.of())
-            );
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of("steps", List.of(1, 2, 3)), List.of()));
     }
 }

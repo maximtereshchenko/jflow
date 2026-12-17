@@ -20,9 +20,7 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-final class DefaultCallHttpActivity
-    implements TaskExecution<CallHTTP>, CallHttpActivity
-{
+final class DefaultCallHttpActivity implements TaskExecution<CallHTTP>, CallHttpActivity {
 
     private final TaskActivity<CallHTTP> activity;
     private final ApplicationFailures applicationFailures;
@@ -78,18 +76,13 @@ final class DefaultCallHttpActivity
             httpRequest,
             httpArguments
         );
-        if (
-            httpResponse.statusCode() < 200 || httpResponse.statusCode() > 299
-        ) {
+        if (httpResponse.statusCode() < 200 || httpResponse.statusCode() > 299) {
             throw applicationFailures.applicationFailure(
                 new ErrorDescriptor(
                     Errors.COMMUNICATION,
                     startedTaskDescriptor.reference(),
                     "Request failed",
-                    "Request '%s' failed with response '%s'".formatted(
-                        httpRequest,
-                        httpResponse
-                    )
+                    "Request '%s' failed with response '%s'".formatted(httpRequest, httpResponse)
                 )
             );
         }
@@ -108,17 +101,11 @@ final class DefaultCallHttpActivity
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         ExpressionScope expressionScope
     ) {
-        return activity.executionResult(
-            context,
-            notStartedTaskDescriptor,
-            expressionScope
-        );
+        return activity.executionResult(context, notStartedTaskDescriptor, expressionScope);
     }
 
     private JsonNode base64Encoded(HttpResponse<byte[]> httpResponse) {
-        return objectMapper.valueToTree(
-            Base64.getEncoder().encodeToString(httpResponse.body())
-        );
+        return objectMapper.valueToTree(Base64.getEncoder().encodeToString(httpResponse.body()));
     }
 
     private String baseUri(
@@ -127,6 +114,7 @@ final class DefaultCallHttpActivity
         JsonNode input,
         ExpressionScope expressionScope
     ) {
+        // todo switch -> if
         return switch (endpoint.get()) {
             case String expression -> smartExpressions.asString(
                 jsonPointer,
@@ -134,11 +122,7 @@ final class DefaultCallHttpActivity
                 input,
                 expressionScope
             );
-            case UriTemplate uriTemplate -> uris.uri(
-                jsonPointer,
-                uriTemplate,
-                input
-            ).toString();
+            case UriTemplate uriTemplate -> uris.uri(jsonPointer, uriTemplate, input).toString();
             case EndpointConfiguration endpointConfiguration -> baseUri(
                 jsonPointer.appendProperty("uri"),
                 endpointConfiguration.getUri(),
@@ -157,16 +141,9 @@ final class DefaultCallHttpActivity
     ) {
         var expression = endpointUri.getExpressionEndpointURI();
         if (expression != null) {
-            return smartExpressions.asString(
-                jsonPointer,
-                expression,
-                input,
-                expressionScope
-            );
+            return smartExpressions.asString(jsonPointer, expression, input, expressionScope);
         }
-        return uris
-            .uri(jsonPointer, endpointUri.getLiteralEndpointURI(), input)
-            .toString();
+        return uris.uri(jsonPointer, endpointUri.getLiteralEndpointURI(), input).toString();
     }
 
     private byte[] body(
@@ -178,12 +155,7 @@ final class DefaultCallHttpActivity
         if (body == null) {
             return new byte[0];
         }
-        var jsonNode = smartExpressions.evaluated(
-            jsonPointer,
-            body,
-            input,
-            expressionScope
-        );
+        var jsonNode = smartExpressions.evaluated(jsonPointer, body, input, expressionScope);
         try {
             return objectMapper.writeValueAsBytes(jsonNode);
         } catch (IOException e) {
@@ -192,9 +164,7 @@ final class DefaultCallHttpActivity
                     Errors.RUNTIME,
                     jsonPointer,
                     "Serialization failed",
-                    "Could not write request body:%n%s".formatted(
-                        jsonNode.toPrettyString()
-                    )
+                    "Could not write request body:%n%s".formatted(jsonNode.toPrettyString())
                 ),
                 e
             );
@@ -217,10 +187,7 @@ final class DefaultCallHttpActivity
         );
     }
 
-    private JsonNode content(
-        JsonPointer jsonPointer,
-        HttpResponse<byte[]> httpResponse
-    ) {
+    private JsonNode content(JsonPointer jsonPointer, HttpResponse<byte[]> httpResponse) {
         if (isJson(httpResponse)) {
             try {
                 return objectMapper.readTree(httpResponse.body());
@@ -273,11 +240,7 @@ final class DefaultCallHttpActivity
             .map()
             .entrySet()
             .stream()
-            .collect(
-                Collectors.toMap(Map.Entry::getKey, entry ->
-                    entry.getValue().getFirst()
-                )
-            );
+            .collect(Collectors.toMap(Map.Entry::getKey, entry -> entry.getValue().getFirst()));
     }
 
     private Optional<String[]> headers(
@@ -291,14 +254,7 @@ final class DefaultCallHttpActivity
         }
         var expression = headers.getRuntimeExpression();
         if (expression != null) {
-            return headers(
-                smartExpressions.asMap(
-                    jsonPointer,
-                    expression,
-                    input,
-                    expressionScope
-                )
-            );
+            return headers(smartExpressions.asMap(jsonPointer, expression, input, expressionScope));
         }
         return headers(
             headers
@@ -330,9 +286,7 @@ final class DefaultCallHttpActivity
     }
 
     private HttpClient httpClient(HTTPArguments httpArguments) {
-        return HttpClient.newBuilder()
-            .followRedirects(redirectPolicy(httpArguments))
-            .build();
+        return HttpClient.newBuilder().followRedirects(redirectPolicy(httpArguments)).build();
     }
 
     private HttpRequest httpRequest(
@@ -365,9 +319,7 @@ final class DefaultCallHttpActivity
             .build();
     }
 
-    private HttpRequestDescriptor httpRequestDescriptor(
-        HttpRequest httpRequest
-    ) {
+    private HttpRequestDescriptor httpRequestDescriptor(HttpRequest httpRequest) {
         return new HttpRequestDescriptor(
             httpRequest.method(),
             httpRequest.uri(),
@@ -381,10 +333,7 @@ final class DefaultCallHttpActivity
         HTTPArguments httpArguments
     ) {
         try (var httpClient = httpClient(httpArguments)) {
-            return httpClient.send(
-                httpRequest,
-                HttpResponse.BodyHandlers.ofByteArray()
-            );
+            return httpClient.send(httpRequest, HttpResponse.BodyHandlers.ofByteArray());
         } catch (IOException e) {
             throw connectionFailure(jsonPointer, httpRequest, e);
         } catch (InterruptedException e) {
@@ -426,12 +375,7 @@ final class DefaultCallHttpActivity
         var expression = query.getRuntimeExpression();
         if (expression != null) {
             return Optional.of(
-                smartExpressions.asString(
-                    jsonPointer,
-                    expression,
-                    input,
-                    expressionScope
-                )
+                smartExpressions.asString(jsonPointer, expression, input, expressionScope)
             );
         }
         return Optional.of(

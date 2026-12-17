@@ -8,25 +8,15 @@ import java.util.Locale;
 record ErrorDescriptor(
     URI type,
     int status,
-    JsonPointer instance,
+    JsonPointer instance, // todo refactor to task pointer
     String title,
     String detail
 ) {
-    ErrorDescriptor(
-        Errors.Standard standard,
-        JsonPointer instance,
-        String title,
-        String detail
-    ) {
+    ErrorDescriptor(Errors.Standard standard, JsonPointer instance, String title, String detail) {
         this(standard.uri(), standard.status(), instance, title, detail);
     }
 
-    ErrorDescriptor(
-        Standard standard,
-        JsonPointer instance,
-        String title,
-        String detail
-    ) {
+    ErrorDescriptor(Standard standard, JsonPointer instance, String title, String detail) {
         this(standard.uri(), 400, instance, title, detail);
     }
 

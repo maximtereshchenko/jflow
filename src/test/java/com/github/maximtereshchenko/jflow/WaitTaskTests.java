@@ -19,8 +19,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 final class WaitTaskTests {
 
     @Test
-    void givenExpressionDuration_thenTimerEqualsDuration(Workflows workflows)
-        throws IOException {
+    void givenExpressionDuration_thenTimerEqualsDuration(Workflows workflows) throws IOException {
         var execution = workflows.execution(
             """
             {
@@ -43,19 +42,13 @@ final class WaitTaskTests {
         );
         workflows.wait(Duration.ofSeconds(5));
         assertThat(execution)
-            .succeedsWithin(Duration.ofSeconds(10))
-            .isEqualTo(
-                new Execution(
-                    Map.of("delay", "PT5S"),
-                    List.of(Duration.ofSeconds(5))
-                )
-            );
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of("delay", "PT5S"), List.of(Duration.ofSeconds(5))));
     }
 
     @Test
-    void givenExpressionEvaluatingToInvalidDuration_thenWorkflowFaults(
-        Workflows workflows
-    ) throws IOException {
+    void givenExpressionEvaluatingToInvalidDuration_thenWorkflowFaults(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -78,7 +71,7 @@ final class WaitTaskTests {
                 Map.of("delay", "soon")
             )
         )
-            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
@@ -100,9 +93,8 @@ final class WaitTaskTests {
     }
 
     @Test
-    void givenExpressionEvaluatingToNonString_thenWorkflowFaults(
-        Workflows workflows
-    ) throws IOException {
+    void givenExpressionEvaluatingToNonString_thenWorkflowFaults(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -125,7 +117,7 @@ final class WaitTaskTests {
                 Map.of("delay", 5)
             )
         )
-            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
@@ -173,7 +165,7 @@ final class WaitTaskTests {
                 """
             )
         )
-            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
@@ -198,8 +190,7 @@ final class WaitTaskTests {
     }
 
     @Test
-    void givenInlineDuration_thenTimerEqualsDuration(Workflows workflows)
-        throws IOException {
+    void givenInlineDuration_thenTimerEqualsDuration(Workflows workflows) throws IOException {
         var execution = workflows.execution(
             """
             {
@@ -227,24 +218,19 @@ final class WaitTaskTests {
         );
         workflows.wait(Duration.ofDays(2));
         assertThat(execution)
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
                     Map.of(),
                     List.of(
-                        Duration.ofDays(1)
-                            .plusHours(2)
-                            .plusMinutes(3)
-                            .plusSeconds(4)
-                            .plusMillis(5)
+                        Duration.ofDays(1).plusHours(2).plusMinutes(3).plusSeconds(4).plusMillis(5)
                     )
                 )
             );
     }
 
     @Test
-    void givenInvalidExpressionSyntax_thenWorkflowFaults(Workflows workflows)
-        throws IOException {
+    void givenInvalidExpressionSyntax_thenWorkflowFaults(Workflows workflows) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -267,7 +253,7 @@ final class WaitTaskTests {
                 Map.of("delay", "PT5S")
             )
         )
-            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
@@ -289,8 +275,7 @@ final class WaitTaskTests {
     }
 
     @Test
-    void givenIsoLiteralDuration_thenTimerEqualsDuration(Workflows workflows)
-        throws IOException {
+    void givenIsoLiteralDuration_thenTimerEqualsDuration(Workflows workflows) throws IOException {
         var execution = workflows.execution(
             """
             {
@@ -312,7 +297,7 @@ final class WaitTaskTests {
         );
         workflows.wait(Duration.ofHours(3));
         assertThat(execution)
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
                     Map.of(),
@@ -322,9 +307,8 @@ final class WaitTaskTests {
     }
 
     @Test
-    void givenPartialInlineDuration_thenMissingFieldsAreZero(
-        Workflows workflows
-    ) throws IOException {
+    void givenPartialInlineDuration_thenMissingFieldsAreZero(Workflows workflows)
+        throws IOException {
         var execution = workflows.execution(
             """
             {
@@ -348,15 +332,12 @@ final class WaitTaskTests {
         );
         workflows.wait(Duration.ofSeconds(30));
         assertThat(execution)
-            .succeedsWithin(Duration.ofSeconds(10))
-            .isEqualTo(
-                new Execution(Map.of(), List.of(Duration.ofSeconds(30)))
-            );
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of(), List.of(Duration.ofSeconds(30))));
     }
 
     @Test
-    void givenUnsupportedIsoDuration_thenWorkflowFaults(Workflows workflows)
-        throws IOException {
+    void givenUnsupportedIsoDuration_thenWorkflowFaults(Workflows workflows) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -378,7 +359,7 @@ final class WaitTaskTests {
                 """
             )
         )
-            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
@@ -400,8 +381,7 @@ final class WaitTaskTests {
     }
 
     @Test
-    void givenWait_thenOutputEqualsInput(Workflows workflows)
-        throws IOException {
+    void givenWait_thenOutputEqualsInput(Workflows workflows) throws IOException {
         var execution = workflows.execution(
             """
             {
@@ -426,18 +406,12 @@ final class WaitTaskTests {
         );
         workflows.wait(Duration.ofSeconds(1));
         assertThat(execution)
-            .succeedsWithin(Duration.ofSeconds(10))
-            .isEqualTo(
-                new Execution(
-                    Map.of("key", "value"),
-                    List.of(Duration.ofSeconds(1))
-                )
-            );
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of("key", "value"), List.of(Duration.ofSeconds(1))));
     }
 
     @Test
-    void givenZeroDuration_thenNoTimerIsStarted(Workflows workflows)
-        throws IOException {
+    void givenZeroDuration_thenNoTimerIsStarted(Workflows workflows) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -461,7 +435,7 @@ final class WaitTaskTests {
                 """
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of(), List.of()));
     }
 }

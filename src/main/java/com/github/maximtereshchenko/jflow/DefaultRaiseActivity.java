@@ -6,9 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import io.serverlessworkflow.api.types.*;
 import java.net.URI;
 
-final class DefaultRaiseActivity
-    implements TaskExecution<RaiseTask>, RaiseActivity
-{
+final class DefaultRaiseActivity implements TaskExecution<RaiseTask>, RaiseActivity {
 
     private final TaskActivity<RaiseTask> activity;
     private final ApplicationFailures applicationFailures;
@@ -21,8 +19,8 @@ final class DefaultRaiseActivity
         Transformation transformation,
         Validation validation,
         FlowDirectives flowDirectives,
-        ObjectMapper objectMapper,
         ApplicationFailures applicationFailures,
+        ObjectMapper objectMapper,
         Uris uris
     ) {
         this.activity = new TaskActivity<>(
@@ -48,11 +46,7 @@ final class DefaultRaiseActivity
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         ExpressionScope expressionScope
     ) {
-        return activity.executionResult(
-            context,
-            notStartedTaskDescriptor,
-            expressionScope
-        );
+        return activity.executionResult(context, notStartedTaskDescriptor, expressionScope);
     }
 
     @Override
@@ -63,19 +57,11 @@ final class DefaultRaiseActivity
         JsonNode input,
         ExpressionScope expressionScope
     ) {
-        var error = taskDefinition
-            .getRaise()
-            .getError()
-            .getRaiseErrorDefinition();
+        var error = taskDefinition.getRaise().getError().getRaiseErrorDefinition();
         var reference = startedTaskDescriptor.reference();
         throw applicationFailures.applicationFailure(
             new ErrorDescriptor(
-                type(
-                    reference.appendProperty("type"),
-                    error.getType(),
-                    input,
-                    expressionScope
-                ),
+                type(reference.appendProperty("type"), error.getType(), input, expressionScope),
                 error.getStatus(),
                 instance(
                     reference.appendProperty("instance"),
@@ -83,12 +69,7 @@ final class DefaultRaiseActivity
                     input,
                     expressionScope
                 ),
-                title(
-                    reference.appendProperty("title"),
-                    error.getTitle(),
-                    input,
-                    expressionScope
-                ),
+                title(reference.appendProperty("title"), error.getTitle(), input, expressionScope),
                 detail(
                     reference.appendProperty("details"),
                     error.getDetail(),

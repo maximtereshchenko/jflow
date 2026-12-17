@@ -23,20 +23,16 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 @ExtendWith(JFlowExtension.class)
 final class CallHttpTaskTests {
 
-    @RegisterExtension
-    private final WireMockExtension wireMockExtension =
-        WireMockExtension.newInstance()
-            .options(
-                WireMockConfiguration.wireMockConfig()
-                    .dynamicPort()
-                    .extensionScanningEnabled(true)
-            )
-            .build();
+    @RegisterExtension // todo nested class
+    private final WireMockExtension wireMockExtension = WireMockExtension.newInstance()
+        .options(
+            WireMockConfiguration.wireMockConfig().dynamicPort().extensionScanningEnabled(true)
+        )
+        .build();
 
     @Test
-    void givenArrayVariableInUriTemplate_thenFaultsWithExpressionError(
-        Workflows workflows
-    ) throws IOException {
+    void givenArrayVariableInUriTemplate_thenFaultsWithExpressionError(Workflows workflows)
+        throws IOException {
         var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
         assertThat(
             workflows.execution(
@@ -64,7 +60,7 @@ final class CallHttpTaskTests {
                 Map.of("items", List.of("a", "b"))
             )
         )
-            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
@@ -120,13 +116,11 @@ final class CallHttpTaskTests {
                     }
                   ]
                 }
-                """.formatted(
-                    wireMockExtension.getRuntimeInfo().getHttpBaseUrl()
-                ),
+                """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl()),
                 Map.of("orderId", "ord-99")
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
                     Map.of(
@@ -150,9 +144,8 @@ final class CallHttpTaskTests {
     }
 
     @Test
-    void givenEndpointConfigurationWithExpressionUri_thenUrlEchoed(
-        Workflows workflows
-    ) throws IOException {
+    void givenEndpointConfigurationWithExpressionUri_thenUrlEchoed(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -178,34 +171,20 @@ final class CallHttpTaskTests {
                   ]
                 }
                 """,
-                Map.of(
-                    "url",
-                    wireMockExtension.getRuntimeInfo().getHttpBaseUrl() +
-                        "/echo"
-                )
+                Map.of("url", wireMockExtension.getRuntimeInfo().getHttpBaseUrl() + "/echo")
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
-                    Map.of(
-                        "method",
-                        "GET",
-                        "url",
-                        "/echo",
-                        "headers",
-                        Map.of(),
-                        "body",
-                        ""
-                    ),
+                    Map.of("method", "GET", "url", "/echo", "headers", Map.of(), "body", ""),
                     List.of()
                 )
             );
     }
 
     @Test
-    void givenEndpointExpressionString_thenUrlEchoed(Workflows workflows)
-        throws IOException {
+    void givenEndpointExpressionString_thenUrlEchoed(Workflows workflows) throws IOException {
         var baseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
         assertThat(
             workflows.execution(
@@ -233,27 +212,17 @@ final class CallHttpTaskTests {
                 Map.of("url", baseUrl + "/echo")
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
-                    Map.of(
-                        "method",
-                        "GET",
-                        "url",
-                        "/echo",
-                        "headers",
-                        Map.of(),
-                        "body",
-                        ""
-                    ),
+                    Map.of("method", "GET", "url", "/echo", "headers", Map.of(), "body", ""),
                     List.of()
                 )
             );
     }
 
     @Test
-    void givenHeadersExpression_thenHeadersEchoed(Workflows workflows)
-        throws IOException {
+    void givenHeadersExpression_thenHeadersEchoed(Workflows workflows) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -277,13 +246,11 @@ final class CallHttpTaskTests {
                     }
                   ]
                 }
-                """.formatted(
-                    wireMockExtension.getRuntimeInfo().getHttpBaseUrl()
-                ),
+                """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl()),
                 Map.of("first", "firstValue", "second", "secondValue")
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
                     Map.of(
@@ -292,12 +259,7 @@ final class CallHttpTaskTests {
                         "url",
                         "/echo",
                         "headers",
-                        Map.of(
-                            "x-first",
-                            "firstValue",
-                            "x-second",
-                            "secondValue"
-                        ),
+                        Map.of("x-first", "firstValue", "x-second", "secondValue"),
                         "body",
                         ""
                     ),
@@ -307,8 +269,7 @@ final class CallHttpTaskTests {
     }
 
     @Test
-    void givenHeadersObject_thenHeadersEchoed(Workflows workflows)
-        throws IOException {
+    void givenHeadersObject_thenHeadersEchoed(Workflows workflows) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -334,13 +295,11 @@ final class CallHttpTaskTests {
                     }
                   ]
                 }
-                """.formatted(
-                    wireMockExtension.getRuntimeInfo().getHttpBaseUrl()
-                ),
+                """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl()),
                 Map.of("headerValue", "abc-123")
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
                     Map.of(
@@ -359,9 +318,8 @@ final class CallHttpTaskTests {
     }
 
     @Test
-    void givenMissingUriTemplateVariable_thenSubstitutesEmptyString(
-        Workflows workflows
-    ) throws IOException {
+    void givenMissingUriTemplateVariable_thenSubstitutesEmptyString(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -384,34 +342,22 @@ final class CallHttpTaskTests {
                     }
                   ]
                 }
-                """.formatted(
-                    wireMockExtension.getRuntimeInfo().getHttpBaseUrl()
-                ),
+                """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl()),
                 Map.of()
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
-                    Map.of(
-                        "method",
-                        "GET",
-                        "url",
-                        "/echo/",
-                        "headers",
-                        Map.of(),
-                        "body",
-                        ""
-                    ),
+                    Map.of("method", "GET", "url", "/echo/", "headers", Map.of(), "body", ""),
                     List.of()
                 )
             );
     }
 
     @Test
-    void givenNestedPropertyNameInUriTemplate_thenTreatsIdentifierVerbatim(
-        Workflows workflows
-    ) throws IOException {
+    void givenNestedPropertyNameInUriTemplate_thenTreatsIdentifierVerbatim(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -434,18 +380,11 @@ final class CallHttpTaskTests {
                     }
                   ]
                 }
-                """.formatted(
-                    wireMockExtension.getRuntimeInfo().getHttpBaseUrl()
-                ),
-                Map.of(
-                    "pet",
-                    Map.of("id", "nested-id"),
-                    "pet.id",
-                    "literal-dot-id"
-                )
+                """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl()),
+                Map.of("pet", Map.of("id", "nested-id"), "pet.id", "literal-dot-id")
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
                     Map.of(
@@ -464,8 +403,7 @@ final class CallHttpTaskTests {
     }
 
     @Test
-    void givenNonJsonResponse_thenBase64EncodedContent(Workflows workflows)
-        throws IOException {
+    void givenNonJsonResponse_thenBase64EncodedContent(Workflows workflows) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -488,26 +426,21 @@ final class CallHttpTaskTests {
                     }
                   ]
                 }
-                """.formatted(
-                    wireMockExtension.getRuntimeInfo().getHttpBaseUrl()
-                )
+                """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
-                    Base64.getEncoder().encodeToString(
-                        "body".getBytes(StandardCharsets.UTF_8)
-                    ),
+                    Base64.getEncoder().encodeToString("body".getBytes(StandardCharsets.UTF_8)),
                     List.of()
                 )
             );
     }
 
     @Test
-    void givenNonJsonResponseWithContentOutput_thenBase64EncodedContent(
-        Workflows workflows
-    ) throws IOException {
+    void givenNonJsonResponseWithContentOutput_thenBase64EncodedContent(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -531,25 +464,20 @@ final class CallHttpTaskTests {
                     }
                   ]
                 }
-                """.formatted(
-                    wireMockExtension.getRuntimeInfo().getHttpBaseUrl()
-                )
+                """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
-                    Base64.getEncoder().encodeToString(
-                        "body".getBytes(StandardCharsets.UTF_8)
-                    ),
+                    Base64.getEncoder().encodeToString("body".getBytes(StandardCharsets.UTF_8)),
                     List.of()
                 )
             );
     }
 
     @Test
-    void givenNonSuccessStatus_thenWorkflowFaults(Workflows workflows)
-        throws IOException {
+    void givenNonSuccessStatus_thenWorkflowFaults(Workflows workflows) throws IOException {
         var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
         assertThat(
             workflows.execution(
@@ -576,7 +504,7 @@ final class CallHttpTaskTests {
                 """.formatted(httpBaseUrl)
             )
         )
-            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
@@ -601,9 +529,8 @@ final class CallHttpTaskTests {
     }
 
     @Test
-    void givenObjectVariableInUriTemplate_thenFaultsWithExpressionError(
-        Workflows workflows
-    ) throws IOException {
+    void givenObjectVariableInUriTemplate_thenFaultsWithExpressionError(Workflows workflows)
+        throws IOException {
         var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
         assertThat(
             workflows.execution(
@@ -631,7 +558,7 @@ final class CallHttpTaskTests {
                 Map.of("payload", Map.of("nested", "value"))
             )
         )
-            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
@@ -660,8 +587,7 @@ final class CallHttpTaskTests {
     }
 
     @Test
-    void givenOutputRaw_thenBase64EncodedContent(Workflows workflows)
-        throws IOException {
+    void givenOutputRaw_thenBase64EncodedContent(Workflows workflows) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -685,12 +611,10 @@ final class CallHttpTaskTests {
                     }
                   ]
                 }
-                """.formatted(
-                    wireMockExtension.getRuntimeInfo().getHttpBaseUrl()
-                )
+                """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
                     Base64.getEncoder().encodeToString(
@@ -709,9 +633,8 @@ final class CallHttpTaskTests {
     }
 
     @Test
-    void givenOutputResponse_thenReturnsStatusCodeHeadersAndContent(
-        Workflows workflows
-    ) throws IOException {
+    void givenOutputResponse_thenReturnsStatusCodeHeadersAndContent(Workflows workflows)
+        throws IOException {
         var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
         assertThat(
             workflows.execution(
@@ -739,19 +662,12 @@ final class CallHttpTaskTests {
                 """.formatted(httpBaseUrl)
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
                     Map.of(
                         "request",
-                        Map.of(
-                            "method",
-                            "get",
-                            "uri",
-                            httpBaseUrl + "/echo",
-                            "headers",
-                            Map.of()
-                        ),
+                        Map.of("method", "get", "uri", httpBaseUrl + "/echo", "headers", Map.of()),
                         "statusCode",
                         200,
                         "headers",
@@ -764,16 +680,7 @@ final class CallHttpTaskTests {
                             "200"
                         ),
                         "content",
-                        Map.of(
-                            "method",
-                            "GET",
-                            "url",
-                            "/echo",
-                            "headers",
-                            Map.of(),
-                            "body",
-                            ""
-                        )
+                        Map.of("method", "GET", "url", "/echo", "headers", Map.of(), "body", "")
                     ),
                     List.of()
                 )
@@ -781,8 +688,7 @@ final class CallHttpTaskTests {
     }
 
     @Test
-    void givenQueryExpression_thenUrlEchoed(Workflows workflows)
-        throws IOException {
+    void givenQueryExpression_thenUrlEchoed(Workflows workflows) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -806,13 +712,11 @@ final class CallHttpTaskTests {
                     }
                   ]
                 }
-                """.formatted(
-                    wireMockExtension.getRuntimeInfo().getHttpBaseUrl()
-                ),
+                """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl()),
                 Map.of("query", "filter=active&page=2&search=first+second")
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
                     Map.of(
@@ -831,8 +735,7 @@ final class CallHttpTaskTests {
     }
 
     @Test
-    void givenQueryParameters_thenUrlEchoed(Workflows workflows)
-        throws IOException {
+    void givenQueryParameters_thenUrlEchoed(Workflows workflows) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -860,13 +763,11 @@ final class CallHttpTaskTests {
                     }
                   ]
                 }
-                """.formatted(
-                    wireMockExtension.getRuntimeInfo().getHttpBaseUrl()
-                ),
+                """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl()),
                 Map.of("filter", "active")
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
                     Map.of(
@@ -885,8 +786,7 @@ final class CallHttpTaskTests {
     }
 
     @Test
-    void givenRedirectFalse_thenRedirectFaultsWorkflow(Workflows workflows)
-        throws IOException {
+    void givenRedirectFalse_thenRedirectFaultsWorkflow(Workflows workflows) throws IOException {
         var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
         assertThat(
             workflows.execution(
@@ -917,7 +817,7 @@ final class CallHttpTaskTests {
                 """.formatted(httpBaseUrl, httpBaseUrl)
             )
         )
-            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
@@ -942,8 +842,7 @@ final class CallHttpTaskTests {
     }
 
     @Test
-    void givenRedirectTrue_thenRequestRedirected(Workflows workflows)
-        throws IOException {
+    void givenRedirectTrue_thenRequestRedirected(Workflows workflows) throws IOException {
         var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
         assertThat(
             workflows.execution(
@@ -974,7 +873,7 @@ final class CallHttpTaskTests {
                 """.formatted(httpBaseUrl, httpBaseUrl)
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
                     Map.of(
@@ -997,9 +896,8 @@ final class CallHttpTaskTests {
     }
 
     @Test
-    void givenUnreachableEndpoint_thenThrowsCommunicationError(
-        Workflows workflows
-    ) throws IOException {
+    void givenUnreachableEndpoint_thenThrowsCommunicationError(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -1025,7 +923,7 @@ final class CallHttpTaskTests {
                 """
             )
         )
-            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
@@ -1047,8 +945,7 @@ final class CallHttpTaskTests {
     }
 
     @Test
-    void givenUriTemplateVariables_thenUrlEchoed(Workflows workflows)
-        throws IOException {
+    void givenUriTemplateVariables_thenUrlEchoed(Workflows workflows) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -1071,13 +968,11 @@ final class CallHttpTaskTests {
                     }
                   ]
                 }
-                """.formatted(
-                    wireMockExtension.getRuntimeInfo().getHttpBaseUrl()
-                ),
+                """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl()),
                 Map.of("segment", "orders", "count", 7, "active", true)
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
                     Map.of(
@@ -1096,9 +991,8 @@ final class CallHttpTaskTests {
     }
 
     @Test
-    void givenUriTemplateVariablesInEndpointUri_thenUrlEchoed(
-        Workflows workflows
-    ) throws IOException {
+    void givenUriTemplateVariablesInEndpointUri_thenUrlEchoed(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -1123,13 +1017,11 @@ final class CallHttpTaskTests {
                     }
                   ]
                 }
-                """.formatted(
-                    wireMockExtension.getRuntimeInfo().getHttpBaseUrl()
-                ),
+                """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl()),
                 Map.of("segment", "orders", "count", 7, "active", true)
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
                     Map.of(

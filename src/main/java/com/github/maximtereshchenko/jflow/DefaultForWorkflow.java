@@ -7,9 +7,7 @@ import io.serverlessworkflow.api.types.ForTask;
 import io.serverlessworkflow.api.types.ForTaskConfiguration;
 import java.util.List;
 
-public final class DefaultForWorkflow
-    implements TaskExecution<ForTask>, ForWorkflow
-{
+public final class DefaultForWorkflow implements TaskExecution<ForTask>, ForWorkflow {
 
     private final TaskActivity<ForTask> activity;
     private final AggregationPolicy aggregationPolicy;
@@ -20,7 +18,7 @@ public final class DefaultForWorkflow
     public DefaultForWorkflow() {
         this.activity = new TaskActivity<>(
             ForTask.class,
-            StartedTimestampSource.WORKFLOW_RUN,
+            StartedTimestampSource.WORKFLOW,
             Dependencies.INSTANCE.taskTimeoutPolicy,
             this,
             Dependencies.INSTANCE.smartExpressions,
@@ -38,8 +36,7 @@ public final class DefaultForWorkflow
             Dependencies.INSTANCE.applicationFailures,
             Dependencies.INSTANCE.activityOptions
         );
-        this.aggregationPolicy =
-            Dependencies.INSTANCE.lastExecutionResultAggregationPolicy;
+        this.aggregationPolicy = Dependencies.INSTANCE.lastExecutionResultAggregationPolicy;
     }
 
     @Override
@@ -51,15 +48,9 @@ public final class DefaultForWorkflow
         ExpressionScope expressionScope
     ) {
         var parameters = taskDefinition.getFor();
-        var jsonPointer = startedTaskDescriptor
-            .reference()
-            .appendProperty("for");
+        var jsonPointer = startedTaskDescriptor.reference().appendProperty("for");
         var items = items(jsonPointer, parameters, input, expressionScope);
-        var executionResult = new ExecutionResult(
-            context,
-            input,
-            FlowCommand.CONTINUE
-        );
+        var executionResult = new ExecutionResult(context, input, FlowCommand.CONTINUE);
         for (var i = 0; i < items.size(); i++) {
             var taskScope = expressionScope
                 .with(parameters.getEach(), items.get(i))
@@ -97,11 +88,7 @@ public final class DefaultForWorkflow
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         ExpressionScope expressionScope
     ) {
-        return activity.executionResult(
-            context,
-            notStartedTaskDescriptor,
-            expressionScope
-        );
+        return activity.executionResult(context, notStartedTaskDescriptor, expressionScope);
     }
 
     private List<JsonNode> items(
@@ -120,11 +107,7 @@ public final class DefaultForWorkflow
                 expressionScope
             );
         }
-        return in
-            .getForInInlineArray()
-            .stream()
-            .<JsonNode>map(objectMapper::valueToTree)
-            .toList();
+        return in.getForInInlineArray().stream().<JsonNode>map(objectMapper::valueToTree).toList();
     }
 
     private boolean shouldContinue(

@@ -20,9 +20,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 final class ExpressionTests {
 
     @Test
-    void givenContextExpression_thenValueIsFromWorkflowInput(
-        Workflows workflows
-    ) throws IOException {
+    void givenContextExpression_thenValueIsFromWorkflowInput(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -47,13 +46,12 @@ final class ExpressionTests {
                 Map.of("key", "value")
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("value", "value"), List.of()));
     }
 
     @Test
-    void givenExportAs_thenExpressionHasArguments(Workflows workflows)
-        throws IOException {
+    void givenExportAs_thenExpressionHasArguments(Workflows workflows) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -105,7 +103,7 @@ final class ExpressionTests {
                 Map.of("in", "value")
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
                     Map.ofEntries(
@@ -129,8 +127,7 @@ final class ExpressionTests {
     }
 
     @Test
-    void givenExpressionComputingNumber_thenValueIsResult(Workflows workflows)
-        throws IOException {
+    void givenExpressionComputingNumber_thenValueIsResult(Workflows workflows) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -155,14 +152,13 @@ final class ExpressionTests {
                 Map.of("a", 1, "b", 2)
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("value", 3), List.of()));
     }
 
     @Test
-    void givenExpressionConcatenatingStrings_thenValueIsResult(
-        Workflows workflows
-    ) throws IOException {
+    void givenExpressionConcatenatingStrings_thenValueIsResult(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -187,13 +183,12 @@ final class ExpressionTests {
                 Map.of("first", "John", "last", "Doe")
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("value", "John Doe"), List.of()));
     }
 
     @Test
-    void givenExpressionConstructingArray_thenValueIsArray(Workflows workflows)
-        throws IOException {
+    void givenExpressionConstructingArray_thenValueIsArray(Workflows workflows) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -218,16 +213,13 @@ final class ExpressionTests {
                 Map.of("a", 1, "b", 2)
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
-            .isEqualTo(
-                new Execution(Map.of("value", List.of(1, 2)), List.of())
-            );
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of("value", List.of(1, 2)), List.of()));
     }
 
     @Test
-    void givenExpressionConstructingObject_thenValueIsObject(
-        Workflows workflows
-    ) throws IOException {
+    void givenExpressionConstructingObject_thenValueIsObject(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -252,19 +244,13 @@ final class ExpressionTests {
                 Map.of("user", Map.of("id", 1, "name", "John"))
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
-            .isEqualTo(
-                new Execution(
-                    Map.of("value", Map.of("id", 1, "active", true)),
-                    List.of()
-                )
-            );
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of("value", Map.of("id", 1, "active", true)), List.of()));
     }
 
     @Test
-    void givenExpressionEmittingMultipleValues_thenValueIsArray(
-        Workflows workflows
-    ) throws IOException {
+    void givenExpressionEmittingMultipleValues_thenValueIsArray(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -289,15 +275,12 @@ final class ExpressionTests {
                 Map.of("numbers", List.of(1, 2, 3))
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
-            .isEqualTo(
-                new Execution(Map.of("value", List.of(1, 2, 3)), List.of())
-            );
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of("value", List.of(1, 2, 3)), List.of()));
     }
 
     @Test
-    void givenExpressionEmittingNoValue_thenValueIsNull(Workflows workflows)
-        throws IOException {
+    void givenExpressionEmittingNoValue_thenValueIsNull(Workflows workflows) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -322,19 +305,13 @@ final class ExpressionTests {
                 Map.of("key", "value")
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
-            .isEqualTo(
-                new Execution(
-                    Collections.singletonMap("value", null),
-                    List.of()
-                )
-            );
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Collections.singletonMap("value", null), List.of()));
     }
 
     @Test
-    void givenExpressionEmittingSingleArray_thenValueIsNotWrapped(
-        Workflows workflows
-    ) throws IOException {
+    void givenExpressionEmittingSingleArray_thenValueIsNotWrapped(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -359,13 +336,12 @@ final class ExpressionTests {
                 Map.of("numbers", List.of(1, 2, 3))
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("value", List.of(1)), List.of()));
     }
 
     @Test
-    void givenExpressionErrorAfterValue_thenWorkflowFaults(Workflows workflows)
-        throws IOException {
+    void givenExpressionErrorAfterValue_thenWorkflowFaults(Workflows workflows) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -390,7 +366,7 @@ final class ExpressionTests {
                 Map.of("key", "value")
             )
         )
-            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
@@ -412,9 +388,8 @@ final class ExpressionTests {
     }
 
     @Test
-    void givenExpressionInArrayElement_thenExpressionIsEvaluated(
-        Workflows workflows
-    ) throws IOException {
+    void givenExpressionInArrayElement_thenExpressionIsEvaluated(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -442,18 +417,12 @@ final class ExpressionTests {
                 Map.of("key", "value")
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
-            .isEqualTo(
-                new Execution(
-                    Map.of("list", List.of("value", "literal")),
-                    List.of()
-                )
-            );
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of("list", List.of("value", "literal")), List.of()));
     }
 
     @Test
-    void givenExpressionInInputData_thenItIsNotEvaluated(Workflows workflows)
-        throws IOException {
+    void givenExpressionInInputData_thenItIsNotEvaluated(Workflows workflows) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -478,16 +447,13 @@ final class ExpressionTests {
                 Map.of("key", "${ .secret }", "secret", "s3cr3t")
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
-            .isEqualTo(
-                new Execution(Map.of("value", "${ .secret }"), List.of())
-            );
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of("value", "${ .secret }"), List.of()));
     }
 
     @Test
-    void givenExpressionInNestedObject_thenExpressionIsEvaluated(
-        Workflows workflows
-    ) throws IOException {
+    void givenExpressionInNestedObject_thenExpressionIsEvaluated(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -515,21 +481,17 @@ final class ExpressionTests {
                 Map.of("key", "value")
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
-                    Map.of(
-                        "outer",
-                        Map.of("inner", "value", "literal", "text")
-                    ),
+                    Map.of("outer", Map.of("inner", "value", "literal", "text")),
                     List.of()
                 )
             );
     }
 
     @Test
-    void givenExpressionSelectingArray_thenValueIsArray(Workflows workflows)
-        throws IOException {
+    void givenExpressionSelectingArray_thenValueIsArray(Workflows workflows) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -554,12 +516,9 @@ final class ExpressionTests {
                 Map.of("items", List.of(1, "two", Map.of("three", 3)))
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
-                new Execution(
-                    Map.of("value", List.of(1, "two", Map.of("three", 3))),
-                    List.of()
-                )
+                new Execution(Map.of("value", List.of(1, "two", Map.of("three", 3))), List.of())
             );
     }
 
@@ -590,14 +549,13 @@ final class ExpressionTests {
                 Map.of("enabled", true)
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("value", true), List.of()));
     }
 
     @Test
-    void givenExpressionSelectingMissingField_thenValueIsNull(
-        Workflows workflows
-    ) throws IOException {
+    void givenExpressionSelectingMissingField_thenValueIsNull(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -622,18 +580,12 @@ final class ExpressionTests {
                 Map.of("key", "value")
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
-            .isEqualTo(
-                new Execution(
-                    Collections.singletonMap("value", null),
-                    List.of()
-                )
-            );
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Collections.singletonMap("value", null), List.of()));
     }
 
     @Test
-    void givenExpressionSelectingNumber_thenValueIsNumber(Workflows workflows)
-        throws IOException {
+    void givenExpressionSelectingNumber_thenValueIsNumber(Workflows workflows) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -658,13 +610,12 @@ final class ExpressionTests {
                 Map.of("count", 42)
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("value", 42), List.of()));
     }
 
     @Test
-    void givenExpressionSelectingObject_thenValueIsObject(Workflows workflows)
-        throws IOException {
+    void givenExpressionSelectingObject_thenValueIsObject(Workflows workflows) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -689,18 +640,12 @@ final class ExpressionTests {
                 Map.of("user", Map.of("id", 1, "name", "John"))
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
-            .isEqualTo(
-                new Execution(
-                    Map.of("value", Map.of("id", 1, "name", "John")),
-                    List.of()
-                )
-            );
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of("value", Map.of("id", 1, "name", "John")), List.of()));
     }
 
     @Test
-    void givenExpressionSelectingString_thenValueIsString(Workflows workflows)
-        throws IOException {
+    void givenExpressionSelectingString_thenValueIsString(Workflows workflows) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -725,14 +670,13 @@ final class ExpressionTests {
                 Map.of("name", "John")
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("value", "John"), List.of()));
     }
 
     @Test
-    void givenExpressionWithSurroundingWhitespace_thenExpressionIsEvaluated(
-        Workflows workflows
-    ) throws IOException {
+    void givenExpressionWithSurroundingWhitespace_thenExpressionIsEvaluated(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -757,13 +701,12 @@ final class ExpressionTests {
                 Map.of("key", "value")
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("taskKey", "value"), List.of()));
     }
 
     @Test
-    void givenIdentityExpression_thenValueIsWholeInput(Workflows workflows)
-        throws IOException {
+    void givenIdentityExpression_thenValueIsWholeInput(Workflows workflows) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -788,18 +731,12 @@ final class ExpressionTests {
                 Map.of("key", "value")
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
-            .isEqualTo(
-                new Execution(
-                    Map.of("value", Map.of("key", "value")),
-                    List.of()
-                )
-            );
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of("value", Map.of("key", "value")), List.of()));
     }
 
     @Test
-    void givenIf_thenExpressionHasArguments(Workflows workflows)
-        throws IOException {
+    void givenIf_thenExpressionHasArguments(Workflows workflows) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -825,13 +762,12 @@ final class ExpressionTests {
                 Map.of("key", "value")
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("success", true), List.of()));
     }
 
     @Test
-    void givenIfEvaluatingToNull_thenWorkflowFaults(Workflows workflows)
-        throws IOException {
+    void givenIfEvaluatingToNull_thenWorkflowFaults(Workflows workflows) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -856,7 +792,7 @@ final class ExpressionTests {
                 """
             )
         )
-            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
@@ -881,8 +817,7 @@ final class ExpressionTests {
     }
 
     @Test
-    void givenIfEvaluatingToNumber_thenWorkflowFaults(Workflows workflows)
-        throws IOException {
+    void givenIfEvaluatingToNumber_thenWorkflowFaults(Workflows workflows) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -908,7 +843,7 @@ final class ExpressionTests {
                 Map.of("run", 1)
             )
         )
-            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
@@ -933,8 +868,7 @@ final class ExpressionTests {
     }
 
     @Test
-    void givenIfEvaluatingToString_thenWorkflowFaults(Workflows workflows)
-        throws IOException {
+    void givenIfEvaluatingToString_thenWorkflowFaults(Workflows workflows) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -960,7 +894,7 @@ final class ExpressionTests {
                 Map.of("run", "true")
             )
         )
-            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
@@ -985,9 +919,8 @@ final class ExpressionTests {
     }
 
     @Test
-    void givenIfWithInvalidExpressionSyntax_thenWorkflowFaults(
-        Workflows workflows
-    ) throws IOException {
+    void givenIfWithInvalidExpressionSyntax_thenWorkflowFaults(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -1013,7 +946,7 @@ final class ExpressionTests {
                 Map.of("run", true)
             )
         )
-            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
@@ -1035,8 +968,7 @@ final class ExpressionTests {
     }
 
     @Test
-    void givenInputArgument_thenValueEqualsTaskInput(Workflows workflows)
-        throws IOException {
+    void givenInputArgument_thenValueEqualsTaskInput(Workflows workflows) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -1069,23 +1001,17 @@ final class ExpressionTests {
                 Map.of("key", "original")
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
-                    Map.of(
-                        "dot",
-                        "fromPreviousTask",
-                        "input",
-                        "fromPreviousTask"
-                    ),
+                    Map.of("dot", "fromPreviousTask", "input", "fromPreviousTask"),
                     List.of()
                 )
             );
     }
 
     @Test
-    void givenInputFrom_thenExpressionHasArguments(Workflows workflows)
-        throws IOException {
+    void givenInputFrom_thenExpressionHasArguments(Workflows workflows) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -1111,7 +1037,7 @@ final class ExpressionTests {
                 Map.of("key", "value")
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
                     Map.of(
@@ -1142,9 +1068,8 @@ final class ExpressionTests {
     }
 
     @Test
-    void givenInputFrom_thenInputArgumentEqualsTransformedInput(
-        Workflows workflows
-    ) throws IOException {
+    void givenInputFrom_thenInputArgumentEqualsTransformedInput(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -1172,10 +1097,8 @@ final class ExpressionTests {
                 Map.of("order", Map.of("id", "1"), "extra", true)
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
-            .isEqualTo(
-                new Execution(Map.of("value", Map.of("id", "1")), List.of())
-            );
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of("value", Map.of("id", "1")), List.of()));
     }
 
     @Test
@@ -1208,22 +1131,18 @@ final class ExpressionTests {
                 Map.of("order", Map.of("id", "1"), "extra", true)
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
-                    Map.of(
-                        "raw",
-                        Map.of("order", Map.of("id", "1"), "extra", true)
-                    ),
+                    Map.of("raw", Map.of("order", Map.of("id", "1"), "extra", true)),
                     List.of()
                 )
             );
     }
 
     @Test
-    void givenInputFromEmittingMultipleValues_thenTransformedInputIsArray(
-        Workflows workflows
-    ) throws IOException {
+    void givenInputFromEmittingMultipleValues_thenTransformedInputIsArray(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -1251,16 +1170,13 @@ final class ExpressionTests {
                 Map.of("items", List.of(1, 2))
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
-            .isEqualTo(
-                new Execution(Map.of("values", List.of(1, 2)), List.of())
-            );
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of("values", List.of(1, 2)), List.of()));
     }
 
     @Test
-    void givenInputFromObject_thenExpressionsInObjectAreEvaluated(
-        Workflows workflows
-    ) throws IOException {
+    void givenInputFromObject_thenExpressionsInObjectAreEvaluated(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -1292,19 +1208,13 @@ final class ExpressionTests {
                 Map.of("order", Map.of("id", "1"), "extra", true)
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
-            .isEqualTo(
-                new Execution(
-                    Map.of("petId", "1", "source", "order"),
-                    List.of()
-                )
-            );
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of("petId", "1", "source", "order"), List.of()));
     }
 
     @Test
-    void givenInputFromWithInvalidExpressionSyntax_thenWorkflowFaults(
-        Workflows workflows
-    ) throws IOException {
+    void givenInputFromWithInvalidExpressionSyntax_thenWorkflowFaults(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -1332,7 +1242,7 @@ final class ExpressionTests {
                 Map.of("order", Map.of("id", "1"), "extra", true)
             )
         )
-            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
@@ -1354,8 +1264,7 @@ final class ExpressionTests {
     }
 
     @Test
-    void givenInvalidExpressionSyntax_thenWorkflowFaults(Workflows workflows)
-        throws IOException {
+    void givenInvalidExpressionSyntax_thenWorkflowFaults(Workflows workflows) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -1380,7 +1289,7 @@ final class ExpressionTests {
                 Map.of("key", "value")
             )
         )
-            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
@@ -1402,8 +1311,7 @@ final class ExpressionTests {
     }
 
     @Test
-    void givenLiteralsAndExpressions_thenBothAreSet(Workflows workflows)
-        throws IOException {
+    void givenLiteralsAndExpressions_thenBothAreSet(Workflows workflows) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -1438,7 +1346,7 @@ final class ExpressionTests {
                 )
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
                     Map.of(
@@ -1455,8 +1363,7 @@ final class ExpressionTests {
     }
 
     @Test
-    void givenNonExpressionString_thenValueIsLiteral(Workflows workflows)
-        throws IOException {
+    void givenNonExpressionString_thenValueIsLiteral(Workflows workflows) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -1481,13 +1388,12 @@ final class ExpressionTests {
                 Map.of("key", "value")
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("value", ".key"), List.of()));
     }
 
     @Test
-    void givenOutputAs_thenExpressionHasArguments(Workflows workflows)
-        throws IOException {
+    void givenOutputAs_thenExpressionHasArguments(Workflows workflows) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -1533,7 +1439,7 @@ final class ExpressionTests {
                 Map.of("key", "value")
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
                     Map.ofEntries(
@@ -1556,8 +1462,7 @@ final class ExpressionTests {
     }
 
     @Test
-    void givenPartialInterpolation_thenValueIsLiteral(Workflows workflows)
-        throws IOException {
+    void givenPartialInterpolation_thenValueIsLiteral(Workflows workflows) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -1582,15 +1487,12 @@ final class ExpressionTests {
                 Map.of("name", "John")
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
-            .isEqualTo(
-                new Execution(Map.of("value", "Hello ${ .name }"), List.of())
-            );
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of("value", "Hello ${ .name }"), List.of()));
     }
 
     @Test
-    void givenSetTask_thenContextIsUnchanged(Workflows workflows)
-        throws IOException {
+    void givenSetTask_thenContextIsUnchanged(Workflows workflows) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -1622,13 +1524,12 @@ final class ExpressionTests {
                 Map.of("key", "value")
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("value", "value"), List.of()));
     }
 
     @Test
-    void givenTaskDefinition_thenExpressionHasArguments(Workflows workflows)
-        throws IOException {
+    void givenTaskDefinition_thenExpressionHasArguments(Workflows workflows) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -1668,7 +1569,7 @@ final class ExpressionTests {
                 Map.of("key", "value")
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
                     Map.ofEntries(
@@ -1690,9 +1591,8 @@ final class ExpressionTests {
     }
 
     @Test
-    void givenTaskInputAndContextDiverge_thenExpressionsReadEach(
-        Workflows workflows
-    ) throws IOException {
+    void givenTaskInputAndContextDiverge_thenExpressionsReadEach(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -1725,19 +1625,15 @@ final class ExpressionTests {
                 Map.of("key", "original")
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
-                new Execution(
-                    Map.of("fromInput", "changed", "fromContext", "original"),
-                    List.of()
-                )
+                new Execution(Map.of("fromInput", "changed", "fromContext", "original"), List.of())
             );
     }
 
     @Test
-    void givenWorkflowInputArgument_thenValueIsRawWorkflowInput(
-        Workflows workflows
-    ) throws IOException {
+    void givenWorkflowInputArgument_thenValueIsRawWorkflowInput(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -1769,7 +1665,7 @@ final class ExpressionTests {
                 Map.of("key", "original")
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("value", "original"), List.of()));
     }
 }

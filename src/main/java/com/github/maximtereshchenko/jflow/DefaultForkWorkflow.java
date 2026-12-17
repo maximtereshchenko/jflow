@@ -4,9 +4,7 @@ import com.fasterxml.jackson.core.JsonPointer;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.serverlessworkflow.api.types.ForkTask;
 
-public final class DefaultForkWorkflow
-    implements TaskExecution<ForkTask>, ForkWorkflow
-{
+public final class DefaultForkWorkflow implements TaskExecution<ForkTask>, ForkWorkflow {
 
     private final TaskActivity<ForkTask> activity;
     private final ArrayAggregationPolicy arrayAggregationPolicy;
@@ -16,7 +14,7 @@ public final class DefaultForkWorkflow
     public DefaultForkWorkflow() {
         this.activity = new TaskActivity<>(
             ForkTask.class,
-            StartedTimestampSource.WORKFLOW_RUN,
+            StartedTimestampSource.WORKFLOW,
             Dependencies.INSTANCE.taskTimeoutPolicy,
             this,
             Dependencies.INSTANCE.smartExpressions,
@@ -34,8 +32,7 @@ public final class DefaultForkWorkflow
         );
         this.firstExecutionResultAggregationPolicy =
             Dependencies.INSTANCE.firstExecutionResultAggregationPolicy;
-        this.arrayAggregationPolicy =
-            Dependencies.INSTANCE.arrayAggregationPolicy;
+        this.arrayAggregationPolicy = Dependencies.INSTANCE.arrayAggregationPolicy;
     }
 
     @Override
@@ -49,9 +46,7 @@ public final class DefaultForkWorkflow
         return multiTaskWorkflow.executionResult(
             context,
             startedTaskDescriptor.reference(),
-            JsonPointer.empty()
-                .appendProperty("fork")
-                .appendProperty("branches"),
+            JsonPointer.empty().appendProperty("fork").appendProperty("branches"),
             startedTaskDescriptor.definition(),
             taskDefinition.getFork().getBranches(),
             input,
@@ -66,11 +61,7 @@ public final class DefaultForkWorkflow
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         ExpressionScope expressionScope
     ) {
-        return activity.executionResult(
-            context,
-            notStartedTaskDescriptor,
-            expressionScope
-        );
+        return activity.executionResult(context, notStartedTaskDescriptor, expressionScope);
     }
 
     private AggregationPolicy aggregationPolicy(ForkTask taskDefinition) {

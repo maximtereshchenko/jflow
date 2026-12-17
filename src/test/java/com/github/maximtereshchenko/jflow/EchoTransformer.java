@@ -26,9 +26,7 @@ public final class EchoTransformer implements ResponseDefinitionTransformerV2 {
     public ResponseDefinition transform(ServeEvent serveEvent) {
         try {
             var request = serveEvent.getRequest();
-            return ResponseDefinitionBuilder.like(
-                serveEvent.getResponseDefinition()
-            )
+            return ResponseDefinitionBuilder.like(serveEvent.getResponseDefinition())
                 .withBody(
                     Dependencies.INSTANCE.objectMapper.writeValueAsString(
                         new Body(
@@ -38,15 +36,8 @@ public final class EchoTransformer implements ResponseDefinitionTransformerV2 {
                                 .getHeaders()
                                 .all()
                                 .stream()
-                                .filter(httpHeader ->
-                                    httpHeader.key().startsWith("x-")
-                                )
-                                .collect(
-                                    Collectors.toMap(
-                                        MultiValue::key,
-                                        MultiValue::firstValue
-                                    )
-                                ),
+                                .filter(httpHeader -> httpHeader.key().startsWith("x-"))
+                                .collect(Collectors.toMap(MultiValue::key, MultiValue::firstValue)),
                             request.getBodyAsString()
                         )
                     )
@@ -57,10 +48,5 @@ public final class EchoTransformer implements ResponseDefinitionTransformerV2 {
         }
     }
 
-    record Body(
-        String method,
-        String url,
-        Map<String, String> headers,
-        String body
-    ) {}
+    record Body(String method, String url, Map<String, String> headers, String body) {}
 }

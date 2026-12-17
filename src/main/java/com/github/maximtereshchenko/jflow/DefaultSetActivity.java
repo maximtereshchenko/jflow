@@ -39,11 +39,7 @@ final class DefaultSetActivity implements TaskExecution<SetTask>, SetActivity {
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         ExpressionScope expressionScope
     ) {
-        return activity.executionResult(
-            context,
-            notStartedTaskDescriptor,
-            expressionScope
-        );
+        return activity.executionResult(context, notStartedTaskDescriptor, expressionScope);
     }
 
     @Override

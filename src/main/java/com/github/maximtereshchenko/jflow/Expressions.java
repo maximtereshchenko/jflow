@@ -19,10 +19,7 @@ final class Expressions implements ExpressionsActivity {
     private final ObjectMapper objectMapper;
     private final Pattern pattern;
 
-    Expressions(
-        ApplicationFailures applicationFailures,
-        ObjectMapper objectMapper
-    ) {
+    Expressions(ApplicationFailures applicationFailures, ObjectMapper objectMapper) {
         this.applicationFailures = applicationFailures;
         this.objectMapper = objectMapper;
         this.pattern = Pattern.compile("^\\s*\\$\\{(?<expression>.+)}\\s*$");
@@ -35,12 +32,7 @@ final class Expressions implements ExpressionsActivity {
         Object input,
         ExpressionScope expressionScope
     ) {
-        return evaluated(
-            jsonPointer,
-            objectMapper.valueToTree(object),
-            input,
-            expressionScope
-        );
+        return evaluated(jsonPointer, objectMapper.valueToTree(object), input, expressionScope);
     }
 
     private JsonNode evaluated(
@@ -50,30 +42,15 @@ final class Expressions implements ExpressionsActivity {
         ExpressionScope expressionScope
     ) {
         if (jsonNode.isObject()) {
-            return evaluatedObject(
-                jsonPointer,
-                jsonNode,
-                input,
-                expressionScope
-            );
+            return evaluatedObject(jsonPointer, jsonNode, input, expressionScope);
         }
         if (jsonNode.isArray()) {
-            return evaluatedArray(
-                jsonPointer,
-                jsonNode,
-                input,
-                expressionScope
-            );
+            return evaluatedArray(jsonPointer, jsonNode, input, expressionScope);
         }
         if (!jsonNode.isTextual()) {
             return jsonNode;
         }
-        return evaluated(
-            jsonPointer,
-            jsonNode.asText(),
-            input,
-            expressionScope
-        );
+        return evaluated(jsonPointer, jsonNode.asText(), input, expressionScope);
     }
 
     private JsonNode evaluated(
@@ -106,12 +83,7 @@ final class Expressions implements ExpressionsActivity {
         var values = new ArrayList<JsonNode>();
         for (var i = 0; i < arrayNode.size(); i++) {
             values.add(
-                evaluated(
-                    jsonPointer.appendIndex(i),
-                    arrayNode.get(i),
-                    input,
-                    expressionScope
-                )
+                evaluated(jsonPointer.appendIndex(i), arrayNode.get(i), input, expressionScope)
             );
         }
         return objectMapper.valueToTree(values);
@@ -139,15 +111,9 @@ final class Expressions implements ExpressionsActivity {
 
     private Scope scope(ExpressionScope expressionScope) {
         var scope = Scope.newEmptyScope();
-        BuiltinFunctionLoader.getInstance().loadFunctions(
-            Versions.JQ_1_7,
-            scope
-        );
+        BuiltinFunctionLoader.getInstance().loadFunctions(Versions.JQ_1_7, scope);
         for (var entry : expressionScope.value().entrySet()) {
-            scope.setValue(
-                entry.getKey(),
-                objectMapper.<JsonNode>valueToTree(entry.getValue())
-            );
+            scope.setValue(entry.getKey(), objectMapper.<JsonNode>valueToTree(entry.getValue()));
         }
         return scope;
     }

@@ -13,10 +13,8 @@ final class FlowDirectiveDeserializer extends StdDeserializer<FlowDirective> {
     }
 
     @Override
-    public FlowDirective deserialize(
-        JsonParser jsonParser,
-        DeserializationContext context
-    ) throws IOException {
+    public FlowDirective deserialize(JsonParser jsonParser, DeserializationContext context)
+        throws IOException {
         var jsonNode = jsonParser.<JsonNode>readValueAsTree();
         if (jsonNode.isTextual()) {
             return FlowCommand.valueOf(jsonNode.asText());

@@ -19,9 +19,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 final class ForTaskTests {
 
     @Test
-    void givenEachAndAtProperties_thenVariablesHaveCustomNames(
-        Workflows workflows
-    ) throws IOException {
+    void givenEachAndAtProperties_thenVariablesHaveCustomNames(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -59,7 +58,7 @@ final class ForTaskTests {
                 """
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
                     Map.of(
@@ -75,8 +74,7 @@ final class ForTaskTests {
     }
 
     @Test
-    void givenEmptyCollection_thenOutputEqualsInput(Workflows workflows)
-        throws IOException {
+    void givenEmptyCollection_thenOutputEqualsInput(Workflows workflows) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -111,14 +109,13 @@ final class ForTaskTests {
                 Map.of("steps", List.of(1))
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("steps", List.of(1)), List.of()));
     }
 
     @Test
-    void givenForTaskWithNestedEnd_thenTerminatesEntireWorkflowImmediately(
-        Workflows workflows
-    ) throws IOException {
+    void givenForTaskWithNestedEnd_thenTerminatesEntireWorkflowImmediately(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -168,14 +165,13 @@ final class ForTaskTests {
                 """
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("stoppedAt", "stop"), List.of()));
     }
 
     @Test
-    void givenForTaskWithNestedExit_thenExitsCurrentIterationAndContinuesLoop(
-        Workflows workflows
-    ) throws IOException {
+    void givenForTaskWithNestedExit_thenExitsCurrentIterationAndContinuesLoop(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -231,19 +227,15 @@ final class ForTaskTests {
                 """
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
-                new Execution(
-                    Map.of("result", List.of(1, 3), "completed", true),
-                    List.of()
-                )
+                new Execution(Map.of("result", List.of(1, 3), "completed", true), List.of())
             );
     }
 
     @Test
-    void givenForTaskWithNestedTaskName_thenJumpsWithinSameIterationScope(
-        Workflows workflows
-    ) throws IOException {
+    void givenForTaskWithNestedTaskName_thenJumpsWithinSameIterationScope(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -299,19 +291,15 @@ final class ForTaskTests {
                 """
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
-                new Execution(
-                    Map.of("log", List.of("a:1", "a:3", "b:1", "b:3")),
-                    List.of()
-                )
+                new Execution(Map.of("log", List.of("a:1", "a:3", "b:1", "b:3")), List.of())
             );
     }
 
     @Test
-    void givenForWhileExpression_thenExpressionHasArgumentsAndLoopVariables(
-        Workflows workflows
-    ) throws IOException {
+    void givenForWhileExpression_thenExpressionHasArgumentsAndLoopVariables(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -359,7 +347,7 @@ final class ForTaskTests {
                 Map.of("key", "value")
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
                     Map.of(
@@ -374,9 +362,8 @@ final class ForTaskTests {
     }
 
     @Test
-    void givenInExpression_thenCollectionIsEvaluatedAgainstTaskInput(
-        Workflows workflows
-    ) throws IOException {
+    void givenInExpression_thenCollectionIsEvaluatedAgainstTaskInput(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -410,16 +397,13 @@ final class ForTaskTests {
                 Map.of("items", List.of("a", "b"))
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
-            .isEqualTo(
-                new Execution(Map.of("steps", List.of("a", "b")), List.of())
-            );
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of("steps", List.of("a", "b")), List.of()));
     }
 
     @Test
-    void givenInExpressionEvaluatingToNull_thenWorkflowFaults(
-        Workflows workflows
-    ) throws IOException {
+    void givenInExpressionEvaluatingToNull_thenWorkflowFaults(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -445,7 +429,7 @@ final class ForTaskTests {
                 """
             )
         )
-            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
@@ -470,9 +454,8 @@ final class ForTaskTests {
     }
 
     @Test
-    void givenInExpressionEvaluatingToObject_thenWorkflowFaults(
-        Workflows workflows
-    ) throws IOException {
+    void givenInExpressionEvaluatingToObject_thenWorkflowFaults(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -499,7 +482,7 @@ final class ForTaskTests {
                 Map.of("items", Map.of("key", "value"))
             )
         )
-            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
@@ -526,9 +509,8 @@ final class ForTaskTests {
     }
 
     @Test
-    void givenInExpressionEvaluatingToString_thenWorkflowFaults(
-        Workflows workflows
-    ) throws IOException {
+    void givenInExpressionEvaluatingToString_thenWorkflowFaults(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -555,7 +537,7 @@ final class ForTaskTests {
                 Map.of("items", "abc")
             )
         )
-            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
@@ -580,8 +562,7 @@ final class ForTaskTests {
     }
 
     @Test
-    void givenInlineArray_thenSubtasksRunForEachItem(Workflows workflows)
-        throws IOException {
+    void givenInlineArray_thenSubtasksRunForEachItem(Workflows workflows) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -618,16 +599,13 @@ final class ForTaskTests {
                 """
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
-            .isEqualTo(
-                new Execution(Map.of("steps", List.of(1, 2, 3)), List.of())
-            );
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of("steps", List.of(1, 2, 3)), List.of()));
     }
 
     @Test
-    void givenInputFrom_thenInExpressionIsEvaluatedAgainstTransformedInput(
-        Workflows workflows
-    ) throws IOException {
+    void givenInputFrom_thenInExpressionIsEvaluatedAgainstTransformedInput(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -664,16 +642,13 @@ final class ForTaskTests {
                 Map.of("order", Map.of("items", List.of(1, 2, 3)))
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
-            .isEqualTo(
-                new Execution(Map.of("steps", List.of(1, 2, 3)), List.of())
-            );
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of("steps", List.of(1, 2, 3)), List.of()));
     }
 
     @Test
-    void givenInputFrom_thenWhileIsEvaluatedAgainstTransformedInput(
-        Workflows workflows
-    ) throws IOException {
+    void givenInputFrom_thenWhileIsEvaluatedAgainstTransformedInput(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -714,14 +689,13 @@ final class ForTaskTests {
                 Map.of("stop", false, "wrapper", Map.of("stop", true))
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("stop", true), List.of()));
     }
 
     @Test
-    void givenMultipleSubtasks_thenAllSubtasksRunPerIterationInOrder(
-        Workflows workflows
-    ) throws IOException {
+    void givenMultipleSubtasks_thenAllSubtasksRunPerIterationInOrder(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -764,19 +738,13 @@ final class ForTaskTests {
                 """
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
-            .isEqualTo(
-                new Execution(
-                    Map.of("steps", List.of("a1", "a2", "b1", "b2")),
-                    List.of()
-                )
-            );
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of("steps", List.of("a1", "a2", "b1", "b2")), List.of()));
     }
 
     @Test
-    void givenNestedForTasks_thenInnerLoopSeesOuterVariables(
-        Workflows workflows
-    ) throws IOException {
+    void givenNestedForTasks_thenInnerLoopSeesOuterVariables(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -826,17 +794,12 @@ final class ForTaskTests {
                 """
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
                     Map.of(
                         "steps",
-                        List.of(
-                            List.of(1, "a"),
-                            List.of(1, "b"),
-                            List.of(2, "a"),
-                            List.of(2, "b")
-                        )
+                        List.of(List.of(1, "a"), List.of(1, "b"), List.of(2, "a"), List.of(2, "b"))
                     ),
                     List.of()
                 )
@@ -844,9 +807,8 @@ final class ForTaskTests {
     }
 
     @Test
-    void givenNoAtProperty_thenIndexVariableIsZeroBasedIndex(
-        Workflows workflows
-    ) throws IOException {
+    void givenNoAtProperty_thenIndexVariableIsZeroBasedIndex(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -883,15 +845,12 @@ final class ForTaskTests {
                 """
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
-            .isEqualTo(
-                new Execution(Map.of("steps", List.of(0, 1, 2)), List.of())
-            );
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of("steps", List.of(0, 1, 2)), List.of()));
     }
 
     @Test
-    void givenObjectItems_thenItemFieldsAreAccessible(Workflows workflows)
-        throws IOException {
+    void givenObjectItems_thenItemFieldsAreAccessible(Workflows workflows) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -931,16 +890,13 @@ final class ForTaskTests {
                 """
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
-            .isEqualTo(
-                new Execution(Map.of("steps", List.of(1, 2)), List.of())
-            );
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of("steps", List.of(1, 2)), List.of()));
     }
 
     @Test
-    void givenSubtaskReplacingInput_thenOutputEqualsLastIterationOutput(
-        Workflows workflows
-    ) throws IOException {
+    void givenSubtaskReplacingInput_thenOutputEqualsLastIterationOutput(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -977,14 +933,13 @@ final class ForTaskTests {
                 """
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("last", 3), List.of()));
     }
 
     @Test
-    void givenTaskAfterForTask_thenLoopVariablesAreNotAvailable(
-        Workflows workflows
-    ) throws IOException {
+    void givenTaskAfterForTask_thenLoopVariablesAreNotAvailable(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -1019,7 +974,7 @@ final class ForTaskTests {
                 """
             )
         )
-            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
@@ -1041,9 +996,8 @@ final class ForTaskTests {
     }
 
     @Test
-    void givenTaskBeforeForTask_thenInExpressionEvaluatedAgainstPreviousOutput(
-        Workflows workflows
-    ) throws IOException {
+    void givenTaskBeforeForTask_thenInExpressionEvaluatedAgainstPreviousOutput(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -1086,15 +1040,12 @@ final class ForTaskTests {
                 """
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
-            .isEqualTo(
-                new Execution(Map.of("steps", List.of(1, 2)), List.of())
-            );
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of("steps", List.of(1, 2)), List.of()));
     }
 
     @Test
-    void givenWhileEvaluatingToNull_thenWorkflowFaults(Workflows workflows)
-        throws IOException {
+    void givenWhileEvaluatingToNull_thenWorkflowFaults(Workflows workflows) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -1123,7 +1074,7 @@ final class ForTaskTests {
                 """
             )
         )
-            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
@@ -1148,8 +1099,7 @@ final class ForTaskTests {
     }
 
     @Test
-    void givenWhileEvaluatingToNumber_thenWorkflowFaults(Workflows workflows)
-        throws IOException {
+    void givenWhileEvaluatingToNumber_thenWorkflowFaults(Workflows workflows) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -1179,7 +1129,7 @@ final class ForTaskTests {
                 Map.of("run", 1)
             )
         )
-            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
@@ -1204,8 +1154,7 @@ final class ForTaskTests {
     }
 
     @Test
-    void givenWhileEvaluatingToString_thenWorkflowFaults(Workflows workflows)
-        throws IOException {
+    void givenWhileEvaluatingToString_thenWorkflowFaults(Workflows workflows) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -1235,7 +1184,7 @@ final class ForTaskTests {
                 Map.of("run", "true")
             )
         )
-            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
@@ -1260,8 +1209,7 @@ final class ForTaskTests {
     }
 
     @Test
-    void givenWhileInitiallyFalse_thenOutputEqualsInput(Workflows workflows)
-        throws IOException {
+    void givenWhileInitiallyFalse_thenOutputEqualsInput(Workflows workflows) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -1299,14 +1247,13 @@ final class ForTaskTests {
                 Map.of("run", false)
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("run", false), List.of()));
     }
 
     @Test
-    void givenWhileOnData_thenIterationStopsWhenConditionIsFalse(
-        Workflows workflows
-    ) throws IOException {
+    void givenWhileOnData_thenIterationStopsWhenConditionIsFalse(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -1345,16 +1292,13 @@ final class ForTaskTests {
                 """
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
-            .isEqualTo(
-                new Execution(Map.of("steps", List.of(1, 2)), List.of())
-            );
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of("steps", List.of(1, 2)), List.of()));
     }
 
     @Test
-    void givenWhileOnItem_thenConditionIsCheckedBeforeIteration(
-        Workflows workflows
-    ) throws IOException {
+    void givenWhileOnItem_thenConditionIsCheckedBeforeIteration(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -1393,9 +1337,7 @@ final class ForTaskTests {
                 """
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
-            .isEqualTo(
-                new Execution(Map.of("steps", List.of(1, 2)), List.of())
-            );
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of("steps", List.of(1, 2)), List.of()));
     }
 }

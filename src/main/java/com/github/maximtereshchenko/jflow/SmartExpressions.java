@@ -14,10 +14,7 @@ final class SmartExpressions implements ExpressionsActivity {
     private final ApplicationFailures applicationFailures;
     private final ExpressionsActivity original;
 
-    SmartExpressions(
-        ExpressionsActivity original,
-        ApplicationFailures applicationFailures
-    ) {
+    SmartExpressions(ExpressionsActivity original, ApplicationFailures applicationFailures) {
         this.original = original;
         this.applicationFailures = applicationFailures;
     }
@@ -38,19 +35,9 @@ final class SmartExpressions implements ExpressionsActivity {
         Object input,
         ExpressionScope expressionScope
     ) {
-        var jsonNode = evaluated(
-            jsonPointer,
-            expression,
-            input,
-            expressionScope
-        );
+        var jsonNode = evaluated(jsonPointer, expression, input, expressionScope);
         if (!jsonNode.isBoolean()) {
-            throw applicationFailure(
-                jsonPointer,
-                "non-boolean",
-                expression,
-                jsonNode
-            );
+            throw applicationFailure(jsonPointer, "non-boolean", expression, jsonNode);
         }
         return jsonNode.asBoolean();
     }
@@ -61,19 +48,9 @@ final class SmartExpressions implements ExpressionsActivity {
         Object input,
         ExpressionScope expressionScope
     ) {
-        var jsonNode = evaluated(
-            jsonPointer,
-            expression,
-            input,
-            expressionScope
-        );
+        var jsonNode = evaluated(jsonPointer, expression, input, expressionScope);
         if (!jsonNode.isArray()) {
-            throw applicationFailure(
-                jsonPointer,
-                "non-array",
-                expression,
-                jsonNode
-            );
+            throw applicationFailure(jsonPointer, "non-array", expression, jsonNode);
         }
         var list = new ArrayList<JsonNode>();
         for (var item : jsonNode) {
@@ -88,12 +65,7 @@ final class SmartExpressions implements ExpressionsActivity {
         Object input,
         ExpressionScope expressionScope
     ) {
-        var jsonNode = evaluated(
-            jsonPointer,
-            expression,
-            input,
-            expressionScope
-        );
+        var jsonNode = evaluated(jsonPointer, expression, input, expressionScope);
         if (!jsonNode.isObject()) {
             throw nonObjectFailure(jsonPointer, expression, jsonNode);
         }
@@ -114,19 +86,9 @@ final class SmartExpressions implements ExpressionsActivity {
         Object input,
         ExpressionScope expressionScope
     ) {
-        var jsonNode = evaluated(
-            jsonPointer,
-            expression,
-            input,
-            expressionScope
-        );
+        var jsonNode = evaluated(jsonPointer, expression, input, expressionScope);
         if (!jsonNode.isTextual()) {
-            throw applicationFailure(
-                jsonPointer,
-                "non-string",
-                expression,
-                jsonNode
-            );
+            throw applicationFailure(jsonPointer, "non-string", expression, jsonNode);
         }
         return jsonNode.asText();
     }
@@ -156,11 +118,6 @@ final class SmartExpressions implements ExpressionsActivity {
         String expression,
         JsonNode jsonNode
     ) {
-        return applicationFailure(
-            jsonPointer,
-            "non-object",
-            expression,
-            jsonNode
-        );
+        return applicationFailure(jsonPointer, "non-object", expression, jsonNode);
     }
 }

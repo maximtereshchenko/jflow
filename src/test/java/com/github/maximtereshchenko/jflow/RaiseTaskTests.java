@@ -18,9 +18,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 final class RaiseTaskTests {
 
     @Test
-    void givenInlineErrorDefinition_thenWorkflowFaultsWithErrorDescriptor(
-        Workflows workflows
-    ) throws IOException {
+    void givenInlineErrorDefinition_thenWorkflowFaultsWithErrorDescriptor(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -50,7 +49,7 @@ final class RaiseTaskTests {
                 """
             )
         )
-            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
@@ -70,9 +69,8 @@ final class RaiseTaskTests {
     }
 
     @Test
-    void givenRuntimeExpressionsInError_thenEvaluatesExpressionsFromInput(
-        Workflows workflows
-    ) throws IOException {
+    void givenRuntimeExpressionsInError_thenEvaluatesExpressionsFromInput(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -100,15 +98,10 @@ final class RaiseTaskTests {
                   ]
                 }
                 """,
-                Map.of(
-                    "title",
-                    "Validation Failed",
-                    "reason",
-                    "Amount must be positive"
-                )
+                Map.of("title", "Validation Failed", "reason", "Amount must be positive")
             )
         )
-            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
@@ -128,9 +121,8 @@ final class RaiseTaskTests {
     }
 
     @Test
-    void givenSubsequentTaskAfterRaise_thenSubsequentTaskIsNotExecuted(
-        Workflows workflows
-    ) throws IOException {
+    void givenSubsequentTaskAfterRaise_thenSubsequentTaskIsNotExecuted(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -165,7 +157,7 @@ final class RaiseTaskTests {
                 """
             )
         )
-            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
@@ -175,9 +167,7 @@ final class RaiseTaskTests {
             .extracting(details -> details.get(ErrorDescriptor.class))
             .isEqualTo(
                 new ErrorDescriptor(
-                    URI.create(
-                        "https://open-workflow-specification.org/spec/1.0.0/errors/runtime"
-                    ),
+                    URI.create("https://open-workflow-specification.org/spec/1.0.0/errors/runtime"),
                     500,
                     null,
                     null,

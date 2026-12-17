@@ -2,9 +2,7 @@ package com.github.maximtereshchenko.jflow;
 
 final class FlowDirectives {
 
-    FlowDirective flowDirective(
-        io.serverlessworkflow.api.types.FlowDirective original
-    ) {
+    FlowDirective flowDirective(io.serverlessworkflow.api.types.FlowDirective original) {
         if (original == null) {
             return FlowCommand.CONTINUE;
         }

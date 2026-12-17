@@ -4,9 +4,7 @@ import com.fasterxml.jackson.core.JsonPointer;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.serverlessworkflow.api.types.DoTask;
 
-public final class DefaultDoWorkflow
-    implements TaskExecution<DoTask>, DoWorkflow
-{
+public final class DefaultDoWorkflow implements TaskExecution<DoTask>, DoWorkflow {
 
     private final TaskActivity<DoTask> activity;
     private final AggregationPolicy aggregationPolicy;
@@ -15,7 +13,7 @@ public final class DefaultDoWorkflow
     public DefaultDoWorkflow() {
         this.activity = new TaskActivity<>(
             DoTask.class,
-            StartedTimestampSource.WORKFLOW_RUN,
+            StartedTimestampSource.WORKFLOW,
             Dependencies.INSTANCE.taskTimeoutPolicy,
             this,
             Dependencies.INSTANCE.smartExpressions,
@@ -31,8 +29,7 @@ public final class DefaultDoWorkflow
             Dependencies.INSTANCE.applicationFailures,
             Dependencies.INSTANCE.activityOptions
         );
-        this.aggregationPolicy =
-            Dependencies.INSTANCE.lastExecutionResultAggregationPolicy;
+        this.aggregationPolicy = Dependencies.INSTANCE.lastExecutionResultAggregationPolicy;
     }
 
     @Override
@@ -61,10 +58,6 @@ public final class DefaultDoWorkflow
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         ExpressionScope expressionScope
     ) {
-        return activity.executionResult(
-            context,
-            notStartedTaskDescriptor,
-            expressionScope
-        );
+        return activity.executionResult(context, notStartedTaskDescriptor, expressionScope);
     }
 }

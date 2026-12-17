@@ -63,11 +63,7 @@ final class MultiTaskWorkflow {
         if (promises.isEmpty()) {
             return new ExecutionResult(context, input, FlowCommand.CONTINUE);
         }
-        var executionResult = aggregationPolicy.output(
-            cancellationScope,
-            promises,
-            context
-        );
+        var executionResult = aggregationPolicy.output(cancellationScope, promises, context);
         if (executionResult.flowDirective() == FlowCommand.EXIT) {
             return new ExecutionResult(
                 executionResult.context(),
@@ -96,17 +92,8 @@ final class MultiTaskWorkflow {
         var index = -1;
         var taskItemPointer = taskHead;
         while (true) {
-            var executionResult = executionPolicy.executionResult(
-                promise,
-                context,
-                input
-            );
-            var next = index(
-                taskItemPointer,
-                executionResult.flowDirective(),
-                index,
-                taskItems
-            );
+            var executionResult = executionPolicy.executionResult(promise, context, input);
+            var next = index(taskItemPointer, executionResult.flowDirective(), index, taskItems);
             if (next.isEmpty()) {
                 return;
             }
@@ -133,54 +120,40 @@ final class MultiTaskWorkflow {
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         ExpressionScope expressionScope
     ) {
+        // todo switch -> if
         return switch (task.get()) {
             case SetTask setTask -> newActivityStub(
                 SetActivity.class,
                 setTask,
                 notStartedTaskDescriptor,
                 expressionScope
-            ).executionResult(
-                context,
-                notStartedTaskDescriptor,
-                expressionScope
-            );
+            ).executionResult(context, notStartedTaskDescriptor, expressionScope);
             case CallTask callTask -> switch (callTask.get()) {
+                // todo switch -> if
                 case CallHTTP callHTTP -> newActivityStub(
                     CallHttpActivity.class,
                     callHTTP,
                     notStartedTaskDescriptor,
                     expressionScope
-                ).executionResult(
-                    context,
-                    notStartedTaskDescriptor,
-                    expressionScope
-                );
+                ).executionResult(context, notStartedTaskDescriptor, expressionScope);
                 default -> throw new IllegalStateException();
             };
-            case WaitTask _ -> Workflow.newChildWorkflowStub(
-                WaitWorkflow.class
-            ).executionResult(
+            case WaitTask _ -> Workflow.newChildWorkflowStub(WaitWorkflow.class).executionResult(
                 context,
                 notStartedTaskDescriptor,
                 expressionScope
             );
-            case DoTask _ -> Workflow.newChildWorkflowStub(
-                DoWorkflow.class
-            ).executionResult(
+            case DoTask _ -> Workflow.newChildWorkflowStub(DoWorkflow.class).executionResult(
                 context,
                 notStartedTaskDescriptor,
                 expressionScope
             );
-            case ForTask _ -> Workflow.newChildWorkflowStub(
-                ForWorkflow.class
-            ).executionResult(
+            case ForTask _ -> Workflow.newChildWorkflowStub(ForWorkflow.class).executionResult(
                 context,
                 notStartedTaskDescriptor,
                 expressionScope
             );
-            case ForkTask _ -> Workflow.newChildWorkflowStub(
-                ForkWorkflow.class
-            ).executionResult(
+            case ForkTask _ -> Workflow.newChildWorkflowStub(ForkWorkflow.class).executionResult(
                 context,
                 notStartedTaskDescriptor,
                 expressionScope
@@ -190,28 +163,30 @@ final class MultiTaskWorkflow {
                 switchTask,
                 notStartedTaskDescriptor,
                 expressionScope
-            ).executionResult(
-                context,
-                notStartedTaskDescriptor,
-                expressionScope
-            );
+            ).executionResult(context, notStartedTaskDescriptor, expressionScope);
             case RaiseTask raiseTask -> newActivityStub(
                 RaiseActivity.class,
                 raiseTask,
                 notStartedTaskDescriptor,
                 expressionScope
-            ).executionResult(
+            ).executionResult(context, notStartedTaskDescriptor, expressionScope);
+            case TryTask _ -> Workflow.newChildWorkflowStub(TryWorkflow.class).executionResult(
                 context,
                 notStartedTaskDescriptor,
                 expressionScope
             );
-            case TryTask _ -> Workflow.newChildWorkflowStub(
-                TryWorkflow.class
-            ).executionResult(
-                context,
+            case EmitTask emitTask -> newActivityStub(
+                EmitActivity.class,
+                emitTask,
                 notStartedTaskDescriptor,
                 expressionScope
-            );
+            ).executionResult(context, notStartedTaskDescriptor, expressionScope);
+            case ListenTask listenTask -> newActivityStub(
+                ListenActivity.class,
+                listenTask,
+                notStartedTaskDescriptor,
+                expressionScope
+            ).executionResult(context, notStartedTaskDescriptor, expressionScope);
             default -> throw new IllegalStateException();
         };
     }
@@ -223,32 +198,22 @@ final class MultiTaskWorkflow {
         ExpressionScope expressionScope
     ) {
         try {
-            return executionResult(
-                context,
-                task,
-                notStartedTaskDescriptor,
-                expressionScope
-            );
+            return executionResult(context, task, notStartedTaskDescriptor, expressionScope);
         } catch (TemporalFailure e) {
             throw switch (e.getCause()) {
                 case TimeoutFailure timeoutFailure when (
-                    timeoutFailure.getTimeoutType() ==
-                    TimeoutType.TIMEOUT_TYPE_START_TO_CLOSE
+                    timeoutFailure.getTimeoutType() == TimeoutType.TIMEOUT_TYPE_START_TO_CLOSE
                 ) -> applicationFailures.applicationFailure(
                     new ErrorDescriptor(
                         Errors.TIMEOUT,
                         notStartedTaskDescriptor.reference(),
                         "Operation timed out",
-                        "Task '%s' timed out".formatted(
-                            notStartedTaskDescriptor.name()
-                        )
+                        "Task '%s' timed out".formatted(notStartedTaskDescriptor.name())
                     ),
                     e
                 );
                 case ApplicationFailure applicationFailure when (
-                    applicationFailure
-                        .getType()
-                        .equals(ApplicationFailures.TYPE)
+                    applicationFailure.getType().equals(ApplicationFailures.TYPE)
                 ) -> applicationFailure;
                 case null, default -> e;
             };

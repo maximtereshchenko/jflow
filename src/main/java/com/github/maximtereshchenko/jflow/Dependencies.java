@@ -37,24 +37,17 @@ enum Dependencies {
             .registerModule(
                 new SimpleModule()
                     .addSerializer(new JsonPointerSerializer())
-                    .addDeserializer(
-                        FlowDirective.class,
-                        new FlowDirectiveDeserializer()
-                    )
+                    .addDeserializer(FlowDirective.class, new FlowDirectiveDeserializer())
             );
         this.noTimeoutPolicy = new NoTimeoutPolicy();
         this.activityOptions = ActivityOptions.newBuilder()
             .setStartToCloseTimeout(Duration.ofSeconds(Integer.MAX_VALUE))
-            .setRetryOptions(
-                RetryOptions.newBuilder().setMaximumAttempts(1).build()
-            )
+            .setRetryOptions(RetryOptions.newBuilder().setMaximumAttempts(1).build())
             .build();
         this.synchronousExecutionPolicy = new SynchronousExecutionPolicy();
         this.asynchronousExecutionPolicy = new AsynchronousExecutionPolicy();
-        this.lastExecutionResultAggregationPolicy =
-            new LastExecutionResultAggregationPolicy();
-        this.firstExecutionResultAggregationPolicy =
-            new FirstExecutionResultAggregationPolicy();
+        this.lastExecutionResultAggregationPolicy = new LastExecutionResultAggregationPolicy();
+        this.firstExecutionResultAggregationPolicy = new FirstExecutionResultAggregationPolicy();
         this.flowDirectives = new FlowDirectives();
         this.applicationFailures = new ApplicationFailures();
         this.uris = new Uris(applicationFailures);

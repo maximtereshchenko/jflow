@@ -10,10 +10,7 @@ final class ApplicationFailures {
         return applicationFailure(errorDescriptor, null);
     }
 
-    ApplicationFailure applicationFailure(
-        ErrorDescriptor errorDescriptor,
-        Throwable cause
-    ) {
+    ApplicationFailure applicationFailure(ErrorDescriptor errorDescriptor, Throwable cause) {
         return ApplicationFailure.newBuilder()
             .setType(TYPE)
             .setNonRetryable(true)

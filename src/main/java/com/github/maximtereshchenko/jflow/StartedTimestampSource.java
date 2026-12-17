@@ -7,12 +7,10 @@ enum StartedTimestampSource {
     ACTIVITY {
         @Override
         long epochMilliseconds() {
-            return Activity.getExecutionContext()
-                .getInfo()
-                .getStartedTimestamp();
+            return Activity.getExecutionContext().getInfo().getStartedTimestamp();
         }
     },
-    WORKFLOW_RUN {
+    WORKFLOW {
         @Override
         long epochMilliseconds() {
             return Workflow.getInfo().getRunStartedTimestampMillis();

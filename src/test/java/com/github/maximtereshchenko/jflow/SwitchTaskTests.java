@@ -57,14 +57,13 @@ final class SwitchTaskTests {
                 """
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("reached", true), List.of()));
     }
 
     @Test
-    void givenCaseWithEndDirective_thenTerminatesWorkflowImmediately(
-        Workflows workflows
-    ) throws IOException {
+    void givenCaseWithEndDirective_thenTerminatesWorkflowImmediately(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -101,14 +100,13 @@ final class SwitchTaskTests {
                 Map.of("stop", true)
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("stop", true), List.of()));
     }
 
     @Test
-    void givenCaseWithExitDirectiveInsideDo_thenExitsScopeAndContinuesParent(
-        Workflows workflows
-    ) throws IOException {
+    void givenCaseWithExitDirectiveInsideDo_thenExitsScopeAndContinuesParent(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -159,12 +157,9 @@ final class SwitchTaskTests {
                 Map.of("exitScope", true)
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
-                new Execution(
-                    Map.of("continuedParent", true, "exitScope", true),
-                    List.of()
-                )
+                new Execution(Map.of("continuedParent", true, "exitScope", true), List.of())
             );
     }
 
@@ -221,13 +216,12 @@ final class SwitchTaskTests {
                 Map.of("match", true)
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("branch", "specific"), List.of()));
     }
 
     @Test
-    void givenMatchingCase_thenTransitionsToTargetTask(Workflows workflows)
-        throws IOException {
+    void givenMatchingCase_thenTransitionsToTargetTask(Workflows workflows) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -278,14 +272,13 @@ final class SwitchTaskTests {
                 Map.of("type", "b")
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("handled", "b"), List.of()));
     }
 
     @Test
-    void givenMultipleMatchingCases_thenFirstMatchingCaseWins(
-        Workflows workflows
-    ) throws IOException {
+    void givenMultipleMatchingCases_thenFirstMatchingCaseWins(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -336,7 +329,7 @@ final class SwitchTaskTests {
                 Map.of("score", 20)
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("selected", "first"), List.of()));
     }
 
@@ -389,19 +382,13 @@ final class SwitchTaskTests {
                 Map.of("flag", false)
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
-            .isEqualTo(
-                new Execution(
-                    Map.of("continued", true, "original", false),
-                    List.of()
-                )
-            );
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of("continued", true, "original", false), List.of()));
     }
 
     @Test
-    void givenNoMatchingCaseAndNoDefaultAtEndOfWorkflow_thenOutputEqualsInput(
-        Workflows workflows
-    ) throws IOException {
+    void givenNoMatchingCaseAndNoDefaultAtEndOfWorkflow_thenOutputEqualsInput(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -431,14 +418,13 @@ final class SwitchTaskTests {
                 Map.of("key", "value")
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("key", "value"), List.of()));
     }
 
     @Test
-    void givenNoMatchingConditionAndDefaultCase_thenDefaultCaseMatches(
-        Workflows workflows
-    ) throws IOException {
+    void givenNoMatchingConditionAndDefaultCase_thenDefaultCaseMatches(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -488,14 +474,13 @@ final class SwitchTaskTests {
                 Map.of("status", "unknown")
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("branch", "default"), List.of()));
     }
 
     @Test
-    void givenSwitchTask_thenInputIsPassedUnchangedToTargetTask(
-        Workflows workflows
-    ) throws IOException {
+    void givenSwitchTask_thenInputIsPassedUnchangedToTargetTask(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -532,16 +517,13 @@ final class SwitchTaskTests {
                 Map.of("user", "alice")
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
-            .isEqualTo(
-                new Execution(Map.of("greeting", "Hello, alice"), List.of())
-            );
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of("greeting", "Hello, alice"), List.of()));
     }
 
     @Test
-    void givenWhenEvaluatingToNonBoolean_thenWorkflowFaultsWithValidationError(
-        Workflows workflows
-    ) throws IOException {
+    void givenWhenEvaluatingToNonBoolean_thenWorkflowFaultsWithValidationError(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -576,7 +558,7 @@ final class SwitchTaskTests {
                 Map.of("condition", "true")
             )
         )
-            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
             .isInstanceOf(WorkflowFailedException.class)

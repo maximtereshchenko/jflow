@@ -13,9 +13,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 final class SetTaskTests {
 
     @Test
-    void givenSetExpressionEvaluatingToArray_thenOutputIsArray(
-        Workflows workflows
-    ) throws IOException {
+    void givenSetExpressionEvaluatingToArray_thenOutputIsArray(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -38,14 +37,13 @@ final class SetTaskTests {
                 Map.of("items", List.of("a", "b"))
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(List.of("a", "b"), List.of()));
     }
 
     @Test
-    void givenSetExpressionEvaluatingToObject_thenOutputIsObject(
-        Workflows workflows
-    ) throws IOException {
+    void givenSetExpressionEvaluatingToObject_thenOutputIsObject(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -68,16 +66,13 @@ final class SetTaskTests {
                 Map.of("user", Map.of("id", 1, "name", "John"))
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
-            .isEqualTo(
-                new Execution(Map.of("id", 1, "name", "John"), List.of())
-            );
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of("id", 1, "name", "John"), List.of()));
     }
 
     @Test
-    void givenSetExpressionEvaluatingToScalar_thenOutputIsScalar(
-        Workflows workflows
-    ) throws IOException {
+    void givenSetExpressionEvaluatingToScalar_thenOutputIsScalar(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -100,13 +95,12 @@ final class SetTaskTests {
                 Map.of("color", "red")
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution("red", List.of()));
     }
 
     @Test
-    void givenSetNonExpressionString_thenOutputIsLiteral(Workflows workflows)
-        throws IOException {
+    void givenSetNonExpressionString_thenOutputIsLiteral(Workflows workflows) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -128,13 +122,12 @@ final class SetTaskTests {
                 """
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution("hello", List.of()));
     }
 
     @Test
-    void givenSetTask_thenInputEqualsSetPayload(Workflows workflows)
-        throws IOException {
+    void givenSetTask_thenInputEqualsSetPayload(Workflows workflows) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -158,7 +151,7 @@ final class SetTaskTests {
                 """
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("key", "value"), List.of()));
     }
 }

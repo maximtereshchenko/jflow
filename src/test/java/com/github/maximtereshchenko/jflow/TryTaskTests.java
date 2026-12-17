@@ -67,7 +67,7 @@ final class TryTaskTests {
                 """
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
                     Map.of(
@@ -84,9 +84,8 @@ final class TryTaskTests {
     }
 
     @Test
-    void givenCatchNotMatchedByFilter_thenDoesNotRetryAndWorkflowFaults(
-        Workflows workflows
-    ) throws IOException {
+    void givenCatchNotMatchedByFilter_thenDoesNotRetryAndWorkflowFaults(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -150,7 +149,7 @@ final class TryTaskTests {
                 """
             )
         )
-            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
@@ -172,8 +171,7 @@ final class TryTaskTests {
     }
 
     @Test
-    void givenCatchThenDirective_thenOverridesNormalFlow(Workflows workflows)
-        throws IOException {
+    void givenCatchThenDirective_thenOverridesNormalFlow(Workflows workflows) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -233,13 +231,8 @@ final class TryTaskTests {
                 """
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
-            .isEqualTo(
-                new Execution(
-                    Map.of("completed", true, "fromPath", "catch"),
-                    List.of()
-                )
-            );
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of("completed", true, "fromPath", "catch"), List.of()));
     }
 
     @Test
@@ -310,14 +303,13 @@ final class TryTaskTests {
                 Map.of("seed", "init")
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("whenPassed", true), List.of()));
     }
 
     @Test
-    void givenCatchWithCustomAsVariable_thenSavesErrorUnderCustomName(
-        Workflows workflows
-    ) throws IOException {
+    void givenCatchWithCustomAsVariable_thenSavesErrorUnderCustomName(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -363,16 +355,13 @@ final class TryTaskTests {
                 """
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
-            .isEqualTo(
-                new Execution(Map.of("title", "Unprocessable"), List.of())
-            );
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of("title", "Unprocessable"), List.of()));
     }
 
     @Test
-    void givenCatchWithExceptWhenEvaluatingToTrue_thenErrorIsNotCaught(
-        Workflows workflows
-    ) throws IOException {
+    void givenCatchWithExceptWhenEvaluatingToTrue_thenErrorIsNotCaught(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -418,7 +407,7 @@ final class TryTaskTests {
                 """
             )
         )
-            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
@@ -438,9 +427,8 @@ final class TryTaskTests {
     }
 
     @Test
-    void givenCatchWithoutDo_thenSwallowsErrorAndContinuesWithInput(
-        Workflows workflows
-    ) throws IOException {
+    void givenCatchWithoutDo_thenSwallowsErrorAndContinuesWithInput(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -475,14 +463,13 @@ final class TryTaskTests {
                 Map.of("initial", "data")
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("initial", "data"), List.of()));
     }
 
     @Test
-    void givenCatchWithWhenEvaluatingToFalse_thenErrorIsNotCaught(
-        Workflows workflows
-    ) throws IOException {
+    void givenCatchWithWhenEvaluatingToFalse_thenErrorIsNotCaught(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -528,7 +515,7 @@ final class TryTaskTests {
                 """
             )
         )
-            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
@@ -612,7 +599,7 @@ final class TryTaskTests {
         );
         workflows.wait(Duration.ofSeconds(4));
         assertThat(execution)
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
                     Map.of("exhausted", true),
@@ -622,9 +609,8 @@ final class TryTaskTests {
     }
 
     @Test
-    void givenExponentialBackoff_thenCalculatesDelayUsingPowersOfTwo(
-        Workflows workflows
-    ) throws IOException {
+    void givenExponentialBackoff_thenCalculatesDelayUsingPowersOfTwo(Workflows workflows)
+        throws IOException {
         var execution = workflows.execution(
             """
             {
@@ -681,23 +667,18 @@ final class TryTaskTests {
         );
         workflows.wait(Duration.ofSeconds(7));
         assertThat(execution)
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
                     Map.of("backoff", "exponential"),
-                    List.of(
-                        Duration.ofSeconds(1),
-                        Duration.ofSeconds(2),
-                        Duration.ofSeconds(4)
-                    )
+                    List.of(Duration.ofSeconds(1), Duration.ofSeconds(2), Duration.ofSeconds(4))
                 )
             );
     }
 
     @Test
-    void givenJitterRange_thenAppliesDelayWithinJitterBounds(
-        Workflows workflows
-    ) throws IOException {
+    void givenJitterRange_thenAppliesDelayWithinJitterBounds(Workflows workflows)
+        throws IOException {
         var executionFuture = workflows.execution(
             """
             {
@@ -762,32 +743,25 @@ final class TryTaskTests {
         );
         workflows.wait(Duration.ofSeconds(10));
         assertThat(executionFuture)
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .satisfies(
                 execution ->
-                    assertThat(execution.output()).isEqualTo(
-                        Map.of("jitterApplied", true)
-                    ),
+                    assertThat(execution.output()).isEqualTo(Map.of("jitterApplied", true)),
                 execution ->
                     assertThat(execution.timers())
                         .hasSize(2)
                         .allSatisfy(duration ->
-                            assertThat(duration).isGreaterThanOrEqualTo(
-                                Duration.ofSeconds(3)
-                            )
+                            assertThat(duration).isGreaterThanOrEqualTo(Duration.ofSeconds(3))
                         )
                         .allSatisfy(duration ->
-                            assertThat(duration).isLessThan(
-                                Duration.ofSeconds(5)
-                            )
+                            assertThat(duration).isLessThan(Duration.ofSeconds(5))
                         )
             );
     }
 
     @Test
-    void givenJitterToLessThanFrom_thenWorkflowFaultsWithConfigurationError(
-        Workflows workflows
-    ) throws IOException {
+    void givenJitterToLessThanFrom_thenWorkflowFaultsWithConfigurationError(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -843,7 +817,7 @@ final class TryTaskTests {
                 """
             )
         )
-            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
@@ -865,9 +839,8 @@ final class TryTaskTests {
     }
 
     @Test
-    void givenLimitAttemptDuration_thenFailsOnAttemptTimeLimit(
-        Workflows workflows
-    ) throws IOException {
+    void givenLimitAttemptDuration_thenFailsOnAttemptTimeLimit(Workflows workflows)
+        throws IOException {
         var execution = workflows.execution(
             """
             {
@@ -930,7 +903,7 @@ final class TryTaskTests {
         );
         workflows.wait(Duration.ofSeconds(5));
         assertThat(execution)
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
                     Map.of(
@@ -947,8 +920,7 @@ final class TryTaskTests {
     }
 
     @Test
-    void givenLimitTotalDuration_thenFailsOnTotalLimit(Workflows workflows)
-        throws IOException {
+    void givenLimitTotalDuration_thenFailsOnTotalLimit(Workflows workflows) throws IOException {
         var execution = workflows.execution(
             """
             {
@@ -1011,7 +983,7 @@ final class TryTaskTests {
         );
         workflows.wait(Duration.ofSeconds(30));
         assertThat(execution)
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
                     Map.of(
@@ -1033,9 +1005,8 @@ final class TryTaskTests {
     }
 
     @Test
-    void givenLinearBackoff_thenCalculatesDelayUsingZeroBasedAttemptIndex(
-        Workflows workflows
-    ) throws IOException {
+    void givenLinearBackoff_thenCalculatesDelayUsingZeroBasedAttemptIndex(Workflows workflows)
+        throws IOException {
         var execution = workflows.execution(
             """
             {
@@ -1092,22 +1063,17 @@ final class TryTaskTests {
         );
         workflows.wait(Duration.ofSeconds(12));
         assertThat(execution)
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
                     Map.of("backoff", "linear"),
-                    List.of(
-                        Duration.ofSeconds(2),
-                        Duration.ofSeconds(4),
-                        Duration.ofSeconds(6)
-                    )
+                    List.of(Duration.ofSeconds(2), Duration.ofSeconds(4), Duration.ofSeconds(6))
                 )
             );
     }
 
     @Test
-    void givenMatchingStaticErrorFilter_thenCatchesError(Workflows workflows)
-        throws IOException {
+    void givenMatchingStaticErrorFilter_thenCatchesError(Workflows workflows) throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -1163,14 +1129,13 @@ final class TryTaskTests {
                 """
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("matchedAll", true), List.of()));
     }
 
     @Test
-    void givenNonMatchingStaticErrorFilter_thenWorkflowFaults(
-        Workflows workflows
-    ) throws IOException {
+    void givenNonMatchingStaticErrorFilter_thenWorkflowFaults(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -1220,7 +1185,7 @@ final class TryTaskTests {
                 """
             )
         )
-            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
@@ -1242,9 +1207,8 @@ final class TryTaskTests {
     }
 
     @Test
-    void givenRetryExceptWhenEvaluatingToTrue_thenSkipsRetryAndRunsCatchDo(
-        Workflows workflows
-    ) throws IOException {
+    void givenRetryExceptWhenEvaluatingToTrue_thenSkipsRetryAndRunsCatchDo(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -1305,19 +1269,13 @@ final class TryTaskTests {
                 """
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
-            .isEqualTo(
-                new Execution(
-                    Map.of("skippedRetry", true, "status", 429),
-                    List.of()
-                )
-            );
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of("skippedRetry", true, "status", 429), List.of()));
     }
 
     @Test
-    void givenRetryExhaustedWithoutCatchDo_thenWorkflowFaultsWithOriginalError(
-        Workflows workflows
-    ) throws IOException {
+    void givenRetryExhaustedWithoutCatchDo_thenWorkflowFaultsWithOriginalError(Workflows workflows)
+        throws IOException {
         var execution = workflows.execution(
             """
             {
@@ -1366,7 +1324,7 @@ final class TryTaskTests {
         );
         workflows.wait(Duration.ofSeconds(2));
         assertThat(execution)
-            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
             .isInstanceOf(WorkflowFailedException.class)
@@ -1388,9 +1346,8 @@ final class TryTaskTests {
     }
 
     @Test
-    void givenRetryWhenEvaluatingToFalse_thenDoesNotRetryAndRunsCatchDo(
-        Workflows workflows
-    ) throws IOException {
+    void givenRetryWhenEvaluatingToFalse_thenDoesNotRetryAndRunsCatchDo(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -1450,12 +1407,9 @@ final class TryTaskTests {
                 """
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
-                new Execution(
-                    Map.of("retried", false, "reason", "Do not retry"),
-                    List.of()
-                )
+                new Execution(Map.of("retried", false, "reason", "Do not retry"), List.of())
             );
     }
 
@@ -1541,7 +1495,7 @@ final class TryTaskTests {
                 """
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
+            .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
                     Map.of(
@@ -1558,9 +1512,8 @@ final class TryTaskTests {
     }
 
     @Test
-    void givenSucceedingTryTasks_thenOutputsLastTaskResultAndSkipsCatch(
-        Workflows workflows
-    ) throws IOException {
+    void givenSucceedingTryTasks_thenOutputsLastTaskResultAndSkipsCatch(Workflows workflows)
+        throws IOException {
         assertThat(
             workflows.execution(
                 """
@@ -1609,9 +1562,7 @@ final class TryTaskTests {
                 """
             )
         )
-            .succeedsWithin(Duration.ofSeconds(10))
-            .isEqualTo(
-                new Execution(Map.of("step", 2, "previous", 1), List.of())
-            );
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of("step", 2, "previous", 1), List.of()));
     }
 }

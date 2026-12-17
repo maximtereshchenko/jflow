@@ -30,8 +30,7 @@ public final class SpecificationWorkflow implements DynamicWorkflow {
             Dependencies.INSTANCE.applicationFailures,
             Dependencies.INSTANCE.activityOptions
         );
-        this.aggregationPolicy =
-            Dependencies.INSTANCE.lastExecutionResultAggregationPolicy;
+        this.aggregationPolicy = Dependencies.INSTANCE.lastExecutionResultAggregationPolicy;
     }
 
     @Override
@@ -42,25 +41,14 @@ public final class SpecificationWorkflow implements DynamicWorkflow {
         var expressionScope = new ExpressionScope().with(workflowDescriptor);
         var timeout = workflow.getTimeout();
         if (timeout == null) {
-            return output(
-                jsonPointer,
-                workflow,
-                workflowDescriptor,
-                expressionScope
-            );
+            return output(jsonPointer, workflow, workflowDescriptor, expressionScope);
         }
         return timeouts.execute(
             jsonPointer.appendProperty("timeout"),
             timeout.getTimeoutDefinition(),
             workflowDescriptor.input(),
             expressionScope,
-            () ->
-                output(
-                    jsonPointer,
-                    workflow,
-                    workflowDescriptor,
-                    expressionScope
-                )
+            () -> output(jsonPointer, workflow, workflowDescriptor, expressionScope)
         );
     }
 
@@ -71,11 +59,7 @@ public final class SpecificationWorkflow implements DynamicWorkflow {
         ExpressionScope expressionScope
     ) {
         var inputPointer = jsonPointer.appendProperty("input");
-        validation.validate(
-            inputPointer,
-            workflow.getInput(),
-            workflowDescriptor.input()
-        );
+        validation.validate(inputPointer, workflow.getInput(), workflowDescriptor.input());
         var workflowScope = expressionScope;
         var transformedInput = transformation.transformed(
             inputPointer,
@@ -101,11 +85,7 @@ public final class SpecificationWorkflow implements DynamicWorkflow {
             executionResult.output(),
             workflowScope.withContext(executionResult.context())
         );
-        validation.validate(
-            outputPointer,
-            workflow.getOutput(),
-            transformedOutput
-        );
+        validation.validate(outputPointer, workflow.getOutput(), transformedOutput);
         return transformedOutput;
     }
 
@@ -138,9 +118,11 @@ public final class SpecificationWorkflow implements DynamicWorkflow {
         var chunks = workflowInfo.getWorkflowType().split(":");
         return new WorkflowDescriptor(
             UUID.fromString(workflowInfo.getRunId()),
-            Workflow.newLocalActivityStub(
-                WorkflowDefinitionActivity.class
-            ).workflowDefinition(chunks[0], chunks[1], chunks[2]),
+            Workflow.newLocalActivityStub(WorkflowDefinitionActivity.class).workflowDefinition(
+                chunks[0],
+                chunks[1],
+                chunks[2]
+            ),
             args.get(JsonNode.class),
             new DateTimeDescriptor(workflowInfo.getRunStartedTimestampMillis())
         );

@@ -32,15 +32,12 @@ final class Workflows {
         this.inMemorySpecificationActivity = inMemorySpecificationActivity;
     }
 
-    CompletableFuture<Execution> execution(String specification)
-        throws IOException {
+    CompletableFuture<Execution> execution(String specification) throws IOException {
         return execution(specification, Map.of());
     }
 
-    CompletableFuture<Execution> execution(
-        String specification,
-        Map<String, Object> input
-    ) throws IOException {
+    CompletableFuture<Execution> execution(String specification, Map<String, Object> input)
+        throws IOException {
         var workflowSpecification = WorkflowReader.readWorkflowFromString(
             specification,
             WorkflowFormat.JSON
@@ -53,16 +50,12 @@ final class Workflows {
                 document.getName(),
                 document.getVersion()
             ),
-            WorkflowOptions.newBuilder()
-                .setTaskQueue(worker.getTaskQueue())
-                .build()
+            WorkflowOptions.newBuilder().setTaskQueue(worker.getTaskQueue()).build()
         );
         var workflowExecution = workflow.start(input);
         return workflow
             .getResultAsync(Object.class)
-            .thenApply(result ->
-                new Execution(result, timers(workflowExecution.getWorkflowId()))
-            );
+            .thenApply(result -> new Execution(result, timers(workflowExecution.getWorkflowId())));
     }
 
     void wait(Duration duration) {
@@ -71,23 +64,14 @@ final class Workflows {
 
     private List<Duration> timers(String workflowId) {
         var timers = new ArrayList<Duration>();
-        for (var historyEvent : workflowClient
-            .fetchHistory(workflowId)
-            .getEvents()) {
+        for (var historyEvent : workflowClient.fetchHistory(workflowId).getEvents()) {
             if (historyEvent.hasTimerStartedEventAttributes()) {
                 var duration = historyEvent
                     .getTimerStartedEventAttributes()
                     .getStartToFireTimeout();
-                timers.add(
-                    Duration.ofSeconds(
-                        duration.getSeconds(),
-                        duration.getNanos()
-                    )
-                );
+                timers.add(Duration.ofSeconds(duration.getSeconds(), duration.getNanos()));
             }
-            if (
-                historyEvent.hasChildWorkflowExecutionStartedEventAttributes()
-            ) {
+            if (historyEvent.hasChildWorkflowExecutionStartedEventAttributes()) {
                 timers.addAll(
                     timers(
                         historyEvent
