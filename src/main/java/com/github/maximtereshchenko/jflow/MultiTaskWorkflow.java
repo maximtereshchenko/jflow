@@ -116,79 +116,112 @@ final class MultiTaskWorkflow {
 
     private ExecutionResult executionResult(
         JsonNode context,
+        CallTask callTask,
+        NotStartedTaskDescriptor notStartedTaskDescriptor,
+        ExpressionScope expressionScope
+    ) {
+        var callHTTP = callTask.getCallHTTP();
+        return newActivityStub(
+            CallHttpActivity.class,
+            callHTTP,
+            notStartedTaskDescriptor,
+            expressionScope
+        ).executionResult(context, notStartedTaskDescriptor, expressionScope);
+    }
+
+    private ExecutionResult executionResult(
+        JsonNode context,
         Task task,
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         ExpressionScope expressionScope
     ) {
-        // todo switch -> if
-        return switch (task.get()) {
-            case SetTask setTask -> newActivityStub(
+        var setTask = task.getSetTask();
+        if (setTask != null) {
+            return newActivityStub(
                 SetActivity.class,
                 setTask,
                 notStartedTaskDescriptor,
                 expressionScope
             ).executionResult(context, notStartedTaskDescriptor, expressionScope);
-            case CallTask callTask -> switch (callTask.get()) {
-                // todo switch -> if
-                case CallHTTP callHTTP -> newActivityStub(
-                    CallHttpActivity.class,
-                    callHTTP,
-                    notStartedTaskDescriptor,
-                    expressionScope
-                ).executionResult(context, notStartedTaskDescriptor, expressionScope);
-                default -> throw new IllegalStateException();
-            };
-            case WaitTask _ -> Workflow.newChildWorkflowStub(WaitWorkflow.class).executionResult(
+        }
+        var callTask = task.getCallTask();
+        if (callTask != null) {
+            return executionResult(context, callTask, notStartedTaskDescriptor, expressionScope);
+        }
+        var waitTask = task.getWaitTask();
+        if (waitTask != null) {
+            return Workflow.newChildWorkflowStub(WaitWorkflow.class).executionResult(
                 context,
                 notStartedTaskDescriptor,
                 expressionScope
             );
-            case DoTask _ -> Workflow.newChildWorkflowStub(DoWorkflow.class).executionResult(
+        }
+        var doTask = task.getDoTask();
+        if (doTask != null) {
+            return Workflow.newChildWorkflowStub(DoWorkflow.class).executionResult(
                 context,
                 notStartedTaskDescriptor,
                 expressionScope
             );
-            case ForTask _ -> Workflow.newChildWorkflowStub(ForWorkflow.class).executionResult(
+        }
+        var forTask = task.getForTask();
+        if (forTask != null) {
+            return Workflow.newChildWorkflowStub(ForWorkflow.class).executionResult(
                 context,
                 notStartedTaskDescriptor,
                 expressionScope
             );
-            case ForkTask _ -> Workflow.newChildWorkflowStub(ForkWorkflow.class).executionResult(
+        }
+        var forkTask = task.getForkTask();
+        if (forkTask != null) {
+            return Workflow.newChildWorkflowStub(ForkWorkflow.class).executionResult(
                 context,
                 notStartedTaskDescriptor,
                 expressionScope
             );
-            case SwitchTask switchTask -> newActivityStub(
+        }
+        var switchTask = task.getSwitchTask();
+        if (switchTask != null) {
+            return newActivityStub(
                 SwitchActivity.class,
                 switchTask,
                 notStartedTaskDescriptor,
                 expressionScope
             ).executionResult(context, notStartedTaskDescriptor, expressionScope);
-            case RaiseTask raiseTask -> newActivityStub(
+        }
+        var raiseTask = task.getRaiseTask();
+        if (raiseTask != null) {
+            return newActivityStub(
                 RaiseActivity.class,
                 raiseTask,
                 notStartedTaskDescriptor,
                 expressionScope
             ).executionResult(context, notStartedTaskDescriptor, expressionScope);
-            case TryTask _ -> Workflow.newChildWorkflowStub(TryWorkflow.class).executionResult(
+        }
+        var tryTask = task.getTryTask();
+        if (tryTask != null) {
+            return Workflow.newChildWorkflowStub(TryWorkflow.class).executionResult(
                 context,
                 notStartedTaskDescriptor,
                 expressionScope
             );
-            case EmitTask emitTask -> newActivityStub(
+        }
+        var emitTask = task.getEmitTask();
+        if (emitTask != null) {
+            return newActivityStub(
                 EmitActivity.class,
                 emitTask,
                 notStartedTaskDescriptor,
                 expressionScope
             ).executionResult(context, notStartedTaskDescriptor, expressionScope);
-            case ListenTask listenTask -> newActivityStub(
-                ListenActivity.class,
-                listenTask,
-                notStartedTaskDescriptor,
-                expressionScope
-            ).executionResult(context, notStartedTaskDescriptor, expressionScope);
-            default -> throw new IllegalStateException();
-        };
+        }
+        var listenTask = task.getListenTask();
+        return newActivityStub(
+            ListenActivity.class,
+            listenTask,
+            notStartedTaskDescriptor,
+            expressionScope
+        ).executionResult(context, notStartedTaskDescriptor, expressionScope);
     }
 
     private ExecutionResult executionResultWithTimeout(

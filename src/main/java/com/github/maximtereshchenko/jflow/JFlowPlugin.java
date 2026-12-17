@@ -11,6 +11,7 @@ import io.temporal.common.converter.JacksonJsonPayloadConverter;
 import io.temporal.worker.WorkflowImplementationOptions;
 import io.temporal.workflowstreams.WorkflowStreamState;
 
+//todo workflow stream plugin
 final class JFlowPlugin extends SimplePlugin {
 
     JFlowPlugin(

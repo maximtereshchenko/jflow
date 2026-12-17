@@ -114,23 +114,20 @@ final class DefaultCallHttpActivity implements TaskExecution<CallHTTP>, CallHttp
         JsonNode input,
         ExpressionScope expressionScope
     ) {
-        // todo switch -> if
-        return switch (endpoint.get()) {
-            case String expression -> smartExpressions.asString(
-                jsonPointer,
-                expression,
-                input,
-                expressionScope
-            );
-            case UriTemplate uriTemplate -> uris.uri(jsonPointer, uriTemplate, input).toString();
-            case EndpointConfiguration endpointConfiguration -> baseUri(
-                jsonPointer.appendProperty("uri"),
-                endpointConfiguration.getUri(),
-                input,
-                expressionScope
-            );
-            default -> throw new IllegalStateException();
-        };
+        var expression = endpoint.getRuntimeExpression();
+        if (expression != null) {
+            return smartExpressions.asString(jsonPointer, expression, input, expressionScope);
+        }
+        var uriTemplate = endpoint.getUriTemplate();
+        if (uriTemplate != null) {
+            return uris.uri(jsonPointer, uriTemplate, input).toString();
+        }
+        return baseUri(
+            jsonPointer.appendProperty("uri"),
+            endpoint.getEndpointConfiguration().getUri(),
+            input,
+            expressionScope
+        );
     }
 
     private String baseUri(
