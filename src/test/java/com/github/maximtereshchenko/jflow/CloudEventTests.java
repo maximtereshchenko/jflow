@@ -909,6 +909,176 @@ final class CloudEventTests {
     }
 
     @Test
+    void givenFilterWithNestedObjectsArraysAndPrimitives_thenMatchesEventPayloadContainingExpectedData(
+        Workflows workflows
+    ) throws IOException {
+        var listener = workflows.execution(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "listener",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "awaitOrder": {
+                    "listen": {
+                      "to": {
+                        "one": {
+                          "with": {
+                            "type": "com.example.order.created.v1",
+                            "data": {
+                              "orderId": "ord-2",
+                              "paid": true,
+                              "count": 2,
+                              "tags": ["vip", "express"],
+                              "meta": {
+                                "env": "prod"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+            """
+        );
+        var emitter = workflows.execution(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "emitter",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "emitMissingKey": {
+                    "emit": {
+                      "event": {
+                        "with": {
+                          "source": "/orders",
+                          "type": "com.example.order.created.v1",
+                          "data": {
+                            "orderId": "ord-2",
+                            "paid": true,
+                            "count": 2,
+                            "tags": ["vip", "express"]
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "emitArrayMismatch": {
+                    "emit": {
+                      "event": {
+                        "with": {
+                          "source": "/orders",
+                          "type": "com.example.order.created.v1",
+                          "data": {
+                            "orderId": "ord-2",
+                            "paid": true,
+                            "count": 2,
+                            "tags": ["vip"],
+                            "meta": {
+                              "env": "prod",
+                              "region": "eu"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "emitPrimitiveMismatch": {
+                    "emit": {
+                      "event": {
+                        "with": {
+                          "source": "/orders",
+                          "type": "com.example.order.created.v1",
+                          "data": {
+                            "orderId": "ord-2",
+                            "paid": false,
+                            "count": 2,
+                            "tags": ["vip", "express"],
+                            "meta": {
+                              "env": "prod",
+                              "region": "eu"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "emitMatchingSuperset": {
+                    "emit": {
+                      "event": {
+                        "with": {
+                          "source": "/orders",
+                          "type": "com.example.order.created.v1",
+                          "data": {
+                            "orderId": "ord-2",
+                            "paid": true,
+                            "count": 2,
+                            "tags": ["vip", "express"],
+                            "meta": {
+                              "env": "prod",
+                              "region": "eu"
+                            },
+                            "currency": "EUR",
+                            "total": 150
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+            """
+        );
+        assertThat(emitter)
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of(), List.of()));
+        assertThat(listener)
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(
+                new Execution(
+                    List.of(
+                        Map.of(
+                            "orderId",
+                            "ord-2",
+                            "paid",
+                            true,
+                            "count",
+                            2,
+                            "tags",
+                            List.of("vip", "express"),
+                            "meta",
+                            Map.of("env", "prod", "region", "eu"),
+                            "currency",
+                            "EUR",
+                            "total",
+                            150
+                        )
+                    ),
+                    List.of()
+                )
+            );
+    }
+
+    @Test
     void givenFilterWithSourceExpression_thenEvaluatesAgainstCloudEventSource(Workflows workflows)
         throws IOException {
         var listener = workflows.execution(

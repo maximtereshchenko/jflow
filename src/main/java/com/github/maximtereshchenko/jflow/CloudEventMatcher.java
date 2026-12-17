@@ -63,6 +63,19 @@ final class CloudEventMatcher {
         );
     }
 
+    private boolean matches(JsonNode expected, JsonNode actual) {
+        if (actual == null) {
+            return false;
+        }
+        if (!expected.isObject()) {
+            return expected.equals(actual);
+        }
+        return expected
+            .properties()
+            .stream()
+            .allMatch(entry -> matches(entry.getValue(), actual.get(entry.getKey())));
+    }
+
     private boolean matches(String expected, String actual) {
         return expected == null || expected.equals(actual);
     }
@@ -104,7 +117,7 @@ final class CloudEventMatcher {
         if (jsonNode.isBoolean()) {
             return jsonNode.asBoolean();
         }
-        return jsonNode.equals(cloudEventDescriptor.data()); // todo contains
+        return matches(jsonNode, cloudEventDescriptor.data());
     }
 
     private boolean matchesDataschema(
