@@ -23,7 +23,7 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 @ExtendWith(JFlowExtension.class)
 final class CallHttpTaskTests {
 
-    @RegisterExtension // todo nested class
+    @RegisterExtension
     private final WireMockExtension wireMockExtension = WireMockExtension.newInstance()
         .options(
             WireMockConfiguration.wireMockConfig().dynamicPort().extensionScanningEnabled(true)

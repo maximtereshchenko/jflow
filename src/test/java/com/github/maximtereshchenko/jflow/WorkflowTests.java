@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.InstanceOfAssertFactories.type;
 
 import com.fasterxml.jackson.core.JsonPointer;
-import com.github.tomakehurst.wiremock.core.WireMockConfiguration;
-import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
+import com.github.tomakehurst.wiremock.junit5.WireMockRuntimeInfo;
+import com.github.tomakehurst.wiremock.junit5.WireMockTest;
 import io.temporal.client.WorkflowFailedException;
 import io.temporal.failure.ApplicationFailure;
 import java.io.IOException;
@@ -14,71 +14,12 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.junit.jupiter.api.extension.RegisterExtension;
 
 @ExtendWith(JFlowExtension.class)
 final class WorkflowTests {
-
-    @RegisterExtension // todo nested class
-    private final WireMockExtension wireMockExtension = WireMockExtension.newInstance()
-        .options(
-            WireMockConfiguration.wireMockConfig().dynamicPort().extensionScanningEnabled(true)
-        )
-        .build();
-
-    @Test
-    void givenActivityExceedingTimeout_thenFaultsWithTimeoutError(Workflows workflows)
-        throws IOException {
-        var execution = workflows.execution(
-            """
-            {
-              "document": {
-                "dsl": "1.1.0",
-                "namespace": "namespace",
-                "name": "workflow",
-                "version": "1.0.0"
-              },
-              "do": [
-                {
-                  "slowWait": {
-                    "timeout": {
-                      "after": {
-                        "seconds": 1
-                      }
-                    },
-                    "call": "http",
-                    "with": {
-                      "method": "get",
-                      "endpoint": "%s/wait"
-                    }
-                  }
-                }
-              ]
-            }
-            """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
-        );
-        workflows.wait(Duration.ofSeconds(1));
-        assertThat(execution)
-            .completesExceptionallyWithin(Duration.ofSeconds(3))
-            .withThrowableOfType(ExecutionException.class)
-            .havingCause()
-            .isInstanceOf(WorkflowFailedException.class)
-            .havingCause()
-            .asInstanceOf(type(ApplicationFailure.class))
-            .extracting(ApplicationFailure::getDetails)
-            .extracting(details -> details.get(ErrorDescriptor.class))
-            .isEqualTo(
-                new ErrorDescriptor(
-                    URI.create("https://open-workflow-specification.org/spec/1.0.0/errors/timeout"),
-                    408,
-                    JsonPointer.compile("/do/0/slowWait"),
-                    "Operation timed out",
-                    "Task 'slowWait' timed out"
-                )
-            );
-    }
 
     @Test
     void givenBackwardTaskNameDirective_thenLoopsUntilConditionStopsJump(Workflows workflows)
@@ -2597,5 +2538,66 @@ final class WorkflowTests {
         )
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("id", "123"), List.of()));
+    }
+
+    @Nested
+    @WireMockTest(extensionScanningEnabled = true)
+    class ActivityTimeout {
+
+        @Test
+        void givenActivityExceedingTimeout_thenFaultsWithTimeoutError(
+            Workflows workflows,
+            WireMockRuntimeInfo wireMockRuntimeInfo
+        ) throws IOException {
+            var execution = workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "slowWait": {
+                        "timeout": {
+                          "after": {
+                            "seconds": 1
+                          }
+                        },
+                        "call": "http",
+                        "with": {
+                          "method": "get",
+                          "endpoint": "%s/wait"
+                        }
+                      }
+                    }
+                  ]
+                }
+                """.formatted(wireMockRuntimeInfo.getHttpBaseUrl())
+            );
+            workflows.wait(Duration.ofSeconds(1));
+            assertThat(execution)
+                .completesExceptionallyWithin(Duration.ofSeconds(3))
+                .withThrowableOfType(ExecutionException.class)
+                .havingCause()
+                .isInstanceOf(WorkflowFailedException.class)
+                .havingCause()
+                .asInstanceOf(type(ApplicationFailure.class))
+                .extracting(ApplicationFailure::getDetails)
+                .extracting(details -> details.get(ErrorDescriptor.class))
+                .isEqualTo(
+                    new ErrorDescriptor(
+                        URI.create(
+                            "https://open-workflow-specification.org/spec/1.0.0/errors/timeout"
+                        ),
+                        408,
+                        JsonPointer.compile("/do/0/slowWait"),
+                        "Operation timed out",
+                        "Task 'slowWait' timed out"
+                    )
+                );
+        }
     }
 }
