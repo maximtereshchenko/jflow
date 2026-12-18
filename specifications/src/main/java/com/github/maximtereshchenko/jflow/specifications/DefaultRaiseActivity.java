@@ -1,0 +1,156 @@
+package com.github.maximtereshchenko.jflow.specifications;
+
+import com.fasterxml.jackson.core.JsonPointer;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.serverlessworkflow.api.types.*;
+import java.net.URI;
+
+final class DefaultRaiseActivity implements TaskExecution<RaiseTask>, RaiseActivity {
+
+    private final TaskActivity<RaiseTask> activity;
+    private final SmartExpressions smartExpressions;
+    private final ApplicationFailures applicationFailures;
+    private final Uris uris;
+
+    DefaultRaiseActivity(
+        NoTimeoutPolicy noTimeoutPolicy,
+        SmartExpressions smartExpressions,
+        Transformation transformation,
+        Validation validation,
+        FlowDirectives flowDirectives,
+        ApplicationFailures applicationFailures,
+        ObjectMapper objectMapper,
+        Uris uris
+    ) {
+        this.activity = new TaskActivity<>(
+            RaiseTask.class,
+            StartedTimestampSource.ACTIVITY,
+            noTimeoutPolicy,
+            this,
+            smartExpressions,
+            transformation,
+            validation,
+            flowDirectives,
+            applicationFailures,
+            objectMapper
+        );
+        this.applicationFailures = applicationFailures;
+        this.uris = uris;
+        this.smartExpressions = smartExpressions;
+    }
+
+    @Override
+    public ExecutionResult executionResult(
+        JsonNode context,
+        NotStartedTaskDescriptor notStartedTaskDescriptor,
+        ExpressionScope expressionScope
+    ) {
+        return activity.executionResult(context, notStartedTaskDescriptor, expressionScope);
+    }
+
+    @Override
+    public ExecutionResult executionResult(
+        JsonNode context,
+        RaiseTask taskDefinition,
+        StartedTaskDescriptor startedTaskDescriptor,
+        JsonNode input,
+        ExpressionScope expressionScope
+    ) {
+        var error = taskDefinition.getRaise().getError().getRaiseErrorDefinition();
+        throw applicationFailures.applicationFailure(
+            new ErrorDescriptor(
+                type(startedTaskDescriptor, error.getType(), input, expressionScope),
+                error.getStatus(),
+                instance(startedTaskDescriptor, error.getInstance(), input, expressionScope),
+                title(startedTaskDescriptor, error.getTitle(), input, expressionScope),
+                detail(startedTaskDescriptor, error.getDetail(), input, expressionScope)
+            )
+        );
+    }
+
+    private String detail(
+        StartedTaskDescriptor startedTaskDescriptor,
+        ErrorDetails errorDetails,
+        JsonNode input,
+        ExpressionScope expressionScope
+    ) {
+        if (errorDetails == null) {
+            return null;
+        }
+        var literalErrorDetails = errorDetails.getLiteralErrorDetails();
+        if (literalErrorDetails != null) {
+            return literalErrorDetails;
+        }
+        return smartExpressions.asString(
+            startedTaskDescriptor,
+            errorDetails.getExpressionErrorDetails(),
+            input,
+            expressionScope
+        );
+    }
+
+    private JsonPointer instance(
+        StartedTaskDescriptor startedTaskDescriptor,
+        ErrorInstance errorInstance,
+        JsonNode input,
+        ExpressionScope expressionScope
+    ) {
+        if (errorInstance == null) {
+            return null;
+        }
+        var literalErrorInstance = errorInstance.getLiteralErrorInstance();
+        if (literalErrorInstance != null) {
+            return JsonPointer.compile(literalErrorInstance);
+        }
+        return JsonPointer.compile(
+            smartExpressions.asString(
+                startedTaskDescriptor,
+                errorInstance.getExpressionErrorInstance(),
+                input,
+                expressionScope
+            )
+        );
+    }
+
+    private String title(
+        StartedTaskDescriptor startedTaskDescriptor,
+        ErrorTitle errorTitle,
+        JsonNode input,
+        ExpressionScope expressionScope
+    ) {
+        if (errorTitle == null) {
+            return null;
+        }
+        var literalErrorTitle = errorTitle.getLiteralErrorTitle();
+        if (literalErrorTitle != null) {
+            return literalErrorTitle;
+        }
+        return smartExpressions.asString(
+            startedTaskDescriptor,
+            errorTitle.getExpressionErrorTitle(),
+            input,
+            expressionScope
+        );
+    }
+
+    private URI type(
+        StartedTaskDescriptor startedTaskDescriptor,
+        ErrorType errorType,
+        JsonNode input,
+        ExpressionScope expressionScope
+    ) {
+        var literalErrorType = errorType.getLiteralErrorType();
+        if (literalErrorType != null) {
+            return uris.uri(startedTaskDescriptor, literalErrorType, input);
+        }
+        return URI.create(
+            smartExpressions.asString(
+                startedTaskDescriptor,
+                errorType.getExpressionErrorType(),
+                input,
+                expressionScope
+            )
+        );
+    }
+}
