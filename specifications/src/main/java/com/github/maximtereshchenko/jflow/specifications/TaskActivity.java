@@ -3,6 +3,7 @@ package com.github.maximtereshchenko.jflow.specifications;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.serverlessworkflow.api.types.Document;
 import io.serverlessworkflow.api.types.TaskBase;
 import io.serverlessworkflow.types.Errors;
 
@@ -45,6 +46,7 @@ final class TaskActivity<T extends TaskBase> {
 
     ExecutionResult executionResult(
         JsonNode context,
+        Document document,
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         ExpressionScope expressionScope
     ) {
@@ -55,7 +57,7 @@ final class TaskActivity<T extends TaskBase> {
         var taskDefinition = taskDefinition(startedTaskDescriptor);
         var taskScope = expressionScope.with(startedTaskDescriptor);
         return timeoutPolicy.execute(startedTaskDescriptor, taskDefinition, taskScope, () ->
-            executionResult(context, taskDefinition, startedTaskDescriptor, taskScope)
+            executionResult(context, document, taskDefinition, startedTaskDescriptor, taskScope)
         );
     }
 
@@ -78,6 +80,7 @@ final class TaskActivity<T extends TaskBase> {
 
     private ExecutionResult executionResult(
         JsonNode context,
+        Document document,
         T taskDefinition,
         StartedTaskDescriptor startedTaskDescriptor,
         ExpressionScope expressionScope
@@ -99,6 +102,7 @@ final class TaskActivity<T extends TaskBase> {
         taskScope = taskScope.withInput(transformedInput);
         var executionResult = taskExecution.executionResult(
             context,
+            document,
             taskDefinition,
             startedTaskDescriptor,
             transformedInput,

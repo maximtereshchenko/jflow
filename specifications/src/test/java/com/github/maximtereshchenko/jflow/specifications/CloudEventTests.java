@@ -1,6 +1,7 @@
 package com.github.maximtereshchenko.jflow.specifications;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.InstanceOfAssertFactories.list;
 import static org.assertj.core.api.InstanceOfAssertFactories.type;
 
 import com.fasterxml.jackson.core.JsonPointer;
@@ -9,8 +10,10 @@ import io.temporal.failure.ApplicationFailure;
 import java.io.IOException;
 import java.net.URI;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.ExecutionException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -361,6 +364,88 @@ final class CloudEventTests {
                     ),
                     List.of()
                 )
+            );
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void givenEmitWithMinimalEventProperties_thenFillsEnvelopeWithDefaultValues(Workflows workflows)
+        throws IOException {
+        var listener = workflows.execution(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "listener-ns",
+                "name": "listener-app",
+                "version": "9.9.9"
+              },
+              "do": [
+                {
+                  "awaitDefaults": {
+                    "listen": {
+                      "read": "envelope",
+                      "to": {
+                        "one": {
+                          "with": {
+                            "type": "com.example.defaults.applied.v1"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+            """
+        );
+        var emitter = workflows.execution(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "acme",
+                "name": "orders-service",
+                "version": "1.2.3"
+              },
+              "do": [
+                {
+                  "emitMinimal": {
+                    "emit": {
+                      "event": {
+                        "with": {
+                          "type": "com.example.defaults.applied.v1"
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+            """
+        );
+        assertThat(emitter)
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of(), List.of()));
+        assertThat(listener)
+            .succeedsWithin(Duration.ofSeconds(3))
+            .extracting(Execution::output)
+            .asInstanceOf(list(Map.class))
+            .singleElement()
+            .satisfies(
+                cloudEventDescriptor ->
+                    assertThat(cloudEventDescriptor)
+                        .containsEntry("specversion", "1.0")
+                        .containsEntry("source", "/acme/orders-service/1.2.3")
+                        .containsEntry("datacontenttype", "application/json"),
+                cloudEventDescriptor ->
+                    assertThat(
+                        UUID.fromString(cloudEventDescriptor.get("id").toString())
+                    ).isNotNull(),
+                cloudEventDescriptor ->
+                    assertThat(
+                        Instant.parse(cloudEventDescriptor.get("time").toString())
+                    ).isNotNull()
             );
     }
 

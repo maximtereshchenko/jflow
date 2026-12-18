@@ -2,6 +2,7 @@ package com.github.maximtereshchenko.jflow.specifications;
 
 import com.fasterxml.jackson.core.JsonPointer;
 import com.fasterxml.jackson.databind.JsonNode;
+import io.serverlessworkflow.api.types.Document;
 import io.serverlessworkflow.api.types.ForkTask;
 
 public final class DefaultForkWorkflow implements TaskExecution<ForkTask>, ForkWorkflow {
@@ -38,6 +39,7 @@ public final class DefaultForkWorkflow implements TaskExecution<ForkTask>, ForkW
     @Override
     public ExecutionResult executionResult(
         JsonNode context,
+        Document document,
         ForkTask taskDefinition,
         StartedTaskDescriptor startedTaskDescriptor,
         JsonNode input,
@@ -47,6 +49,7 @@ public final class DefaultForkWorkflow implements TaskExecution<ForkTask>, ForkW
             context,
             startedTaskDescriptor.reference(),
             JsonPointer.empty().appendProperty("fork").appendProperty("branches"),
+            document,
             startedTaskDescriptor.definition(),
             taskDefinition.getFork().getBranches(),
             input,
@@ -58,10 +61,16 @@ public final class DefaultForkWorkflow implements TaskExecution<ForkTask>, ForkW
     @Override
     public ExecutionResult executionResult(
         JsonNode context,
+        Document document,
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         ExpressionScope expressionScope
     ) {
-        return activity.executionResult(context, notStartedTaskDescriptor, expressionScope);
+        return activity.executionResult(
+            context,
+            document,
+            notStartedTaskDescriptor,
+            expressionScope
+        );
     }
 
     private AggregationPolicy aggregationPolicy(ForkTask taskDefinition) {

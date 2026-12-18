@@ -43,15 +43,22 @@ final class DefaultRaiseActivity implements TaskExecution<RaiseTask>, RaiseActiv
     @Override
     public ExecutionResult executionResult(
         JsonNode context,
+        Document document,
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         ExpressionScope expressionScope
     ) {
-        return activity.executionResult(context, notStartedTaskDescriptor, expressionScope);
+        return activity.executionResult(
+            context,
+            document,
+            notStartedTaskDescriptor,
+            expressionScope
+        );
     }
 
     @Override
     public ExecutionResult executionResult(
         JsonNode context,
+        Document document,
         RaiseTask taskDefinition,
         StartedTaskDescriptor startedTaskDescriptor,
         JsonNode input,

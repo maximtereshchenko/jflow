@@ -51,15 +51,22 @@ public final class DefaultTryWorkflow implements TaskExecution<TryTask>, TryWork
     @Override
     public ExecutionResult executionResult(
         JsonNode context,
+        Document document,
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         ExpressionScope expressionScope
     ) {
-        return activity.executionResult(context, notStartedTaskDescriptor, expressionScope);
+        return activity.executionResult(
+            context,
+            document,
+            notStartedTaskDescriptor,
+            expressionScope
+        );
     }
 
     @Override
     public ExecutionResult executionResult(
         JsonNode context,
+        Document document,
         TryTask taskDefinition,
         StartedTaskDescriptor startedTaskDescriptor,
         JsonNode input,
@@ -74,6 +81,7 @@ public final class DefaultTryWorkflow implements TaskExecution<TryTask>, TryWork
                     context,
                     startedTaskDescriptor.reference(),
                     JsonPointer.empty().appendProperty("try"),
+                    document,
                     startedTaskDescriptor.definition(),
                     taskDefinition.getTry(),
                     input,
@@ -128,6 +136,7 @@ public final class DefaultTryWorkflow implements TaskExecution<TryTask>, TryWork
                         context,
                         startedTaskDescriptor.reference(),
                         JsonPointer.empty().appendProperty("catch").appendProperty("do"),
+                        document,
                         startedTaskDescriptor.definition(),
                         taskItems,
                         input,

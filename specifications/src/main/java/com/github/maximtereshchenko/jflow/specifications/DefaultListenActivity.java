@@ -55,6 +55,7 @@ final class DefaultListenActivity implements TaskExecution<ListenTask>, ListenAc
     @Override
     public ExecutionResult executionResult(
         JsonNode context,
+        Document document,
         ListenTask taskDefinition,
         StartedTaskDescriptor startedTaskDescriptor,
         JsonNode input,
@@ -141,10 +142,16 @@ final class DefaultListenActivity implements TaskExecution<ListenTask>, ListenAc
     @Override
     public ExecutionResult executionResult(
         JsonNode context,
+        Document document,
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         ExpressionScope expressionScope
     ) {
-        return activity.executionResult(context, notStartedTaskDescriptor, expressionScope);
+        return activity.executionResult(
+            context,
+            document,
+            notStartedTaskDescriptor,
+            expressionScope
+        );
     }
 
     private CloudEventConsumptionCondition cloudEventConsumptionCondition(

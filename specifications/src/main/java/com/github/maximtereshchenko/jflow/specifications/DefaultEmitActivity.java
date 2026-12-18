@@ -50,6 +50,7 @@ final class DefaultEmitActivity implements TaskExecution<EmitTask>, EmitActivity
     @Override
     public ExecutionResult executionResult(
         JsonNode context,
+        Document document,
         EmitTask taskDefinition,
         StartedTaskDescriptor startedTaskDescriptor,
         JsonNode input,
@@ -68,7 +69,13 @@ final class DefaultEmitActivity implements TaskExecution<EmitTask>, EmitActivity
             var cloudEventDescriptor = new CloudEventDescriptor(
                 "1.0",
                 id(eventProperties.getId()),
-                source(eventProperties.getSource(), startedTaskDescriptor, input, expressionScope),
+                source(
+                    eventProperties.getSource(),
+                    document,
+                    startedTaskDescriptor,
+                    input,
+                    expressionScope
+                ),
                 eventProperties.getType(),
                 time(eventProperties.getTime(), startedTaskDescriptor, input, expressionScope),
                 eventProperties.getSubject(),
@@ -95,10 +102,16 @@ final class DefaultEmitActivity implements TaskExecution<EmitTask>, EmitActivity
     @Override
     public ExecutionResult executionResult(
         JsonNode context,
+        Document document,
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         ExpressionScope expressionScope
     ) {
-        return activity.executionResult(context, notStartedTaskDescriptor, expressionScope);
+        return activity.executionResult(
+            context,
+            document,
+            notStartedTaskDescriptor,
+            expressionScope
+        );
     }
 
     private JsonNode data(
@@ -173,12 +186,19 @@ final class DefaultEmitActivity implements TaskExecution<EmitTask>, EmitActivity
 
     private URI source(
         EventSource eventSource,
+        Document document,
         StartedTaskDescriptor startedTaskDescriptor,
         JsonNode input,
         ExpressionScope expressionScope
     ) {
         if (eventSource == null) {
-            return null; // todo /{namespace}/{name}/{version}
+            return URI.create(
+                "/%s/%s/%s".formatted(
+                    document.getNamespace(),
+                    document.getName(),
+                    document.getVersion()
+                )
+            );
         }
         var expression = eventSource.getRuntimeExpression();
         if (expression != null) {

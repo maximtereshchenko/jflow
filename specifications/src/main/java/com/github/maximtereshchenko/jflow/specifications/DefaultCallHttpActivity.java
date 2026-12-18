@@ -58,6 +58,7 @@ final class DefaultCallHttpActivity implements TaskExecution<CallHTTP>, CallHttp
     @Override
     public ExecutionResult executionResult(
         JsonNode context,
+        Document document,
         CallHTTP taskDefinition,
         StartedTaskDescriptor startedTaskDescriptor,
         JsonNode input,
@@ -88,10 +89,16 @@ final class DefaultCallHttpActivity implements TaskExecution<CallHTTP>, CallHttp
     @Override
     public ExecutionResult executionResult(
         JsonNode context,
+        Document document,
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         ExpressionScope expressionScope
     ) {
-        return activity.executionResult(context, notStartedTaskDescriptor, expressionScope);
+        return activity.executionResult(
+            context,
+            document,
+            notStartedTaskDescriptor,
+            expressionScope
+        );
     }
 
     private JsonNode base64Encoded(HttpResponse<byte[]> httpResponse) {

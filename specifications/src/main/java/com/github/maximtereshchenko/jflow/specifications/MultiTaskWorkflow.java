@@ -40,6 +40,7 @@ final class MultiTaskWorkflow {
         JsonNode context,
         JsonPointer head,
         JsonPointer jsonPointer,
+        Document document,
         JsonNode definition,
         List<TaskItem> taskItems,
         JsonNode input,
@@ -53,6 +54,7 @@ final class MultiTaskWorkflow {
                 context,
                 head,
                 jsonPointer,
+                document,
                 definition,
                 taskItems,
                 input,
@@ -79,6 +81,7 @@ final class MultiTaskWorkflow {
         JsonNode context,
         JsonPointer head,
         JsonPointer jsonPointer,
+        Document document,
         JsonNode definition,
         List<TaskItem> taskItems,
         JsonNode input,
@@ -102,6 +105,7 @@ final class MultiTaskWorkflow {
             var promise = promise(
                 expressionScope,
                 executionResult,
+                document,
                 taskItem,
                 notStartedTaskDescriptor
             );
@@ -122,6 +126,7 @@ final class MultiTaskWorkflow {
 
     private ExecutionResult executionResult(
         JsonNode context,
+        Document document,
         CallTask callTask,
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         ExpressionScope expressionScope
@@ -132,11 +137,12 @@ final class MultiTaskWorkflow {
             callHTTP,
             notStartedTaskDescriptor,
             expressionScope
-        ).executionResult(context, notStartedTaskDescriptor, expressionScope);
+        ).executionResult(context, document, notStartedTaskDescriptor, expressionScope);
     }
 
     private ExecutionResult executionResult(
         JsonNode context,
+        Document document,
         Task task,
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         ExpressionScope expressionScope
@@ -148,16 +154,23 @@ final class MultiTaskWorkflow {
                 setTask,
                 notStartedTaskDescriptor,
                 expressionScope
-            ).executionResult(context, notStartedTaskDescriptor, expressionScope);
+            ).executionResult(context, document, notStartedTaskDescriptor, expressionScope);
         }
         var callTask = task.getCallTask();
         if (callTask != null) {
-            return executionResult(context, callTask, notStartedTaskDescriptor, expressionScope);
+            return executionResult(
+                context,
+                document,
+                callTask,
+                notStartedTaskDescriptor,
+                expressionScope
+            );
         }
         var waitTask = task.getWaitTask();
         if (waitTask != null) {
             return Workflow.newChildWorkflowStub(WaitWorkflow.class).executionResult(
                 context,
+                document,
                 notStartedTaskDescriptor,
                 expressionScope
             );
@@ -166,6 +179,7 @@ final class MultiTaskWorkflow {
         if (doTask != null) {
             return Workflow.newChildWorkflowStub(DoWorkflow.class).executionResult(
                 context,
+                document,
                 notStartedTaskDescriptor,
                 expressionScope
             );
@@ -174,6 +188,7 @@ final class MultiTaskWorkflow {
         if (forTask != null) {
             return Workflow.newChildWorkflowStub(ForWorkflow.class).executionResult(
                 context,
+                document,
                 notStartedTaskDescriptor,
                 expressionScope
             );
@@ -182,6 +197,7 @@ final class MultiTaskWorkflow {
         if (forkTask != null) {
             return Workflow.newChildWorkflowStub(ForkWorkflow.class).executionResult(
                 context,
+                document,
                 notStartedTaskDescriptor,
                 expressionScope
             );
@@ -193,7 +209,7 @@ final class MultiTaskWorkflow {
                 switchTask,
                 notStartedTaskDescriptor,
                 expressionScope
-            ).executionResult(context, notStartedTaskDescriptor, expressionScope);
+            ).executionResult(context, document, notStartedTaskDescriptor, expressionScope);
         }
         var raiseTask = task.getRaiseTask();
         if (raiseTask != null) {
@@ -202,12 +218,13 @@ final class MultiTaskWorkflow {
                 raiseTask,
                 notStartedTaskDescriptor,
                 expressionScope
-            ).executionResult(context, notStartedTaskDescriptor, expressionScope);
+            ).executionResult(context, document, notStartedTaskDescriptor, expressionScope);
         }
         var tryTask = task.getTryTask();
         if (tryTask != null) {
             return Workflow.newChildWorkflowStub(TryWorkflow.class).executionResult(
                 context,
+                document,
                 notStartedTaskDescriptor,
                 expressionScope
             );
@@ -219,7 +236,7 @@ final class MultiTaskWorkflow {
                 emitTask,
                 notStartedTaskDescriptor,
                 expressionScope
-            ).executionResult(context, notStartedTaskDescriptor, expressionScope);
+            ).executionResult(context, document, notStartedTaskDescriptor, expressionScope);
         }
         var listenTask = task.getListenTask();
         return newActivityStub(
@@ -227,17 +244,24 @@ final class MultiTaskWorkflow {
             listenTask,
             notStartedTaskDescriptor,
             expressionScope
-        ).executionResult(context, notStartedTaskDescriptor, expressionScope);
+        ).executionResult(context, document, notStartedTaskDescriptor, expressionScope);
     }
 
     private ExecutionResult executionResultWithTimeout(
         JsonNode context,
+        Document document,
         Task task,
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         ExpressionScope expressionScope
     ) {
         try {
-            return executionResult(context, task, notStartedTaskDescriptor, expressionScope);
+            return executionResult(
+                context,
+                document,
+                task,
+                notStartedTaskDescriptor,
+                expressionScope
+            );
         } catch (TemporalFailure e) {
             throw switch (e.getCause()) {
                 case TimeoutFailure timeoutFailure when (
@@ -325,12 +349,14 @@ final class MultiTaskWorkflow {
     private Promise<ExecutionResult> promise(
         ExpressionScope expressionScope,
         ExecutionResult executionResult,
+        Document document,
         TaskItem taskItem,
         NotStartedTaskDescriptor notStartedTaskDescriptor
     ) {
         return Async.function(() ->
             executionResultWithTimeout(
                 executionResult.context(),
+                document,
                 taskItem.getTask(),
                 notStartedTaskDescriptor,
                 expressionScope

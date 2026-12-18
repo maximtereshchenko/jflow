@@ -67,6 +67,7 @@ public final class SpecificationWorkflow implements DynamicWorkflow {
             transformedInput,
             JsonPointer.empty(),
             JsonPointer.empty().appendProperty("do"),
+            workflow.getDocument(),
             workflowDescriptor.definition(),
             workflow.getDo(),
             transformedInput,
