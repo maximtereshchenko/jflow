@@ -69,6 +69,62 @@ final class RaiseTaskTests {
     }
 
     @Test
+    void givenReusableErrorReference_thenWorkflowFaultsWithErrorDescriptor(Workflows workflows)
+        throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "use": {
+                    "errors": {
+                      "invalidInput": {
+                        "type": "https://example.com/errors/invalid-input",
+                        "status": 400,
+                        "title": "Invalid Input",
+                        "detail": "Field is required",
+                        "instance": "/failTask"
+                      }
+                    }
+                  },
+                  "do": [
+                    {
+                      "failTask": {
+                        "raise": {
+                          "error": "invalidInput"
+                        }
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        )
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
+            .isInstanceOf(WorkflowFailedException.class)
+            .havingCause()
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create("https://example.com/errors/invalid-input"),
+                    400,
+                    JsonPointer.compile("/failTask"),
+                    "Invalid Input",
+                    "Field is required"
+                )
+            );
+    }
+
+    @Test
     void givenRuntimeExpressionsInError_thenEvaluatesExpressionsFromInput(Workflows workflows)
         throws IOException {
         assertThat(

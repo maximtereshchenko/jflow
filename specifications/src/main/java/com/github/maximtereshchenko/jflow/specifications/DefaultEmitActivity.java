@@ -50,7 +50,8 @@ final class DefaultEmitActivity implements TaskExecution<EmitTask>, EmitActivity
     @Override
     public ExecutionResult executionResult(
         JsonNode context,
-        Document document,
+        SpecificationWorkflowId specificationWorkflowId,
+        ReusableComponents reusableComponents,
         EmitTask taskDefinition,
         StartedTaskDescriptor startedTaskDescriptor,
         JsonNode input,
@@ -71,7 +72,7 @@ final class DefaultEmitActivity implements TaskExecution<EmitTask>, EmitActivity
                 id(eventProperties.getId()),
                 source(
                     eventProperties.getSource(),
-                    document,
+                    specificationWorkflowId,
                     startedTaskDescriptor,
                     input,
                     expressionScope
@@ -102,13 +103,15 @@ final class DefaultEmitActivity implements TaskExecution<EmitTask>, EmitActivity
     @Override
     public ExecutionResult executionResult(
         JsonNode context,
-        Document document,
+        SpecificationWorkflowId specificationWorkflowId,
+        ReusableComponents reusableComponents,
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         ExpressionScope expressionScope
     ) {
         return activity.executionResult(
             context,
-            document,
+            specificationWorkflowId,
+            reusableComponents,
             notStartedTaskDescriptor,
             expressionScope
         );
@@ -186,7 +189,7 @@ final class DefaultEmitActivity implements TaskExecution<EmitTask>, EmitActivity
 
     private URI source(
         EventSource eventSource,
-        Document document,
+        SpecificationWorkflowId specificationWorkflowId,
         StartedTaskDescriptor startedTaskDescriptor,
         JsonNode input,
         ExpressionScope expressionScope
@@ -194,9 +197,9 @@ final class DefaultEmitActivity implements TaskExecution<EmitTask>, EmitActivity
         if (eventSource == null) {
             return URI.create(
                 "/%s/%s/%s".formatted(
-                    document.getNamespace(),
-                    document.getName(),
-                    document.getVersion()
+                    specificationWorkflowId.namespace(),
+                    specificationWorkflowId.name(),
+                    specificationWorkflowId.version()
                 )
             );
         }

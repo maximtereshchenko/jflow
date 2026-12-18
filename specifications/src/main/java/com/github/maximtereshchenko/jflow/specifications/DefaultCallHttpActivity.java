@@ -58,7 +58,8 @@ final class DefaultCallHttpActivity implements TaskExecution<CallHTTP>, CallHttp
     @Override
     public ExecutionResult executionResult(
         JsonNode context,
-        Document document,
+        SpecificationWorkflowId specificationWorkflowId,
+        ReusableComponents reusableComponents,
         CallHTTP taskDefinition,
         StartedTaskDescriptor startedTaskDescriptor,
         JsonNode input,
@@ -89,13 +90,15 @@ final class DefaultCallHttpActivity implements TaskExecution<CallHTTP>, CallHttp
     @Override
     public ExecutionResult executionResult(
         JsonNode context,
-        Document document,
+        SpecificationWorkflowId specificationWorkflowId,
+        ReusableComponents reusableComponents,
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         ExpressionScope expressionScope
     ) {
         return activity.executionResult(
             context,
-            document,
+            specificationWorkflowId,
+            reusableComponents,
             notStartedTaskDescriptor,
             expressionScope
         );

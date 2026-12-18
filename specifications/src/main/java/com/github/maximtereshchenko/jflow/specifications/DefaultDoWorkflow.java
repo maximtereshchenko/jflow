@@ -3,7 +3,6 @@ package com.github.maximtereshchenko.jflow.specifications;
 import com.fasterxml.jackson.core.JsonPointer;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.serverlessworkflow.api.types.DoTask;
-import io.serverlessworkflow.api.types.Document;
 
 public final class DefaultDoWorkflow implements TaskExecution<DoTask>, DoWorkflow {
 
@@ -36,7 +35,8 @@ public final class DefaultDoWorkflow implements TaskExecution<DoTask>, DoWorkflo
     @Override
     public ExecutionResult executionResult(
         JsonNode context,
-        Document document,
+        SpecificationWorkflowId specificationWorkflowId,
+        ReusableComponents reusableComponents,
         DoTask taskDefinition,
         StartedTaskDescriptor startedTaskDescriptor,
         JsonNode input,
@@ -46,7 +46,8 @@ public final class DefaultDoWorkflow implements TaskExecution<DoTask>, DoWorkflo
             context,
             startedTaskDescriptor.reference(),
             JsonPointer.empty().appendProperty("do"),
-            document,
+            specificationWorkflowId,
+            reusableComponents,
             startedTaskDescriptor.definition(),
             taskDefinition.getDo(),
             input,
@@ -58,13 +59,15 @@ public final class DefaultDoWorkflow implements TaskExecution<DoTask>, DoWorkflo
     @Override
     public ExecutionResult executionResult(
         JsonNode context,
-        Document document,
+        SpecificationWorkflowId specificationWorkflowId,
+        ReusableComponents reusableComponents,
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         ExpressionScope expressionScope
     ) {
         return activity.executionResult(
             context,
-            document,
+            specificationWorkflowId,
+            reusableComponents,
             notStartedTaskDescriptor,
             expressionScope
         );

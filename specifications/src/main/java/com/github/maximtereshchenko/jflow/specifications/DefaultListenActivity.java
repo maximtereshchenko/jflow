@@ -55,7 +55,8 @@ final class DefaultListenActivity implements TaskExecution<ListenTask>, ListenAc
     @Override
     public ExecutionResult executionResult(
         JsonNode context,
-        Document document,
+        SpecificationWorkflowId specificationWorkflowId,
+        ReusableComponents reusableComponents,
         ListenTask taskDefinition,
         StartedTaskDescriptor startedTaskDescriptor,
         JsonNode input,
@@ -142,13 +143,15 @@ final class DefaultListenActivity implements TaskExecution<ListenTask>, ListenAc
     @Override
     public ExecutionResult executionResult(
         JsonNode context,
-        Document document,
+        SpecificationWorkflowId specificationWorkflowId,
+        ReusableComponents reusableComponents,
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         ExpressionScope expressionScope
     ) {
         return activity.executionResult(
             context,
-            document,
+            specificationWorkflowId,
+            reusableComponents,
             notStartedTaskDescriptor,
             expressionScope
         );

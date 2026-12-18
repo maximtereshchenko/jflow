@@ -40,7 +40,8 @@ final class MultiTaskWorkflow {
         JsonNode context,
         JsonPointer head,
         JsonPointer jsonPointer,
-        Document document,
+        SpecificationWorkflowId specificationWorkflowId,
+        ReusableComponents reusableComponents,
         JsonNode definition,
         List<TaskItem> taskItems,
         JsonNode input,
@@ -54,7 +55,8 @@ final class MultiTaskWorkflow {
                 context,
                 head,
                 jsonPointer,
-                document,
+                specificationWorkflowId,
+                reusableComponents,
                 definition,
                 taskItems,
                 input,
@@ -81,7 +83,8 @@ final class MultiTaskWorkflow {
         JsonNode context,
         JsonPointer head,
         JsonPointer jsonPointer,
-        Document document,
+        SpecificationWorkflowId specificationWorkflowId,
+        ReusableComponents reusableComponents,
         JsonNode definition,
         List<TaskItem> taskItems,
         JsonNode input,
@@ -105,7 +108,8 @@ final class MultiTaskWorkflow {
             var promise = promise(
                 expressionScope,
                 executionResult,
-                document,
+                specificationWorkflowId,
+                reusableComponents,
                 taskItem,
                 notStartedTaskDescriptor
             );
@@ -126,7 +130,8 @@ final class MultiTaskWorkflow {
 
     private ExecutionResult executionResult(
         JsonNode context,
-        Document document,
+        SpecificationWorkflowId specificationWorkflowId,
+        ReusableComponents reusableComponents,
         CallTask callTask,
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         ExpressionScope expressionScope
@@ -137,12 +142,19 @@ final class MultiTaskWorkflow {
             callHTTP,
             notStartedTaskDescriptor,
             expressionScope
-        ).executionResult(context, document, notStartedTaskDescriptor, expressionScope);
+        ).executionResult(
+            context,
+            specificationWorkflowId,
+            reusableComponents,
+            notStartedTaskDescriptor,
+            expressionScope
+        );
     }
 
     private ExecutionResult executionResult(
         JsonNode context,
-        Document document,
+        SpecificationWorkflowId specificationWorkflowId,
+        ReusableComponents reusableComponents,
         Task task,
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         ExpressionScope expressionScope
@@ -154,13 +166,20 @@ final class MultiTaskWorkflow {
                 setTask,
                 notStartedTaskDescriptor,
                 expressionScope
-            ).executionResult(context, document, notStartedTaskDescriptor, expressionScope);
+            ).executionResult(
+                context,
+                specificationWorkflowId,
+                reusableComponents,
+                notStartedTaskDescriptor,
+                expressionScope
+            );
         }
         var callTask = task.getCallTask();
         if (callTask != null) {
             return executionResult(
                 context,
-                document,
+                specificationWorkflowId,
+                reusableComponents,
                 callTask,
                 notStartedTaskDescriptor,
                 expressionScope
@@ -170,7 +189,8 @@ final class MultiTaskWorkflow {
         if (waitTask != null) {
             return Workflow.newChildWorkflowStub(WaitWorkflow.class).executionResult(
                 context,
-                document,
+                specificationWorkflowId,
+                reusableComponents,
                 notStartedTaskDescriptor,
                 expressionScope
             );
@@ -179,7 +199,8 @@ final class MultiTaskWorkflow {
         if (doTask != null) {
             return Workflow.newChildWorkflowStub(DoWorkflow.class).executionResult(
                 context,
-                document,
+                specificationWorkflowId,
+                reusableComponents,
                 notStartedTaskDescriptor,
                 expressionScope
             );
@@ -188,7 +209,8 @@ final class MultiTaskWorkflow {
         if (forTask != null) {
             return Workflow.newChildWorkflowStub(ForWorkflow.class).executionResult(
                 context,
-                document,
+                specificationWorkflowId,
+                reusableComponents,
                 notStartedTaskDescriptor,
                 expressionScope
             );
@@ -197,7 +219,8 @@ final class MultiTaskWorkflow {
         if (forkTask != null) {
             return Workflow.newChildWorkflowStub(ForkWorkflow.class).executionResult(
                 context,
-                document,
+                specificationWorkflowId,
+                reusableComponents,
                 notStartedTaskDescriptor,
                 expressionScope
             );
@@ -209,7 +232,13 @@ final class MultiTaskWorkflow {
                 switchTask,
                 notStartedTaskDescriptor,
                 expressionScope
-            ).executionResult(context, document, notStartedTaskDescriptor, expressionScope);
+            ).executionResult(
+                context,
+                specificationWorkflowId,
+                reusableComponents,
+                notStartedTaskDescriptor,
+                expressionScope
+            );
         }
         var raiseTask = task.getRaiseTask();
         if (raiseTask != null) {
@@ -218,13 +247,20 @@ final class MultiTaskWorkflow {
                 raiseTask,
                 notStartedTaskDescriptor,
                 expressionScope
-            ).executionResult(context, document, notStartedTaskDescriptor, expressionScope);
+            ).executionResult(
+                context,
+                specificationWorkflowId,
+                reusableComponents,
+                notStartedTaskDescriptor,
+                expressionScope
+            );
         }
         var tryTask = task.getTryTask();
         if (tryTask != null) {
             return Workflow.newChildWorkflowStub(TryWorkflow.class).executionResult(
                 context,
-                document,
+                specificationWorkflowId,
+                reusableComponents,
                 notStartedTaskDescriptor,
                 expressionScope
             );
@@ -236,7 +272,13 @@ final class MultiTaskWorkflow {
                 emitTask,
                 notStartedTaskDescriptor,
                 expressionScope
-            ).executionResult(context, document, notStartedTaskDescriptor, expressionScope);
+            ).executionResult(
+                context,
+                specificationWorkflowId,
+                reusableComponents,
+                notStartedTaskDescriptor,
+                expressionScope
+            );
         }
         var listenTask = task.getListenTask();
         return newActivityStub(
@@ -244,12 +286,19 @@ final class MultiTaskWorkflow {
             listenTask,
             notStartedTaskDescriptor,
             expressionScope
-        ).executionResult(context, document, notStartedTaskDescriptor, expressionScope);
+        ).executionResult(
+            context,
+            specificationWorkflowId,
+            reusableComponents,
+            notStartedTaskDescriptor,
+            expressionScope
+        );
     }
 
     private ExecutionResult executionResultWithTimeout(
         JsonNode context,
-        Document document,
+        SpecificationWorkflowId specificationWorkflowId,
+        ReusableComponents reusableComponents,
         Task task,
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         ExpressionScope expressionScope
@@ -257,7 +306,8 @@ final class MultiTaskWorkflow {
         try {
             return executionResult(
                 context,
-                document,
+                specificationWorkflowId,
+                reusableComponents,
                 task,
                 notStartedTaskDescriptor,
                 expressionScope
@@ -349,14 +399,16 @@ final class MultiTaskWorkflow {
     private Promise<ExecutionResult> promise(
         ExpressionScope expressionScope,
         ExecutionResult executionResult,
-        Document document,
+        SpecificationWorkflowId specificationWorkflowId,
+        ReusableComponents reusableComponents,
         TaskItem taskItem,
         NotStartedTaskDescriptor notStartedTaskDescriptor
     ) {
         return Async.function(() ->
             executionResultWithTimeout(
                 executionResult.context(),
-                document,
+                specificationWorkflowId,
+                reusableComponents,
                 taskItem.getTask(),
                 notStartedTaskDescriptor,
                 expressionScope

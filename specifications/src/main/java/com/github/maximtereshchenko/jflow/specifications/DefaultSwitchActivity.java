@@ -2,7 +2,6 @@ package com.github.maximtereshchenko.jflow.specifications;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import io.serverlessworkflow.api.types.Document;
 import io.serverlessworkflow.api.types.SwitchTask;
 
 final class DefaultSwitchActivity implements TaskExecution<SwitchTask>, SwitchActivity {
@@ -39,13 +38,15 @@ final class DefaultSwitchActivity implements TaskExecution<SwitchTask>, SwitchAc
     @Override
     public ExecutionResult executionResult(
         JsonNode context,
-        Document document,
+        SpecificationWorkflowId specificationWorkflowId,
+        ReusableComponents reusableComponents,
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         ExpressionScope expressionScope
     ) {
         return activity.executionResult(
             context,
-            document,
+            specificationWorkflowId,
+            reusableComponents,
             notStartedTaskDescriptor,
             expressionScope
         );
@@ -54,7 +55,8 @@ final class DefaultSwitchActivity implements TaskExecution<SwitchTask>, SwitchAc
     @Override
     public ExecutionResult executionResult(
         JsonNode context,
-        Document document,
+        SpecificationWorkflowId specificationWorkflowId,
+        ReusableComponents reusableComponents,
         SwitchTask taskDefinition,
         StartedTaskDescriptor startedTaskDescriptor,
         JsonNode input,

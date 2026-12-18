@@ -51,13 +51,15 @@ public final class DefaultTryWorkflow implements TaskExecution<TryTask>, TryWork
     @Override
     public ExecutionResult executionResult(
         JsonNode context,
-        Document document,
+        SpecificationWorkflowId specificationWorkflowId,
+        ReusableComponents reusableComponents,
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         ExpressionScope expressionScope
     ) {
         return activity.executionResult(
             context,
-            document,
+            specificationWorkflowId,
+            reusableComponents,
             notStartedTaskDescriptor,
             expressionScope
         );
@@ -66,7 +68,8 @@ public final class DefaultTryWorkflow implements TaskExecution<TryTask>, TryWork
     @Override
     public ExecutionResult executionResult(
         JsonNode context,
-        Document document,
+        SpecificationWorkflowId specificationWorkflowId,
+        ReusableComponents reusableComponents,
         TryTask taskDefinition,
         StartedTaskDescriptor startedTaskDescriptor,
         JsonNode input,
@@ -81,7 +84,8 @@ public final class DefaultTryWorkflow implements TaskExecution<TryTask>, TryWork
                     context,
                     startedTaskDescriptor.reference(),
                     JsonPointer.empty().appendProperty("try"),
-                    document,
+                    specificationWorkflowId,
+                    reusableComponents,
                     startedTaskDescriptor.definition(),
                     taskDefinition.getTry(),
                     input,
@@ -136,7 +140,8 @@ public final class DefaultTryWorkflow implements TaskExecution<TryTask>, TryWork
                         context,
                         startedTaskDescriptor.reference(),
                         JsonPointer.empty().appendProperty("catch").appendProperty("do"),
-                        document,
+                        specificationWorkflowId,
+                        reusableComponents,
                         startedTaskDescriptor.definition(),
                         taskItems,
                         input,

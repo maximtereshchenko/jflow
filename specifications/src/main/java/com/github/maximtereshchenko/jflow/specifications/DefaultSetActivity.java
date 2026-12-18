@@ -2,7 +2,6 @@ package com.github.maximtereshchenko.jflow.specifications;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import io.serverlessworkflow.api.types.Document;
 import io.serverlessworkflow.api.types.SetTask;
 
 final class DefaultSetActivity implements TaskExecution<SetTask>, SetActivity {
@@ -37,13 +36,15 @@ final class DefaultSetActivity implements TaskExecution<SetTask>, SetActivity {
     @Override
     public ExecutionResult executionResult(
         JsonNode context,
-        Document document,
+        SpecificationWorkflowId specificationWorkflowId,
+        ReusableComponents reusableComponents,
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         ExpressionScope expressionScope
     ) {
         return activity.executionResult(
             context,
-            document,
+            specificationWorkflowId,
+            reusableComponents,
             notStartedTaskDescriptor,
             expressionScope
         );
@@ -52,7 +53,8 @@ final class DefaultSetActivity implements TaskExecution<SetTask>, SetActivity {
     @Override
     public ExecutionResult executionResult(
         JsonNode context,
-        Document document,
+        SpecificationWorkflowId specificationWorkflowId,
+        ReusableComponents reusableComponents,
         SetTask taskDefinition,
         StartedTaskDescriptor startedTaskDescriptor,
         JsonNode input,

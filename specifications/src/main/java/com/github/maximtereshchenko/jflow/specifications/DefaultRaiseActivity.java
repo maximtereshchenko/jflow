@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonPointer;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.serverlessworkflow.api.types.*;
+import io.serverlessworkflow.api.types.Error;
 import java.net.URI;
 
 final class DefaultRaiseActivity implements TaskExecution<RaiseTask>, RaiseActivity {
@@ -43,13 +44,15 @@ final class DefaultRaiseActivity implements TaskExecution<RaiseTask>, RaiseActiv
     @Override
     public ExecutionResult executionResult(
         JsonNode context,
-        Document document,
+        SpecificationWorkflowId specificationWorkflowId,
+        ReusableComponents reusableComponents,
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         ExpressionScope expressionScope
     ) {
         return activity.executionResult(
             context,
-            document,
+            specificationWorkflowId,
+            reusableComponents,
             notStartedTaskDescriptor,
             expressionScope
         );
@@ -58,20 +61,19 @@ final class DefaultRaiseActivity implements TaskExecution<RaiseTask>, RaiseActiv
     @Override
     public ExecutionResult executionResult(
         JsonNode context,
-        Document document,
+        SpecificationWorkflowId specificationWorkflowId,
+        ReusableComponents reusableComponents,
         RaiseTask taskDefinition,
         StartedTaskDescriptor startedTaskDescriptor,
         JsonNode input,
         ExpressionScope expressionScope
     ) {
-        var error = taskDefinition.getRaise().getError().getRaiseErrorDefinition();
         throw applicationFailures.applicationFailure(
-            new ErrorDescriptor(
-                type(startedTaskDescriptor, error.getType(), input, expressionScope),
-                error.getStatus(),
-                instance(startedTaskDescriptor, error.getInstance(), input, expressionScope),
-                title(startedTaskDescriptor, error.getTitle(), input, expressionScope),
-                detail(startedTaskDescriptor, error.getDetail(), input, expressionScope)
+            errorDescriptor(
+                startedTaskDescriptor,
+                input,
+                expressionScope,
+                error(reusableComponents, taskDefinition)
             )
         );
     }
@@ -94,6 +96,30 @@ final class DefaultRaiseActivity implements TaskExecution<RaiseTask>, RaiseActiv
             errorDetails.getExpressionErrorDetails(),
             input,
             expressionScope
+        );
+    }
+
+    private Error error(ReusableComponents reusableComponents, RaiseTask taskDefinition) {
+        var raiseTaskError = taskDefinition.getRaise().getError();
+        var error = raiseTaskError.getRaiseErrorDefinition();
+        if (error != null) {
+            return error;
+        }
+        return reusableComponents.errors().get(raiseTaskError.getRaiseErrorReference());
+    }
+
+    private ErrorDescriptor errorDescriptor(
+        StartedTaskDescriptor startedTaskDescriptor,
+        JsonNode input,
+        ExpressionScope expressionScope,
+        Error error
+    ) {
+        return new ErrorDescriptor(
+            type(startedTaskDescriptor, error.getType(), input, expressionScope),
+            error.getStatus(),
+            instance(startedTaskDescriptor, error.getInstance(), input, expressionScope),
+            title(startedTaskDescriptor, error.getTitle(), input, expressionScope),
+            detail(startedTaskDescriptor, error.getDetail(), input, expressionScope)
         );
     }
 

@@ -3,7 +3,6 @@ package com.github.maximtereshchenko.jflow.specifications;
 import com.fasterxml.jackson.core.JsonPointer;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import io.serverlessworkflow.api.types.Document;
 import io.serverlessworkflow.api.types.ForTask;
 import io.serverlessworkflow.api.types.ForTaskConfiguration;
 import java.util.List;
@@ -43,7 +42,8 @@ public final class DefaultForWorkflow implements TaskExecution<ForTask>, ForWork
     @Override
     public ExecutionResult executionResult(
         JsonNode context,
-        Document document,
+        SpecificationWorkflowId specificationWorkflowId,
+        ReusableComponents reusableComponents,
         ForTask taskDefinition,
         StartedTaskDescriptor startedTaskDescriptor,
         JsonNode input,
@@ -70,7 +70,8 @@ public final class DefaultForWorkflow implements TaskExecution<ForTask>, ForWork
                 executionResult.context(),
                 startedTaskDescriptor.reference(),
                 JsonPointer.empty().appendProperty("do"),
-                document,
+                specificationWorkflowId,
+                reusableComponents,
                 startedTaskDescriptor.definition(),
                 taskDefinition.getDo(),
                 executionResult.output(),
@@ -87,13 +88,15 @@ public final class DefaultForWorkflow implements TaskExecution<ForTask>, ForWork
     @Override
     public ExecutionResult executionResult(
         JsonNode context,
-        Document document,
+        SpecificationWorkflowId specificationWorkflowId,
+        ReusableComponents reusableComponents,
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         ExpressionScope expressionScope
     ) {
         return activity.executionResult(
             context,
-            document,
+            specificationWorkflowId,
+            reusableComponents,
             notStartedTaskDescriptor,
             expressionScope
         );
