@@ -76,7 +76,6 @@ public final class DefaultTryWorkflow implements TaskExecution<TryTask>, TryWork
         ExpressionScope expressionScope
     ) {
         var tryTaskCatch = taskDefinition.getCatch();
-        var retry = tryTaskCatch.getRetry();
         var index = 0;
         while (true) {
             try {
@@ -110,14 +109,21 @@ public final class DefaultTryWorkflow implements TaskExecution<TryTask>, TryWork
                     throw e;
                 }
                 var taskItems = tryTaskCatch.getDo();
-                if (retry == null && taskItems.isEmpty()) {
+                var retryPolicyOptional = retryPolicy(reusableComponents, tryTaskCatch.getRetry());
+                if (retryPolicyOptional.isEmpty() && taskItems.isEmpty()) {
                     return new ExecutionResult(context, input, FlowCommand.CONTINUE);
                 } else if (
-                    shouldRetry(startedTaskDescriptor, retry, input, catchScope) &&
-                    index < retryLimit(retry) - 1 &&
+                    retryPolicyOptional.isPresent() &&
+                    shouldRetry(
+                        startedTaskDescriptor,
+                        retryPolicyOptional.orElseThrow(),
+                        input,
+                        catchScope
+                    ) &&
+                    index < retryLimit(retryPolicyOptional.orElseThrow()) - 1 &&
                     !maximumDurationLimitReached(
                         startedTaskDescriptor,
-                        retry.getRetryPolicyDefinition(),
+                        retryPolicyOptional.orElseThrow(),
                         index,
                         input,
                         catchScope
@@ -126,7 +132,7 @@ public final class DefaultTryWorkflow implements TaskExecution<TryTask>, TryWork
                     Workflow.sleep(
                         duration(
                             startedTaskDescriptor,
-                            retry.getRetryPolicyDefinition(),
+                            retryPolicyOptional.orElseThrow(),
                             index,
                             input,
                             catchScope
@@ -351,11 +357,8 @@ public final class DefaultTryWorkflow implements TaskExecution<TryTask>, TryWork
         return original;
     }
 
-    private int retryLimit(Retry retry) {
-        if (retry == null) {
-            return Integer.MAX_VALUE;
-        }
-        var retryLimit = retry.getRetryPolicyDefinition().getLimit();
+    private int retryLimit(RetryPolicy retryPolicy) {
+        var retryLimit = retryPolicy.getLimit();
         if (retryLimit == null) {
             return Integer.MAX_VALUE;
         }
@@ -370,16 +373,23 @@ public final class DefaultTryWorkflow implements TaskExecution<TryTask>, TryWork
         return count;
     }
 
+    private Optional<RetryPolicy> retryPolicy(ReusableComponents reusableComponents, Retry retry) {
+        if (retry == null) {
+            return Optional.empty();
+        }
+        var retryPolicy = retry.getRetryPolicyDefinition();
+        if (retryPolicy != null) {
+            return Optional.of(retryPolicy);
+        }
+        return Optional.of(reusableComponents.retryPolicies().get(retry.getRetryPolicyReference()));
+    }
+
     private boolean shouldRetry(
         StartedTaskDescriptor startedTaskDescriptor,
-        Retry retry,
+        RetryPolicy retryPolicy,
         JsonNode input,
         ExpressionScope expressionScope
     ) {
-        if (retry == null) {
-            return false;
-        }
-        var retryPolicy = retry.getRetryPolicyDefinition();
         return (
             matches(startedTaskDescriptor, retryPolicy.getWhen(), input, expressionScope).orElse(
                 Boolean.TRUE

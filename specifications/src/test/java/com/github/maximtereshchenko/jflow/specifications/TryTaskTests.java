@@ -1414,6 +1414,83 @@ final class TryTaskTests {
     }
 
     @Test
+    void givenReusableRetryPolicyInUseBlock_thenAppliesPolicyTimersAndSucceeds(Workflows workflows)
+        throws IOException {
+        var execution = workflows.execution(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "use": {
+                "retries": {
+                  "referencedPolicy": {
+                    "delay": {
+                      "seconds": 2
+                    },
+                    "backoff": {
+                      "exponential": {}
+                    },
+                    "limit": {
+                      "attempt": {
+                        "count": 3,
+                        "duration": {
+                          "seconds": 3
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "do": [
+                {
+                  "tryTask": {
+                    "try": [
+                      {
+                        "failStep": {
+                          "raise": {
+                            "error": {
+                              "type": "https://open-workflow-specification.org/spec/1.0.0/errors/communication",
+                              "status": 503,
+                              "instance": "/failStep"
+                            }
+                          }
+                        }
+                      }
+                    ],
+                    "catch": {
+                      "retry": "referencedPolicy",
+                      "do": [
+                        {
+                          "done": {
+                            "set": {
+                              "recovered": true
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+            """
+        );
+        workflows.wait(Duration.ofSeconds(5));
+        assertThat(execution)
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(
+                new Execution(
+                    Map.of("recovered", true),
+                    List.of(Duration.ofSeconds(2), Duration.ofSeconds(3))
+                )
+            );
+    }
+
+    @Test
     void givenStaticFilterWhenExceptWhenAndThen_thenEvaluatesAllAndFollowsFlowDirective(
         Workflows workflows
     ) throws IOException {
