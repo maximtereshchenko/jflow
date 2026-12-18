@@ -58,30 +58,19 @@ final class DefaultRaiseActivity implements TaskExecution<RaiseTask>, RaiseActiv
         ExpressionScope expressionScope
     ) {
         var error = taskDefinition.getRaise().getError().getRaiseErrorDefinition();
-        var reference = startedTaskDescriptor.reference();
         throw applicationFailures.applicationFailure(
             new ErrorDescriptor(
-                type(reference.appendProperty("type"), error.getType(), input, expressionScope),
+                type(startedTaskDescriptor, error.getType(), input, expressionScope),
                 error.getStatus(),
-                instance(
-                    reference.appendProperty("instance"),
-                    error.getInstance(),
-                    input,
-                    expressionScope
-                ),
-                title(reference.appendProperty("title"), error.getTitle(), input, expressionScope),
-                detail(
-                    reference.appendProperty("details"),
-                    error.getDetail(),
-                    input,
-                    expressionScope
-                )
+                instance(startedTaskDescriptor, error.getInstance(), input, expressionScope),
+                title(startedTaskDescriptor, error.getTitle(), input, expressionScope),
+                detail(startedTaskDescriptor, error.getDetail(), input, expressionScope)
             )
         );
     }
 
     private String detail(
-        JsonPointer jsonPointer,
+        StartedTaskDescriptor startedTaskDescriptor,
         ErrorDetails errorDetails,
         JsonNode input,
         ExpressionScope expressionScope
@@ -94,7 +83,7 @@ final class DefaultRaiseActivity implements TaskExecution<RaiseTask>, RaiseActiv
             return literalErrorDetails;
         }
         return smartExpressions.asString(
-            jsonPointer,
+            startedTaskDescriptor,
             errorDetails.getExpressionErrorDetails(),
             input,
             expressionScope
@@ -102,7 +91,7 @@ final class DefaultRaiseActivity implements TaskExecution<RaiseTask>, RaiseActiv
     }
 
     private JsonPointer instance(
-        JsonPointer jsonPointer,
+        StartedTaskDescriptor startedTaskDescriptor,
         ErrorInstance errorInstance,
         JsonNode input,
         ExpressionScope expressionScope
@@ -116,7 +105,7 @@ final class DefaultRaiseActivity implements TaskExecution<RaiseTask>, RaiseActiv
         }
         return JsonPointer.compile(
             smartExpressions.asString(
-                jsonPointer,
+                startedTaskDescriptor,
                 errorInstance.getExpressionErrorInstance(),
                 input,
                 expressionScope
@@ -125,7 +114,7 @@ final class DefaultRaiseActivity implements TaskExecution<RaiseTask>, RaiseActiv
     }
 
     private String title(
-        JsonPointer jsonPointer,
+        StartedTaskDescriptor startedTaskDescriptor,
         ErrorTitle errorTitle,
         JsonNode input,
         ExpressionScope expressionScope
@@ -138,7 +127,7 @@ final class DefaultRaiseActivity implements TaskExecution<RaiseTask>, RaiseActiv
             return literalErrorTitle;
         }
         return smartExpressions.asString(
-            jsonPointer,
+            startedTaskDescriptor,
             errorTitle.getExpressionErrorTitle(),
             input,
             expressionScope
@@ -146,18 +135,18 @@ final class DefaultRaiseActivity implements TaskExecution<RaiseTask>, RaiseActiv
     }
 
     private URI type(
-        JsonPointer jsonPointer,
+        StartedTaskDescriptor startedTaskDescriptor,
         ErrorType errorType,
         JsonNode input,
         ExpressionScope expressionScope
     ) {
         var literalErrorType = errorType.getLiteralErrorType();
         if (literalErrorType != null) {
-            return uris.uri(jsonPointer, literalErrorType, input);
+            return uris.uri(startedTaskDescriptor, literalErrorType, input);
         }
         return URI.create(
             smartExpressions.asString(
-                jsonPointer,
+                startedTaskDescriptor,
                 errorType.getExpressionErrorType(),
                 input,
                 expressionScope

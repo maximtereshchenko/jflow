@@ -36,61 +36,54 @@ public final class SpecificationWorkflow implements DynamicWorkflow {
     @Override
     public Object execute(EncodedValues args) {
         var workflowDescriptor = workflowDescriptor(args);
-        var jsonPointer = JsonPointer.empty();
-        var workflow = workflow(jsonPointer, workflowDescriptor);
+        var workflow = workflow(workflowDescriptor);
         var expressionScope = new ExpressionScope().with(workflowDescriptor);
         var timeout = workflow.getTimeout();
         if (timeout == null) {
-            return output(jsonPointer, workflow, workflowDescriptor, expressionScope);
+            return output(workflow, workflowDescriptor, expressionScope);
         }
         return timeouts.execute(
-            jsonPointer.appendProperty("timeout"),
+            workflowDescriptor,
             timeout.getTimeoutDefinition(),
-            workflowDescriptor.input(),
             expressionScope,
-            () -> output(jsonPointer, workflow, workflowDescriptor, expressionScope)
+            () -> output(workflow, workflowDescriptor, expressionScope)
         );
     }
 
     private JsonNode output(
-        JsonPointer jsonPointer,
         io.serverlessworkflow.api.types.Workflow workflow,
         WorkflowDescriptor workflowDescriptor,
         ExpressionScope expressionScope
     ) {
-        var inputPointer = jsonPointer.appendProperty("input");
-        validation.validate(inputPointer, workflow.getInput(), workflowDescriptor.input());
+        validation.validate(workflowDescriptor, workflow.getInput());
         var workflowScope = expressionScope;
         var transformedInput = transformation.transformed(
-            inputPointer,
+            workflowDescriptor,
             workflow.getInput(),
-            workflowDescriptor.input(),
             workflowScope
         );
         workflowScope = workflowScope.withContext(transformedInput);
         var executionResult = multiTaskWorkflow.executionResult(
             transformedInput,
-            jsonPointer,
-            jsonPointer.appendProperty("do"),
+            JsonPointer.empty(),
+            JsonPointer.empty().appendProperty("do"),
             workflowDescriptor.definition(),
             workflow.getDo(),
             transformedInput,
             workflowScope,
             aggregationPolicy
         );
-        var outputPointer = jsonPointer.appendProperty("output");
         var transformedOutput = transformation.transformed(
-            outputPointer,
+            workflowDescriptor,
             workflow.getOutput(),
             executionResult.output(),
             workflowScope.withContext(executionResult.context())
         );
-        validation.validate(outputPointer, workflow.getOutput(), transformedOutput);
+        validation.validate(workflowDescriptor, workflow.getOutput(), transformedOutput);
         return transformedOutput;
     }
 
     private io.serverlessworkflow.api.types.Workflow workflow(
-        JsonPointer jsonPointer,
         WorkflowDescriptor workflowDescriptor
     ) {
         try {
@@ -102,7 +95,7 @@ public final class SpecificationWorkflow implements DynamicWorkflow {
             throw applicationFailures.applicationFailure(
                 new ErrorDescriptor(
                     ErrorDescriptor.Standard.CONFIGURATION,
-                    jsonPointer,
+                    workflowDescriptor,
                     "Invalid workflow definition",
                     "Could not parse workflow definition:%n%s".formatted(
                         workflowDescriptor.definition()

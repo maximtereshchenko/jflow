@@ -99,8 +99,7 @@ final class DoTaskTests {
                   "do": [
                     {
                       "outer": {
-                        "do": [
-                      ]
+                        "do": [ ]
                     }
                   }
                 ]

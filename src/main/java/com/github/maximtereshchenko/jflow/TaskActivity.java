@@ -1,6 +1,5 @@
 package com.github.maximtereshchenko.jflow;
 
-import com.fasterxml.jackson.core.JsonPointer;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -55,12 +54,8 @@ final class TaskActivity<T extends TaskBase> {
         );
         var taskDefinition = taskDefinition(startedTaskDescriptor);
         var taskScope = expressionScope.with(startedTaskDescriptor);
-        return timeoutPolicy.execute(
-            startedTaskDescriptor.reference(),
-            taskDefinition,
-            startedTaskDescriptor.input(),
-            taskScope,
-            () -> executionResult(context, taskDefinition, startedTaskDescriptor, taskScope)
+        return timeoutPolicy.execute(startedTaskDescriptor, taskDefinition, taskScope, () ->
+            executionResult(context, taskDefinition, startedTaskDescriptor, taskScope)
         );
     }
 
@@ -74,7 +69,7 @@ final class TaskActivity<T extends TaskBase> {
             return true;
         }
         return smartExpressions.asBoolean(
-            startedTaskDescriptor.reference().appendProperty("if"),
+            startedTaskDescriptor,
             expression,
             startedTaskDescriptor.input(),
             expressionScope
@@ -95,12 +90,10 @@ final class TaskActivity<T extends TaskBase> {
                 FlowCommand.CONTINUE
             );
         }
-        var inputPointer = startedTaskDescriptor.reference().appendProperty("input");
-        validation.validate(inputPointer, taskDefinition.getInput(), startedTaskDescriptor.input());
+        validation.validate(startedTaskDescriptor, taskDefinition.getInput());
         var transformedInput = transformation.transformed(
-            inputPointer,
+            startedTaskDescriptor,
             taskDefinition.getInput(),
-            startedTaskDescriptor.input(),
             taskScope
         );
         taskScope = taskScope.withInput(transformedInput);
@@ -114,24 +107,22 @@ final class TaskActivity<T extends TaskBase> {
         taskScope = taskScope.with(
             new CompletedTaskDescriptor(startedTaskDescriptor, executionResult.output())
         );
-        var outputPointer = startedTaskDescriptor.reference().appendProperty("output");
         var transformedOutput = transformation.transformed(
-            outputPointer,
+            startedTaskDescriptor,
             taskDefinition.getOutput(),
             executionResult.output(),
             taskScope
         );
-        validation.validate(outputPointer, taskDefinition.getOutput(), transformedOutput);
-        var exportPointer = startedTaskDescriptor.reference().appendProperty("export");
+        validation.validate(startedTaskDescriptor, taskDefinition.getOutput(), transformedOutput);
         var transformedContext = transformation
             .transformed(
-                exportPointer,
+                startedTaskDescriptor,
                 taskDefinition.getExport(),
                 transformedOutput,
                 taskScope.withOutput(transformedOutput)
             )
             .orElse(executionResult.context());
-        validation.validate(exportPointer, taskDefinition.getExport(), transformedContext);
+        validation.validate(startedTaskDescriptor, taskDefinition.getExport(), transformedContext);
         return new ExecutionResult(
             transformedContext,
             transformedOutput,
@@ -146,7 +137,7 @@ final class TaskActivity<T extends TaskBase> {
             throw applicationFailures.applicationFailure(
                 new ErrorDescriptor(
                     Errors.RUNTIME,
-                    JsonPointer.empty(),
+                    startedTaskDescriptor,
                     "Invalid workflow",
                     "Could not read task definition of type '%s':%n%s".formatted(
                         type,

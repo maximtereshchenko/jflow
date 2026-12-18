@@ -572,7 +572,7 @@ final class SwitchTaskTests {
                         "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
                     ),
                     400,
-                    JsonPointer.compile("/do/0/route/switch/invalid/when"),
+                    JsonPointer.compile("/do/0/route"),
                     "Invalid expression result",
                     """
                     Expression '${ .condition }' evaluated to non-boolean:

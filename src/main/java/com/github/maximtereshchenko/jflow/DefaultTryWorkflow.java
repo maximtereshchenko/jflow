@@ -86,19 +86,25 @@ public final class DefaultTryWorkflow implements TaskExecution<TryTask>, TryWork
                 }
                 var errorDescriptor = e.getDetails().get(ErrorDescriptor.class);
                 var catchScope = expressionScope.with(name(tryTaskCatch.getAs()), errorDescriptor);
-                var catchPointer = startedTaskDescriptor.reference().appendProperty("catch");
-                if (!matches(catchPointer, errorDescriptor, tryTaskCatch, input, catchScope)) {
+                if (
+                    !matches(
+                        startedTaskDescriptor,
+                        errorDescriptor,
+                        tryTaskCatch,
+                        input,
+                        catchScope
+                    )
+                ) {
                     throw e;
                 }
                 var taskItems = tryTaskCatch.getDo();
-                var retryPointer = catchPointer.appendProperty("retry");
                 if (retry == null && taskItems.isEmpty()) {
                     return new ExecutionResult(context, input, FlowCommand.CONTINUE);
                 } else if (
-                    shouldRetry(retryPointer, retry, input, catchScope) &&
+                    shouldRetry(startedTaskDescriptor, retry, input, catchScope) &&
                     index < retryLimit(retry) - 1 &&
                     !maximumDurationLimitReached(
-                        retryPointer,
+                        startedTaskDescriptor,
                         retry.getRetryPolicyDefinition(),
                         index,
                         input,
@@ -107,7 +113,7 @@ public final class DefaultTryWorkflow implements TaskExecution<TryTask>, TryWork
                 ) {
                     Workflow.sleep(
                         duration(
-                            retryPointer,
+                            startedTaskDescriptor,
                             retry.getRetryPolicyDefinition(),
                             index,
                             input,
@@ -142,7 +148,7 @@ public final class DefaultTryWorkflow implements TaskExecution<TryTask>, TryWork
     }
 
     private Optional<Duration> attemptDurationLimit(
-        JsonPointer jsonPointer,
+        StartedTaskDescriptor startedTaskDescriptor,
         RetryLimit retryLimit,
         JsonNode input,
         ExpressionScope expressionScope
@@ -155,7 +161,7 @@ public final class DefaultTryWorkflow implements TaskExecution<TryTask>, TryWork
             return Optional.empty();
         }
         return durations.duration(
-            jsonPointer.appendProperty("attempt").appendProperty("duration"),
+            startedTaskDescriptor,
             retryLimitAttempt.getDuration(),
             input,
             expressionScope
@@ -176,31 +182,19 @@ public final class DefaultTryWorkflow implements TaskExecution<TryTask>, TryWork
     }
 
     private Duration duration(
-        JsonPointer jsonPointer,
+        StartedTaskDescriptor startedTaskDescriptor,
         RetryPolicy retryPolicy,
         int index,
         JsonNode input,
         ExpressionScope expressionScope
     ) {
         var calculated = durations
-            .duration(
-                jsonPointer.appendProperty("delay"),
-                retryPolicy.getDelay(),
-                input,
-                expressionScope
-            )
+            .duration(startedTaskDescriptor, retryPolicy.getDelay(), input, expressionScope)
             .orElse(Duration.ofSeconds(2))
-            .plus(
-                jitter(
-                    jsonPointer.appendProperty("jitter"),
-                    retryPolicy.getJitter(),
-                    input,
-                    expressionScope
-                )
-            )
+            .plus(jitter(startedTaskDescriptor, retryPolicy.getJitter(), input, expressionScope))
             .multipliedBy(coefficient(retryPolicy.getBackoff(), index));
         return attemptDurationLimit(
-            jsonPointer.appendProperty("limit"),
+            startedTaskDescriptor,
             retryPolicy.getLimit(),
             input,
             expressionScope
@@ -210,7 +204,7 @@ public final class DefaultTryWorkflow implements TaskExecution<TryTask>, TryWork
     }
 
     private Duration jitter(
-        JsonPointer jsonPointer,
+        StartedTaskDescriptor startedTaskDescriptor,
         RetryPolicyJitter retryPolicyJitter,
         JsonNode input,
         ExpressionScope expressionScope
@@ -219,26 +213,16 @@ public final class DefaultTryWorkflow implements TaskExecution<TryTask>, TryWork
             return Duration.ZERO;
         }
         var from = durations
-            .duration(
-                jsonPointer.appendProperty("from"),
-                retryPolicyJitter.getFrom(),
-                input,
-                expressionScope
-            )
+            .duration(startedTaskDescriptor, retryPolicyJitter.getFrom(), input, expressionScope)
             .orElseThrow();
         var to = durations
-            .duration(
-                jsonPointer.appendProperty("to"),
-                retryPolicyJitter.getTo(),
-                input,
-                expressionScope
-            )
+            .duration(startedTaskDescriptor, retryPolicyJitter.getTo(), input, expressionScope)
             .orElseThrow();
         if (from.compareTo(to) > 0) {
             throw applicationFailures.applicationFailure(
                 new ErrorDescriptor(
                     ErrorDescriptor.Standard.CONFIGURATION,
-                    jsonPointer,
+                    startedTaskDescriptor,
                     "Invalid jitter interval",
                     "Jitter from duration '%s' is greater than to duration '%s'".formatted(from, to)
                 )
@@ -266,7 +250,7 @@ public final class DefaultTryWorkflow implements TaskExecution<TryTask>, TryWork
     }
 
     private boolean matches(
-        JsonPointer jsonPointer,
+        StartedTaskDescriptor startedTaskDescriptor,
         ErrorDescriptor errorDescriptor,
         TryTaskCatch tryTaskCatch,
         JsonNode input,
@@ -274,14 +258,11 @@ public final class DefaultTryWorkflow implements TaskExecution<TryTask>, TryWork
     ) {
         return (
             matches(errorDescriptor, tryTaskCatch.getErrors()) &&
-            matches(
-                jsonPointer.appendProperty("when"),
-                tryTaskCatch.getWhen(),
-                input,
-                expressionScope
-            ).orElse(Boolean.TRUE) &&
+            matches(startedTaskDescriptor, tryTaskCatch.getWhen(), input, expressionScope).orElse(
+                Boolean.TRUE
+            ) &&
             !matches(
-                jsonPointer.appendProperty("exceptWhen"),
+                startedTaskDescriptor,
                 tryTaskCatch.getExceptWhen(),
                 input,
                 expressionScope
@@ -290,7 +271,7 @@ public final class DefaultTryWorkflow implements TaskExecution<TryTask>, TryWork
     }
 
     private Optional<Boolean> matches(
-        JsonPointer jsonPointer,
+        StartedTaskDescriptor startedTaskDescriptor,
         String expression,
         JsonNode input,
         ExpressionScope expressionScope
@@ -299,7 +280,7 @@ public final class DefaultTryWorkflow implements TaskExecution<TryTask>, TryWork
             return Optional.empty();
         }
         return Optional.of(
-            smartExpressions.asBoolean(jsonPointer, expression, input, expressionScope)
+            smartExpressions.asBoolean(startedTaskDescriptor, expression, input, expressionScope)
         );
     }
 
@@ -321,7 +302,7 @@ public final class DefaultTryWorkflow implements TaskExecution<TryTask>, TryWork
     }
 
     private boolean maximumDurationLimitReached(
-        JsonPointer jsonPointer,
+        StartedTaskDescriptor startedTaskDescriptor,
         RetryPolicy retryPolicy,
         int index,
         JsonNode input,
@@ -333,13 +314,13 @@ public final class DefaultTryWorkflow implements TaskExecution<TryTask>, TryWork
         }
         return IntStream.range(0, index)
             .mapToObj(attempt ->
-                duration(jsonPointer, retryPolicy, attempt, input, expressionScope)
+                duration(startedTaskDescriptor, retryPolicy, attempt, input, expressionScope)
             )
             .reduce(Duration::plus)
             .flatMap(duration ->
                 durations
                     .duration(
-                        jsonPointer.appendProperty("limit").appendProperty("duration"),
+                        startedTaskDescriptor,
                         retryPolicyLimit.getDuration(),
                         input,
                         expressionScope
@@ -376,7 +357,7 @@ public final class DefaultTryWorkflow implements TaskExecution<TryTask>, TryWork
     }
 
     private boolean shouldRetry(
-        JsonPointer jsonPointer,
+        StartedTaskDescriptor startedTaskDescriptor,
         Retry retry,
         JsonNode input,
         ExpressionScope expressionScope
@@ -386,14 +367,11 @@ public final class DefaultTryWorkflow implements TaskExecution<TryTask>, TryWork
         }
         var retryPolicy = retry.getRetryPolicyDefinition();
         return (
-            matches(
-                jsonPointer.appendProperty("when"),
-                retryPolicy.getWhen(),
-                input,
-                expressionScope
-            ).orElse(Boolean.TRUE) &&
+            matches(startedTaskDescriptor, retryPolicy.getWhen(), input, expressionScope).orElse(
+                Boolean.TRUE
+            ) &&
             !matches(
-                jsonPointer.appendProperty("exceptWhen"),
+                startedTaskDescriptor,
                 retryPolicy.getExceptWhen(),
                 input,
                 expressionScope

@@ -831,7 +831,7 @@ final class TryTaskTests {
                         "https://open-workflow-specification.org/spec/1.0.0/errors/configuration"
                     ),
                     400,
-                    JsonPointer.compile("/do/0/tryTask/catch/retry/jitter"),
+                    JsonPointer.compile("/do/0/tryTask"),
                     "Invalid jitter interval",
                     "Jitter from duration 'PT3S' is greater than to duration 'PT1S'"
                 )

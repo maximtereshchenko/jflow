@@ -443,7 +443,7 @@ final class ForTaskTests {
                         "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
                     ),
                     400,
-                    JsonPointer.compile("/do/0/loop/for/in"),
+                    JsonPointer.compile("/do/0/loop"),
                     "Invalid expression result",
                     """
                     Expression '${ .missing }' evaluated to non-array:
@@ -496,7 +496,7 @@ final class ForTaskTests {
                         "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
                     ),
                     400,
-                    JsonPointer.compile("/do/0/loop/for/in"),
+                    JsonPointer.compile("/do/0/loop"),
                     "Invalid expression result",
                     """
                     Expression '${ .items }' evaluated to non-array:
@@ -551,7 +551,7 @@ final class ForTaskTests {
                         "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
                     ),
                     400,
-                    JsonPointer.compile("/do/0/loop/for/in"),
+                    JsonPointer.compile("/do/0/loop"),
                     "Invalid expression result",
                     """
                     Expression '${ .items }' evaluated to non-array:
@@ -958,8 +958,7 @@ final class ForTaskTests {
                             1
                           ]
                         },
-                        "do": [
-                      ]
+                        "do": [ ]
                     }
                   },
                   {
@@ -988,7 +987,7 @@ final class ForTaskTests {
                         "https://open-workflow-specification.org/spec/1.0.0/errors/expression"
                     ),
                     400,
-                    JsonPointer.compile("/do/1/after/set/value"),
+                    JsonPointer.compile("/do/1/after"),
                     "Invalid expression",
                     "Could not evaluate expression ' $item '"
                 )
@@ -1088,7 +1087,7 @@ final class ForTaskTests {
                         "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
                     ),
                     400,
-                    JsonPointer.compile("/do/0/loop/while"),
+                    JsonPointer.compile("/do/0/loop"),
                     "Invalid expression result",
                     """
                     Expression '${ .missing }' evaluated to non-boolean:
@@ -1143,7 +1142,7 @@ final class ForTaskTests {
                         "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
                     ),
                     400,
-                    JsonPointer.compile("/do/0/loop/while"),
+                    JsonPointer.compile("/do/0/loop"),
                     "Invalid expression result",
                     """
                     Expression '${ .run }' evaluated to non-boolean:
@@ -1198,7 +1197,7 @@ final class ForTaskTests {
                         "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
                     ),
                     400,
-                    JsonPointer.compile("/do/0/loop/while"),
+                    JsonPointer.compile("/do/0/loop"),
                     "Invalid expression result",
                     """
                     Expression '${ .run }' evaluated to non-boolean:

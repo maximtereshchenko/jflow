@@ -8,4 +8,4 @@ public record NotStartedTaskDescriptor(
     JsonPointer reference,
     JsonNode definition,
     JsonNode input
-) {}
+) implements ReferencedDescriptor {}

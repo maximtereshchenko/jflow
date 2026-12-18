@@ -1,6 +1,5 @@
 package com.github.maximtereshchenko.jflow;
 
-import com.fasterxml.jackson.core.JsonPointer;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.serverlessworkflow.api.types.EventFilter;
 import java.util.ArrayList;
@@ -11,18 +10,15 @@ final class UntilAllFiltersMatched implements CloudEventConsumptionCondition {
     private final CloudEventMatcher cloudEventMatcher;
     private final ExpressionScope expressionScope;
     private final JsonNode input;
-    private final JsonPointer jsonPointer;
     private final List<EventFilter> remaining;
 
     UntilAllFiltersMatched(
         CloudEventMatcher cloudEventMatcher,
-        JsonPointer jsonPointer,
         JsonNode input,
         ExpressionScope expressionScope,
         List<EventFilter> eventFilters
     ) {
         this.cloudEventMatcher = cloudEventMatcher;
-        this.jsonPointer = jsonPointer;
         this.input = input;
         this.expressionScope = expressionScope;
         this.remaining = new ArrayList<>(eventFilters);
@@ -39,13 +35,7 @@ final class UntilAllFiltersMatched implements CloudEventConsumptionCondition {
         while (iterator.hasNext()) {
             var eventFilter = iterator.next();
             if (
-                cloudEventMatcher.matches(
-                    eventFilter,
-                    consumed.getLast(),
-                    jsonPointer,
-                    input,
-                    expressionScope
-                )
+                cloudEventMatcher.matches(eventFilter, consumed.getLast(), input, expressionScope)
             ) {
                 iterator.remove();
                 break;

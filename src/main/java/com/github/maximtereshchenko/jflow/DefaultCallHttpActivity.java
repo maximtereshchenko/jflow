@@ -1,6 +1,5 @@
 package com.github.maximtereshchenko.jflow;
 
-import com.fasterxml.jackson.core.JsonPointer;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.serverlessworkflow.api.types.*;
@@ -65,29 +64,20 @@ final class DefaultCallHttpActivity implements TaskExecution<CallHTTP>, CallHttp
         ExpressionScope expressionScope
     ) {
         var httpArguments = taskDefinition.getWith();
-        var httpRequest = httpRequest(
-            startedTaskDescriptor.reference().appendProperty("with"),
-            httpArguments,
-            input,
-            expressionScope
-        );
-        var httpResponse = httpResponse(
-            startedTaskDescriptor.reference(),
-            httpRequest,
-            httpArguments
-        );
+        var httpRequest = httpRequest(startedTaskDescriptor, httpArguments, input, expressionScope);
+        var httpResponse = httpResponse(startedTaskDescriptor, httpRequest, httpArguments);
         if (httpResponse.statusCode() < 200 || httpResponse.statusCode() > 299) {
             throw applicationFailures.applicationFailure(
                 new ErrorDescriptor(
                     Errors.COMMUNICATION,
-                    startedTaskDescriptor.reference(),
+                    startedTaskDescriptor,
                     "Request failed",
                     "Request '%s' failed with response '%s'".formatted(httpRequest, httpResponse)
                 )
             );
         }
         return executionResult(
-            startedTaskDescriptor.reference(),
+            startedTaskDescriptor,
             context,
             httpArguments,
             httpResponse,
@@ -109,21 +99,26 @@ final class DefaultCallHttpActivity implements TaskExecution<CallHTTP>, CallHttp
     }
 
     private String baseUri(
-        JsonPointer jsonPointer,
+        StartedTaskDescriptor startedTaskDescriptor,
         Endpoint endpoint,
         JsonNode input,
         ExpressionScope expressionScope
     ) {
         var expression = endpoint.getRuntimeExpression();
         if (expression != null) {
-            return smartExpressions.asString(jsonPointer, expression, input, expressionScope);
+            return smartExpressions.asString(
+                startedTaskDescriptor,
+                expression,
+                input,
+                expressionScope
+            );
         }
         var uriTemplate = endpoint.getUriTemplate();
         if (uriTemplate != null) {
-            return uris.uri(jsonPointer, uriTemplate, input).toString();
+            return uris.uri(startedTaskDescriptor, uriTemplate, input).toString();
         }
         return baseUri(
-            jsonPointer.appendProperty("uri"),
+            startedTaskDescriptor,
             endpoint.getEndpointConfiguration().getUri(),
             input,
             expressionScope
@@ -131,20 +126,27 @@ final class DefaultCallHttpActivity implements TaskExecution<CallHTTP>, CallHttp
     }
 
     private String baseUri(
-        JsonPointer jsonPointer,
+        StartedTaskDescriptor startedTaskDescriptor,
         EndpointUri endpointUri,
         JsonNode input,
         ExpressionScope expressionScope
     ) {
         var expression = endpointUri.getExpressionEndpointURI();
         if (expression != null) {
-            return smartExpressions.asString(jsonPointer, expression, input, expressionScope);
+            return smartExpressions.asString(
+                startedTaskDescriptor,
+                expression,
+                input,
+                expressionScope
+            );
         }
-        return uris.uri(jsonPointer, endpointUri.getLiteralEndpointURI(), input).toString();
+        return uris
+            .uri(startedTaskDescriptor, endpointUri.getLiteralEndpointURI(), input)
+            .toString();
     }
 
     private byte[] body(
-        JsonPointer jsonPointer,
+        StartedTaskDescriptor startedTaskDescriptor,
         Object body,
         JsonNode input,
         ExpressionScope expressionScope
@@ -152,14 +154,19 @@ final class DefaultCallHttpActivity implements TaskExecution<CallHTTP>, CallHttp
         if (body == null) {
             return new byte[0];
         }
-        var jsonNode = smartExpressions.evaluated(jsonPointer, body, input, expressionScope);
+        var jsonNode = smartExpressions.evaluated(
+            startedTaskDescriptor,
+            body,
+            input,
+            expressionScope
+        );
         try {
             return objectMapper.writeValueAsBytes(jsonNode);
         } catch (IOException e) {
             throw applicationFailures.applicationFailure(
                 new ErrorDescriptor(
                     Errors.RUNTIME,
-                    jsonPointer,
+                    startedTaskDescriptor,
                     "Serialization failed",
                     "Could not write request body:%n%s".formatted(jsonNode.toPrettyString())
                 ),
@@ -169,14 +176,14 @@ final class DefaultCallHttpActivity implements TaskExecution<CallHTTP>, CallHttp
     }
 
     private ApplicationFailure connectionFailure(
-        JsonPointer jsonPointer,
+        StartedTaskDescriptor startedTaskDescriptor,
         HttpRequest httpRequest,
         Exception cause
     ) {
         return applicationFailures.applicationFailure(
             new ErrorDescriptor(
                 Errors.COMMUNICATION,
-                jsonPointer,
+                startedTaskDescriptor,
                 "Connection failed",
                 "Request '%s' failed".formatted(httpRequest)
             ),
@@ -184,7 +191,10 @@ final class DefaultCallHttpActivity implements TaskExecution<CallHTTP>, CallHttp
         );
     }
 
-    private JsonNode content(JsonPointer jsonPointer, HttpResponse<byte[]> httpResponse) {
+    private JsonNode content(
+        StartedTaskDescriptor startedTaskDescriptor,
+        HttpResponse<byte[]> httpResponse
+    ) {
         if (isJson(httpResponse)) {
             try {
                 return objectMapper.readTree(httpResponse.body());
@@ -192,7 +202,7 @@ final class DefaultCallHttpActivity implements TaskExecution<CallHTTP>, CallHttp
                 throw applicationFailures.applicationFailure(
                     new ErrorDescriptor(
                         Errors.RUNTIME,
-                        jsonPointer,
+                        startedTaskDescriptor,
                         "Deserialization failed",
                         "Could not read response body"
                     ),
@@ -208,7 +218,7 @@ final class DefaultCallHttpActivity implements TaskExecution<CallHTTP>, CallHttp
     }
 
     private ExecutionResult executionResult(
-        JsonPointer jsonPointer,
+        StartedTaskDescriptor startedTaskDescriptor,
         JsonNode context,
         HTTPArguments httpArguments,
         HttpResponse<byte[]> httpResponse,
@@ -218,15 +228,15 @@ final class DefaultCallHttpActivity implements TaskExecution<CallHTTP>, CallHttp
             context,
             switch (httpArguments.getOutput()) {
                 case RAW -> base64Encoded(httpResponse);
-                case CONTENT -> content(jsonPointer, httpResponse);
+                case CONTENT -> content(startedTaskDescriptor, httpResponse);
                 case RESPONSE -> objectMapper.valueToTree(
                     httpResponseDescriptor(
-                        jsonPointer,
+                        startedTaskDescriptor,
                         httpRequestDescriptor(httpRequest),
                         httpResponse
                     )
                 );
-                case null -> content(jsonPointer, httpResponse);
+                case null -> content(startedTaskDescriptor, httpResponse);
             },
             FlowCommand.CONTINUE
         );
@@ -240,38 +250,6 @@ final class DefaultCallHttpActivity implements TaskExecution<CallHTTP>, CallHttp
             .collect(Collectors.toMap(Map.Entry::getKey, entry -> entry.getValue().getFirst()));
     }
 
-    private Optional<String[]> headers(
-        JsonPointer jsonPointer,
-        Headers headers,
-        JsonNode input,
-        ExpressionScope expressionScope
-    ) {
-        if (headers == null) {
-            return Optional.empty();
-        }
-        var expression = headers.getRuntimeExpression();
-        if (expression != null) {
-            return headers(smartExpressions.asMap(jsonPointer, expression, input, expressionScope));
-        }
-        return headers(
-            headers
-                .getHTTPHeaders()
-                .getAdditionalProperties()
-                .entrySet()
-                .stream()
-                .collect(
-                    Collectors.toMap(Map.Entry::getKey, entry ->
-                        smartExpressions.asString(
-                            jsonPointer.appendProperty(entry.getKey()),
-                            entry.getValue(),
-                            input,
-                            expressionScope
-                        )
-                    )
-                )
-        );
-    }
-
     private Optional<String[]> headers(Map<String, String> headers) {
         return Optional.of(
             headers
@@ -282,12 +260,46 @@ final class DefaultCallHttpActivity implements TaskExecution<CallHTTP>, CallHttp
         );
     }
 
+    private Optional<String[]> headers(
+        StartedTaskDescriptor startedTaskDescriptor,
+        Headers headers,
+        JsonNode input,
+        ExpressionScope expressionScope
+    ) {
+        if (headers == null) {
+            return Optional.empty();
+        }
+        var expression = headers.getRuntimeExpression();
+        if (expression != null) {
+            return headers(
+                smartExpressions.asMap(startedTaskDescriptor, expression, input, expressionScope)
+            );
+        }
+        return headers(
+            headers
+                .getHTTPHeaders()
+                .getAdditionalProperties()
+                .entrySet()
+                .stream()
+                .collect(
+                    Collectors.toMap(Map.Entry::getKey, entry ->
+                        smartExpressions.asString(
+                            startedTaskDescriptor,
+                            entry.getValue(),
+                            input,
+                            expressionScope
+                        )
+                    )
+                )
+        );
+    }
+
     private HttpClient httpClient(HTTPArguments httpArguments) {
         return HttpClient.newBuilder().followRedirects(redirectPolicy(httpArguments)).build();
     }
 
     private HttpRequest httpRequest(
-        JsonPointer jsonPointer,
+        StartedTaskDescriptor startedTaskDescriptor,
         HTTPArguments httpArguments,
         JsonNode input,
         ExpressionScope expressionScope
@@ -296,21 +308,11 @@ final class DefaultCallHttpActivity implements TaskExecution<CallHTTP>, CallHttp
             .method(
                 httpArguments.getMethod(),
                 HttpRequest.BodyPublishers.ofByteArray(
-                    body(
-                        jsonPointer.appendProperty("body"),
-                        httpArguments.getBody(),
-                        input,
-                        expressionScope
-                    )
+                    body(startedTaskDescriptor, httpArguments.getBody(), input, expressionScope)
                 )
             )
-            .uri(uri(jsonPointer, httpArguments, input, expressionScope));
-        return headers(
-            jsonPointer.appendProperty("headers"),
-            httpArguments.getHeaders(),
-            input,
-            expressionScope
-        )
+            .uri(uri(startedTaskDescriptor, httpArguments, input, expressionScope));
+        return headers(startedTaskDescriptor, httpArguments.getHeaders(), input, expressionScope)
             .map(builder::headers)
             .orElse(builder)
             .build();
@@ -325,22 +327,22 @@ final class DefaultCallHttpActivity implements TaskExecution<CallHTTP>, CallHttp
     }
 
     private HttpResponse<byte[]> httpResponse(
-        JsonPointer jsonPointer,
+        StartedTaskDescriptor startedTaskDescriptor,
         HttpRequest httpRequest,
         HTTPArguments httpArguments
     ) {
         try (var httpClient = httpClient(httpArguments)) {
             return httpClient.send(httpRequest, HttpResponse.BodyHandlers.ofByteArray());
         } catch (IOException e) {
-            throw connectionFailure(jsonPointer, httpRequest, e);
+            throw connectionFailure(startedTaskDescriptor, httpRequest, e);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw connectionFailure(jsonPointer, httpRequest, e);
+            throw connectionFailure(startedTaskDescriptor, httpRequest, e);
         }
     }
 
     private HttpResponseDescriptor httpResponseDescriptor(
-        JsonPointer jsonPointer,
+        StartedTaskDescriptor startedTaskDescriptor,
         HttpRequestDescriptor httpRequestDescriptor,
         HttpResponse<byte[]> httpResponse
     ) {
@@ -348,7 +350,7 @@ final class DefaultCallHttpActivity implements TaskExecution<CallHTTP>, CallHttp
             httpRequestDescriptor,
             httpResponse.statusCode(),
             headers(httpResponse.headers()),
-            content(jsonPointer, httpResponse)
+            content(startedTaskDescriptor, httpResponse)
         );
     }
 
@@ -361,7 +363,7 @@ final class DefaultCallHttpActivity implements TaskExecution<CallHTTP>, CallHttp
     }
 
     private Optional<String> query(
-        JsonPointer jsonPointer,
+        StartedTaskDescriptor startedTaskDescriptor,
         Query query,
         JsonNode input,
         ExpressionScope expressionScope
@@ -372,7 +374,7 @@ final class DefaultCallHttpActivity implements TaskExecution<CallHTTP>, CallHttp
         var expression = query.getRuntimeExpression();
         if (expression != null) {
             return Optional.of(
-                smartExpressions.asString(jsonPointer, expression, input, expressionScope)
+                smartExpressions.asString(startedTaskDescriptor, expression, input, expressionScope)
             );
         }
         return Optional.of(
@@ -386,7 +388,7 @@ final class DefaultCallHttpActivity implements TaskExecution<CallHTTP>, CallHttp
                         encoded(parameter.getKey()),
                         encoded(
                             smartExpressions.asString(
-                                jsonPointer.appendProperty(parameter.getKey()),
+                                startedTaskDescriptor,
                                 parameter.getValue(),
                                 input,
                                 expressionScope
@@ -406,24 +408,19 @@ final class DefaultCallHttpActivity implements TaskExecution<CallHTTP>, CallHttp
     }
 
     private URI uri(
-        JsonPointer jsonPointer,
+        StartedTaskDescriptor startedTaskDescriptor,
         HTTPArguments httpArguments,
         JsonNode input,
         ExpressionScope expressionScope
     ) {
         var baseUri = baseUri(
-            jsonPointer.appendProperty("endpoint"),
+            startedTaskDescriptor,
             httpArguments.getEndpoint(),
             input,
             expressionScope
         );
         return URI.create(
-            query(
-                jsonPointer.appendProperty("query"),
-                httpArguments.getQuery(),
-                input,
-                expressionScope
-            )
+            query(startedTaskDescriptor, httpArguments.getQuery(), input, expressionScope)
                 .map(queryString -> "%s?%s".formatted(baseUri, queryString))
                 .orElse(baseUri)
         );

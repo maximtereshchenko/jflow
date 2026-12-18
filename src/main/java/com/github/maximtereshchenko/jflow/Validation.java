@@ -1,6 +1,5 @@
 package com.github.maximtereshchenko.jflow;
 
-import com.fasterxml.jackson.core.JsonPointer;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.networknt.schema.SchemaRegistry;
@@ -21,29 +20,42 @@ final class Validation {
         this.objectMapper = objectMapper;
     }
 
-    void validate(JsonPointer jsonPointer, Export exportDefinition, JsonNode context) {
+    void validate(
+        ReferencedDescriptor referencedDescriptor,
+        Export exportDefinition,
+        JsonNode context
+    ) {
         if (exportDefinition == null) {
             return;
         }
-        validate(jsonPointer, "Context", exportDefinition.getSchema(), context);
+        validate(referencedDescriptor, "Context", exportDefinition.getSchema(), context);
     }
 
-    void validate(JsonPointer jsonPointer, Input inputDefinition, JsonNode input) {
+    void validate(ReferencedDescriptor referencedDescriptor, Input inputDefinition) {
         if (inputDefinition == null) {
             return;
         }
-        validate(jsonPointer, "Input", inputDefinition.getSchema(), input);
+        validate(
+            referencedDescriptor,
+            "Input",
+            inputDefinition.getSchema(),
+            referencedDescriptor.input()
+        );
     }
 
-    void validate(JsonPointer jsonPointer, Output outputDefinition, JsonNode output) {
+    void validate(
+        ReferencedDescriptor referencedDescriptor,
+        Output outputDefinition,
+        JsonNode output
+    ) {
         if (outputDefinition == null) {
             return;
         }
-        validate(jsonPointer, "Output", outputDefinition.getSchema(), output);
+        validate(referencedDescriptor, "Output", outputDefinition.getSchema(), output);
     }
 
     private void validate(
-        JsonPointer jsonPointer,
+        ReferencedDescriptor referencedDescriptor,
         String name,
         SchemaUnion schemaUnion,
         JsonNode value
@@ -62,7 +74,7 @@ final class Validation {
             throw applicationFailures.applicationFailure(
                 new ErrorDescriptor(
                     Errors.VALIDATION,
-                    jsonPointer,
+                    referencedDescriptor,
                     "Invalid value",
                     "%s is not compliant with schema:%n%s%n%s".formatted(
                         name,

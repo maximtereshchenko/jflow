@@ -48,8 +48,7 @@ public final class DefaultForWorkflow implements TaskExecution<ForTask>, ForWork
         ExpressionScope expressionScope
     ) {
         var parameters = taskDefinition.getFor();
-        var jsonPointer = startedTaskDescriptor.reference().appendProperty("for");
-        var items = items(jsonPointer, parameters, input, expressionScope);
+        var items = items(startedTaskDescriptor, parameters, input, expressionScope);
         var executionResult = new ExecutionResult(context, input, FlowCommand.CONTINUE);
         for (var i = 0; i < items.size(); i++) {
             var taskScope = expressionScope
@@ -92,7 +91,7 @@ public final class DefaultForWorkflow implements TaskExecution<ForTask>, ForWork
     }
 
     private List<JsonNode> items(
-        JsonPointer jsonPointer,
+        StartedTaskDescriptor startedTaskDescriptor,
         ForTaskConfiguration forTaskConfiguration,
         JsonNode input,
         ExpressionScope expressionScope
@@ -101,7 +100,7 @@ public final class DefaultForWorkflow implements TaskExecution<ForTask>, ForWork
         var expression = in.getForInExpression();
         if (expression != null) {
             return smartExpressions.asList(
-                jsonPointer.appendProperty("in"),
+                startedTaskDescriptor,
                 expression,
                 input,
                 expressionScope
@@ -121,7 +120,7 @@ public final class DefaultForWorkflow implements TaskExecution<ForTask>, ForWork
             return true;
         }
         return smartExpressions.asBoolean(
-            startedTaskDescriptor.reference().appendProperty("while"),
+            startedTaskDescriptor,
             expression,
             input,
             expressionScope

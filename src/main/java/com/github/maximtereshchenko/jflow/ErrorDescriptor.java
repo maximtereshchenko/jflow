@@ -5,19 +5,23 @@ import io.serverlessworkflow.types.Errors;
 import java.net.URI;
 import java.util.Locale;
 
-record ErrorDescriptor(
-    URI type,
-    int status,
-    JsonPointer instance, // todo refactor to task pointer
-    String title,
-    String detail
-) {
-    ErrorDescriptor(Errors.Standard standard, JsonPointer instance, String title, String detail) {
-        this(standard.uri(), standard.status(), instance, title, detail);
+record ErrorDescriptor(URI type, int status, JsonPointer instance, String title, String detail) {
+    ErrorDescriptor(
+        Errors.Standard standard,
+        ReferencedDescriptor referencedDescriptor,
+        String title,
+        String detail
+    ) {
+        this(standard.uri(), standard.status(), referencedDescriptor.reference(), title, detail);
     }
 
-    ErrorDescriptor(Standard standard, JsonPointer instance, String title, String detail) {
-        this(standard.uri(), 400, instance, title, detail);
+    ErrorDescriptor(
+        Standard standard,
+        ReferencedDescriptor referencedDescriptor,
+        String title,
+        String detail
+    ) {
+        this(standard.uri(), 400, referencedDescriptor.reference(), title, detail);
     }
 
     enum Standard {

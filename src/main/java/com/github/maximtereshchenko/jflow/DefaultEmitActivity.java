@@ -1,6 +1,5 @@
 package com.github.maximtereshchenko.jflow;
 
-import com.fasterxml.jackson.core.JsonPointer;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.NullNode;
@@ -61,41 +60,21 @@ final class DefaultEmitActivity implements TaskExecution<EmitTask>, EmitActivity
                 CloudEventWorkflow.NAME
             )
         ) {
-            var eventPropertiesPointer = startedTaskDescriptor
-                .reference()
-                .appendProperty("emit")
-                .appendProperty("event")
-                .appendProperty("with");
             var cloudEventDescriptor = new CloudEventDescriptor(
                 "1.0",
                 id(eventProperties.getId()),
-                source(
-                    eventProperties.getSource(),
-                    eventPropertiesPointer.appendProperty("source"),
-                    input,
-                    expressionScope
-                ),
+                source(eventProperties.getSource(), startedTaskDescriptor, input, expressionScope),
                 eventProperties.getType(),
-                time(
-                    eventProperties.getTime(),
-                    eventPropertiesPointer.appendProperty("time"),
-                    input,
-                    expressionScope
-                ),
+                time(eventProperties.getTime(), startedTaskDescriptor, input, expressionScope),
                 eventProperties.getSubject(),
                 datacontenttype(eventProperties.getDatacontenttype()),
                 dataschema(
                     eventProperties.getDataschema(),
-                    eventPropertiesPointer.appendProperty("dataschema"),
+                    startedTaskDescriptor,
                     input,
                     expressionScope
                 ),
-                data(
-                    eventProperties.getData(),
-                    eventPropertiesPointer.appendProperty("data"),
-                    input,
-                    expressionScope
-                )
+                data(eventProperties.getData(), startedTaskDescriptor, input, expressionScope)
             );
             workflowStreamClient.topic(cloudEventDescriptor.type()).publish(cloudEventDescriptor);
             return new ExecutionResult(context, input, FlowCommand.CONTINUE);
@@ -113,14 +92,19 @@ final class DefaultEmitActivity implements TaskExecution<EmitTask>, EmitActivity
 
     private JsonNode data(
         EventData eventData,
-        JsonPointer jsonPointer,
+        StartedTaskDescriptor startedTaskDescriptor,
         JsonNode input,
         ExpressionScope expressionScope
     ) {
         if (eventData == null) {
             return NullNode.getInstance();
         }
-        return smartExpressions.evaluated(jsonPointer, eventData.get(), input, expressionScope);
+        return smartExpressions.evaluated(
+            startedTaskDescriptor,
+            eventData.get(),
+            input,
+            expressionScope
+        );
     }
 
     private String datacontenttype(String datacontenttype) {
@@ -132,7 +116,7 @@ final class DefaultEmitActivity implements TaskExecution<EmitTask>, EmitActivity
 
     private URI dataschema(
         EventDataschema eventDataschema,
-        JsonPointer jsonPointer,
+        StartedTaskDescriptor startedTaskDescriptor,
         JsonNode input,
         ExpressionScope expressionScope
     ) {
@@ -142,10 +126,10 @@ final class DefaultEmitActivity implements TaskExecution<EmitTask>, EmitActivity
         var expression = eventDataschema.getExpressionDataSchema();
         if (expression != null) {
             return URI.create(
-                smartExpressions.asString(jsonPointer, expression, input, expressionScope)
+                smartExpressions.asString(startedTaskDescriptor, expression, input, expressionScope)
             );
         }
-        return uris.uri(jsonPointer, eventDataschema.getLiteralDataSchema(), input);
+        return uris.uri(startedTaskDescriptor, eventDataschema.getLiteralDataSchema(), input);
     }
 
     private String id(String id) {
@@ -157,7 +141,7 @@ final class DefaultEmitActivity implements TaskExecution<EmitTask>, EmitActivity
 
     private URI source(
         EventSource eventSource,
-        JsonPointer jsonPointer,
+        StartedTaskDescriptor startedTaskDescriptor,
         JsonNode input,
         ExpressionScope expressionScope
     ) {
@@ -167,15 +151,15 @@ final class DefaultEmitActivity implements TaskExecution<EmitTask>, EmitActivity
         var expression = eventSource.getRuntimeExpression();
         if (expression != null) {
             return URI.create(
-                smartExpressions.asString(jsonPointer, expression, input, expressionScope)
+                smartExpressions.asString(startedTaskDescriptor, expression, input, expressionScope)
             );
         }
-        return uris.uri(jsonPointer, eventSource.getUriTemplate(), input);
+        return uris.uri(startedTaskDescriptor, eventSource.getUriTemplate(), input);
     }
 
     private Instant time(
         EventTime eventTime,
-        JsonPointer jsonPointer,
+        StartedTaskDescriptor startedTaskDescriptor,
         JsonNode input,
         ExpressionScope expressionScope
     ) {
@@ -185,7 +169,7 @@ final class DefaultEmitActivity implements TaskExecution<EmitTask>, EmitActivity
         var expression = eventTime.getRuntimeExpression();
         if (expression != null) {
             return Instant.parse(
-                smartExpressions.asString(jsonPointer, expression, input, expressionScope)
+                smartExpressions.asString(startedTaskDescriptor, expression, input, expressionScope)
             );
         }
         return eventTime.getLiteralTime().toInstant();

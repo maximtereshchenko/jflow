@@ -1,7 +1,5 @@
 package com.github.maximtereshchenko.jflow;
 
-import com.fasterxml.jackson.core.JsonPointer;
-import com.fasterxml.jackson.databind.JsonNode;
 import io.serverlessworkflow.api.types.Timeout;
 import io.serverlessworkflow.types.Errors;
 import io.temporal.failure.ApplicationFailure;
@@ -23,9 +21,8 @@ final class Timeouts {
     }
 
     <T> T execute(
-        JsonPointer jsonPointer,
+        ReferencedDescriptor referencedDescriptor,
         Timeout timeout,
-        JsonNode input,
         ExpressionScope expressionScope,
         Supplier<T> supplier
     ) {
@@ -34,24 +31,24 @@ final class Timeouts {
         }
         return durations
             .duration(
-                jsonPointer.appendProperty("after"),
+                referencedDescriptor,
                 timeout.getAfter(),
-                input,
+                referencedDescriptor.input(),
                 expressionScope
             )
-            .map(duration -> execute(jsonPointer, supplier, duration))
+            .map(duration -> execute(referencedDescriptor, supplier, duration))
             .orElseGet(supplier);
     }
 
     private ApplicationFailure applicationFailure(
-        JsonPointer jsonPointer,
+        ReferencedDescriptor referencedDescriptor,
         Duration duration,
         Throwable cause
     ) {
         return applicationFailures.applicationFailure(
             new ErrorDescriptor(
                 Errors.TIMEOUT,
-                jsonPointer,
+                referencedDescriptor,
                 "Operation timed out",
                 "Operation timed out after '%s'".formatted(duration)
             ),
@@ -59,7 +56,11 @@ final class Timeouts {
         );
     }
 
-    private <T> T execute(JsonPointer jsonPointer, Supplier<T> supplier, Duration timeout) {
+    private <T> T execute(
+        ReferencedDescriptor referencedDescriptor,
+        Supplier<T> supplier,
+        Duration timeout
+    ) {
         var reference = new AtomicReference<T>();
         var scope = Workflow.newCancellationScope(() -> reference.set(supplier.get()));
         Workflow.newTimer(timeout).thenApply(_ -> {
@@ -69,10 +70,10 @@ final class Timeouts {
         try {
             scope.run();
         } catch (CanceledFailure e) {
-            throw applicationFailure(jsonPointer, timeout, e);
+            throw applicationFailure(referencedDescriptor, timeout, e);
         } catch (ChildWorkflowFailure e) {
             if (e.getCause() instanceof CanceledFailure) {
-                throw applicationFailure(jsonPointer, timeout, e);
+                throw applicationFailure(referencedDescriptor, timeout, e);
             }
             throw e;
         }

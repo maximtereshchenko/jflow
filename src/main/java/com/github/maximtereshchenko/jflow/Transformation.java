@@ -1,6 +1,5 @@
 package com.github.maximtereshchenko.jflow;
 
-import com.fasterxml.jackson.core.JsonPointer;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.serverlessworkflow.api.types.Export;
 import io.serverlessworkflow.api.types.Input;
@@ -15,8 +14,44 @@ final class Transformation {
         this.smartExpressions = smartExpressions;
     }
 
+    JsonNode transformed(
+        ReferencedDescriptor referencedDescriptor,
+        Input inputDefinition,
+        ExpressionScope expressionScope
+    ) {
+        if (inputDefinition == null) {
+            return referencedDescriptor.input();
+        }
+        var from = inputDefinition.getFrom();
+        if (from == null) {
+            return referencedDescriptor.input();
+        }
+        return smartExpressions.evaluated(
+            referencedDescriptor,
+            from.get(),
+            referencedDescriptor.input(),
+            expressionScope
+        );
+    }
+
+    JsonNode transformed(
+        ReferencedDescriptor referencedDescriptor,
+        Output outputDefinition,
+        JsonNode output,
+        ExpressionScope expressionScope
+    ) {
+        if (outputDefinition == null) {
+            return output;
+        }
+        var as = outputDefinition.getAs();
+        if (as == null) {
+            return output;
+        }
+        return smartExpressions.evaluated(referencedDescriptor, as.get(), output, expressionScope);
+    }
+
     Optional<JsonNode> transformed(
-        JsonPointer jsonPointer,
+        StartedTaskDescriptor startedTaskDescriptor,
         Export export,
         JsonNode transformedOutput,
         ExpressionScope expressionScope
@@ -30,53 +65,11 @@ final class Transformation {
         }
         return Optional.of(
             smartExpressions.evaluated(
-                jsonPointer.appendProperty("as"),
+                startedTaskDescriptor,
                 as.get(),
                 transformedOutput,
                 expressionScope
             )
-        );
-    }
-
-    JsonNode transformed(
-        JsonPointer jsonPointer,
-        Input inputDefinition,
-        JsonNode input,
-        ExpressionScope expressionScope
-    ) {
-        if (inputDefinition == null) {
-            return input;
-        }
-        var from = inputDefinition.getFrom();
-        if (from == null) {
-            return input;
-        }
-        return smartExpressions.evaluated(
-            jsonPointer.appendProperty("from"),
-            from.get(),
-            input,
-            expressionScope
-        );
-    }
-
-    JsonNode transformed(
-        JsonPointer jsonPointer,
-        Output outputDefinition,
-        JsonNode output,
-        ExpressionScope expressionScope
-    ) {
-        if (outputDefinition == null) {
-            return output;
-        }
-        var as = outputDefinition.getAs();
-        if (as == null) {
-            return output;
-        }
-        return smartExpressions.evaluated(
-            jsonPointer.appendProperty("as"),
-            as.get(),
-            output,
-            expressionScope
         );
     }
 }

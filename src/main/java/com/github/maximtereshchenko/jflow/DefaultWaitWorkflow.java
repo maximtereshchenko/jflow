@@ -43,12 +43,7 @@ public final class DefaultWaitWorkflow implements TaskExecution<WaitTask>, WaitW
         ExpressionScope expressionScope
     ) {
         durations
-            .duration(
-                startedTaskDescriptor.reference().appendProperty("wait"),
-                taskDefinition.getWait(),
-                input,
-                expressionScope
-            )
+            .duration(startedTaskDescriptor, taskDefinition.getWait(), input, expressionScope)
             .ifPresent(Workflow::sleep);
         return new ExecutionResult(context, input, FlowCommand.CONTINUE);
     }

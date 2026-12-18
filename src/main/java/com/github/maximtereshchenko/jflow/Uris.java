@@ -1,6 +1,5 @@
 package com.github.maximtereshchenko.jflow;
 
-import com.fasterxml.jackson.core.JsonPointer;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.serverlessworkflow.api.types.UriTemplate;
 import java.net.URI;
@@ -16,7 +15,7 @@ final class Uris {
         this.applicationFailures = applicationFailures;
     }
 
-    URI uri(JsonPointer jsonPointer, UriTemplate uriTemplate, JsonNode input) {
+    URI uri(StartedTaskDescriptor startedTaskDescriptor, UriTemplate uriTemplate, JsonNode input) {
         var literalUri = uriTemplate.getLiteralUri();
         if (literalUri != null) {
             return literalUri;
@@ -26,13 +25,13 @@ final class Uris {
             pattern
                 .matcher(literalUriTemplate)
                 .replaceAll(matchResult ->
-                    value(jsonPointer, literalUriTemplate, matchResult, input)
+                    value(startedTaskDescriptor, literalUriTemplate, matchResult, input)
                 )
         );
     }
 
     private String value(
-        JsonPointer jsonPointer,
+        StartedTaskDescriptor startedTaskDescriptor,
         String template,
         MatchResult matchResult,
         JsonNode input
@@ -47,7 +46,7 @@ final class Uris {
         throw applicationFailures.applicationFailure(
             new ErrorDescriptor(
                 ErrorDescriptor.Standard.EXPRESSION,
-                jsonPointer,
+                startedTaskDescriptor,
                 "Invalid URI template",
                 "Could not template URI '%s' with input:%n%s".formatted(
                     template,

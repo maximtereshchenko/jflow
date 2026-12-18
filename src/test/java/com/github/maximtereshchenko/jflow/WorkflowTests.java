@@ -210,7 +210,7 @@ final class WorkflowTests {
                 new ErrorDescriptor(
                     URI.create("https://open-workflow-specification.org/spec/1.0.0/errors/timeout"),
                     408,
-                    JsonPointer.compile("/do/0/timedDo/timeout"),
+                    JsonPointer.compile("/do/0/timedDo"),
                     "Operation timed out",
                     "Operation timed out after 'PT1S'"
                 )
@@ -635,7 +635,7 @@ final class WorkflowTests {
                         "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
                     ),
                     400,
-                    JsonPointer.compile("/do/0/setValue/export"),
+                    JsonPointer.compile("/do/0/setValue"),
                     "Invalid value",
                     """
                     Context is not compliant with schema:
@@ -1066,7 +1066,7 @@ final class WorkflowTests {
                         "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
                     ),
                     400,
-                    JsonPointer.compile("/do/0/setValue/input"),
+                    JsonPointer.compile("/do/0/setValue"),
                     "Invalid value",
                     """
                     Input is not compliant with schema:
@@ -1180,7 +1180,7 @@ final class WorkflowTests {
                         "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
                     ),
                     400,
-                    JsonPointer.compile("/do/0/setValue/input"),
+                    JsonPointer.compile("/do/0/setValue"),
                     "Invalid value",
                     """
                     Input is not compliant with schema:
@@ -1295,7 +1295,7 @@ final class WorkflowTests {
                 new ErrorDescriptor(
                     URI.create("https://open-workflow-specification.org/spec/1.0.0/errors/timeout"),
                     408,
-                    JsonPointer.compile("/timeout"),
+                    JsonPointer.compile(""),
                     "Operation timed out",
                     "Operation timed out after 'PT2S'"
                 )
@@ -1315,8 +1315,7 @@ final class WorkflowTests {
                     "name": "workflow",
                     "version": "1.0.0"
                   },
-                  "do": [
-                ]
+                  "do": [ ]
                 }
                 """,
                 Map.of("key", "value")
@@ -1559,7 +1558,7 @@ final class WorkflowTests {
                         "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
                     ),
                     400,
-                    JsonPointer.compile("/do/0/setValue/output"),
+                    JsonPointer.compile("/do/0/setValue"),
                     "Invalid value",
                     """
                     Output is not compliant with schema:
@@ -1671,7 +1670,7 @@ final class WorkflowTests {
                         "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
                     ),
                     400,
-                    JsonPointer.compile("/do/0/setValue/output"),
+                    JsonPointer.compile("/do/0/setValue"),
                     "Invalid value",
                     """
                     Output is not compliant with schema:
@@ -1971,7 +1970,7 @@ final class WorkflowTests {
                 new ErrorDescriptor(
                     URI.create("https://open-workflow-specification.org/spec/1.0.0/errors/timeout"),
                     408,
-                    JsonPointer.compile("/do/0/slowWait/timeout"),
+                    JsonPointer.compile("/do/0/slowWait"),
                     "Operation timed out",
                     "Operation timed out after 'PT1S'"
                 )
@@ -2058,7 +2057,7 @@ final class WorkflowTests {
                 new ErrorDescriptor(
                     URI.create("https://open-workflow-specification.org/spec/1.0.0/errors/timeout"),
                     408,
-                    JsonPointer.compile("/timeout"),
+                    JsonPointer.compile(""),
                     "Operation timed out",
                     "Operation timed out after 'PT1S'"
                 )
@@ -2174,7 +2173,7 @@ final class WorkflowTests {
                         "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
                     ),
                     400,
-                    JsonPointer.compile("/input"),
+                    JsonPointer.compile(""),
                     "Invalid value",
                     """
                     Input is not compliant with schema:
@@ -2315,7 +2314,7 @@ final class WorkflowTests {
                     "name": "workflow",
                     "version": "1.0.0"
                   },
-                  "do": [],
+                  "do": [ ],
                   "output": {
                     "as": "${ .key }"
                   }
@@ -2424,7 +2423,7 @@ final class WorkflowTests {
                         "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
                     ),
                     400,
-                    JsonPointer.compile("/output"),
+                    JsonPointer.compile(""),
                     "Invalid value",
                     """
                     Output is not compliant with schema:
@@ -2538,7 +2537,7 @@ final class WorkflowTests {
                         "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
                     ),
                     400,
-                    JsonPointer.compile("/output"),
+                    JsonPointer.compile(""),
                     "Invalid value",
                     """
                     Output is not compliant with schema:

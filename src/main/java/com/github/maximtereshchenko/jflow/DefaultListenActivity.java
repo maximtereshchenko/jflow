@@ -1,6 +1,5 @@
 package com.github.maximtereshchenko.jflow;
 
-import com.fasterxml.jackson.core.JsonPointer;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.serverlessworkflow.api.types.*;
@@ -9,7 +8,7 @@ import io.temporal.activity.Activity;
 import io.temporal.common.converter.DataConverter;
 import io.temporal.workflowstreams.SubscribeOptions;
 import io.temporal.workflowstreams.WorkflowStreamClient;
-import java.util.*;
+import java.util.List;
 
 final class DefaultListenActivity implements TaskExecution<ListenTask>, ListenActivity {
 
@@ -58,10 +57,6 @@ final class DefaultListenActivity implements TaskExecution<ListenTask>, ListenAc
         JsonNode input,
         ExpressionScope expressionScope
     ) {
-        var jsonPointer = startedTaskDescriptor
-            .reference()
-            .appendProperty("listen")
-            .appendProperty("to");
         var listenTaskConfiguration = taskDefinition.getListen();
         var listenTo = listenTaskConfiguration.getTo();
         var eventFilters = eventFilters(
@@ -69,8 +64,11 @@ final class DefaultListenActivity implements TaskExecution<ListenTask>, ListenAc
             listenTo.getAnyEventConsumptionStrategy(),
             listenTo.getAllEventConsumptionStrategy()
         );
-        var eventFiltersJsonPointer = eventFiltersJsonPointer(listenTo, jsonPointer);
-        var cloudEventMatcher = new CloudEventMatcher(smartExpressions, uris);
+        var cloudEventMatcher = new CloudEventMatcher(
+            smartExpressions,
+            uris,
+            startedTaskDescriptor
+        );
         var cloudEventConsumption = new CloudEventConsumption(
             eventFilters,
             cloudEventMatcher,
@@ -79,11 +77,10 @@ final class DefaultListenActivity implements TaskExecution<ListenTask>, ListenAc
                 listenTo.getAnyEventConsumptionStrategy(),
                 cloudEventMatcher,
                 eventFilters,
-                eventFiltersJsonPointer,
+                startedTaskDescriptor,
                 input,
                 expressionScope
             ),
-            eventFiltersJsonPointer,
             input,
             expressionScope
         );
@@ -130,7 +127,7 @@ final class DefaultListenActivity implements TaskExecution<ListenTask>, ListenAc
             throw applicationFailures.applicationFailure(
                 new ErrorDescriptor(
                     Errors.RUNTIME,
-                    jsonPointer,
+                    startedTaskDescriptor,
                     "Subscription closed",
                     "Expected to listen to more cloud events, but subscription was closed"
                 )
@@ -152,7 +149,7 @@ final class DefaultListenActivity implements TaskExecution<ListenTask>, ListenAc
         AnyEventConsumptionStrategy anyEventConsumptionStrategy,
         CloudEventMatcher eventMatcher,
         List<EventFilter> eventFilters,
-        JsonPointer jsonPointer,
+        StartedTaskDescriptor startedTaskDescriptor,
         JsonNode input,
         ExpressionScope expressionScope
     ) {
@@ -164,14 +161,13 @@ final class DefaultListenActivity implements TaskExecution<ListenTask>, ListenAc
             if (until == null) {
                 return new UntilSingleConsumedCloudEvent();
             }
-            var untilPointer = jsonPointer.appendProperty("until");
             var expression = until.getAnyEventUntilCondition();
             if (expression != null) {
                 return new UntilExpressionSatisfied(
                     expression,
                     smartExpressions,
-                    untilPointer,
-                    expressionScope
+                    expressionScope,
+                    startedTaskDescriptor
                 );
             }
             var eventConsumptionStrategy = until.getAnyEventUntilConsumed();
@@ -189,24 +185,17 @@ final class DefaultListenActivity implements TaskExecution<ListenTask>, ListenAc
                         eventConsumptionStrategy.getAnyEventConsumptionStrategy(),
                         eventMatcher,
                         eventFilters,
-                        untilPointer,
+                        startedTaskDescriptor,
                         input,
                         expressionScope
                     ),
-                    jsonPointer,
                     input,
                     expressionScope
                 ),
                 conditionEventFilters
             );
         }
-        return new UntilAllFiltersMatched(
-            eventMatcher,
-            jsonPointer,
-            input,
-            expressionScope,
-            eventFilters
-        );
+        return new UntilAllFiltersMatched(eventMatcher, input, expressionScope, eventFilters);
     }
 
     private List<EventFilter> eventFilters(
@@ -221,15 +210,5 @@ final class DefaultListenActivity implements TaskExecution<ListenTask>, ListenAc
             return anyEventConsumptionStrategy.getAny();
         }
         return allEventConsumptionStrategy.getAll();
-    }
-
-    private JsonPointer eventFiltersJsonPointer(ListenTo listenTo, JsonPointer jsonPointer) {
-        if (listenTo.getOneEventConsumptionStrategy() != null) {
-            return jsonPointer.appendProperty("one");
-        }
-        if (listenTo.getAnyEventConsumptionStrategy() != null) {
-            return jsonPointer.appendProperty("any");
-        }
-        return jsonPointer.appendProperty("all");
     }
 }

@@ -1,6 +1,5 @@
 package com.github.maximtereshchenko.jflow;
 
-import com.fasterxml.jackson.core.JsonPointer;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.serverlessworkflow.api.types.SwitchTask;
@@ -56,12 +55,12 @@ final class DefaultSwitchActivity implements TaskExecution<SwitchTask>, SwitchAc
         return new ExecutionResult(
             context,
             input,
-            flowDirective(startedTaskDescriptor.reference(), taskDefinition, input, expressionScope)
+            flowDirective(startedTaskDescriptor, taskDefinition, input, expressionScope)
         );
     }
 
     private FlowDirective flowDirective(
-        JsonPointer jsonPointer,
+        StartedTaskDescriptor startedTaskDescriptor,
         SwitchTask taskDefinition,
         JsonNode input,
         ExpressionScope expressionScope
@@ -74,10 +73,7 @@ final class DefaultSwitchActivity implements TaskExecution<SwitchTask>, SwitchAc
                 defaultFlowDirective = flowDirectives.flowDirective(switchCase.getThen());
             } else if (
                 smartExpressions.asBoolean(
-                    jsonPointer
-                        .appendProperty("switch")
-                        .appendProperty(switchItem.getName())
-                        .appendProperty("when"),
+                    startedTaskDescriptor,
                     expression,
                     input,
                     expressionScope

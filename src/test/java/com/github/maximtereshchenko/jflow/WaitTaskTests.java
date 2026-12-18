@@ -85,7 +85,7 @@ final class WaitTaskTests {
                         "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
                     ),
                     400,
-                    JsonPointer.compile("/do/0/waitAWhile/wait"),
+                    JsonPointer.compile("/do/0/waitAWhile"),
                     "Invalid duration",
                     "Could not parse ISO-8601 literal 'soon'"
                 )
@@ -131,7 +131,7 @@ final class WaitTaskTests {
                         "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
                     ),
                     400,
-                    JsonPointer.compile("/do/0/waitAWhile/wait"),
+                    JsonPointer.compile("/do/0/waitAWhile"),
                     "Invalid expression result",
                     """
                     Expression '${ .delay }' evaluated to non-string:
@@ -179,7 +179,7 @@ final class WaitTaskTests {
                         "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
                     ),
                     400,
-                    JsonPointer.compile("/do/0/waitAWhile/wait"),
+                    JsonPointer.compile("/do/0/waitAWhile"),
                     "Invalid expression result",
                     """
                     Expression '${ .missing }' evaluated to non-string:
@@ -267,7 +267,7 @@ final class WaitTaskTests {
                         "https://open-workflow-specification.org/spec/1.0.0/errors/expression"
                     ),
                     400,
-                    JsonPointer.compile("/do/0/waitAWhile/wait"),
+                    JsonPointer.compile("/do/0/waitAWhile"),
                     "Invalid expression",
                     "Could not evaluate expression ' .delay | '"
                 )
@@ -373,7 +373,7 @@ final class WaitTaskTests {
                         "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
                     ),
                     400,
-                    JsonPointer.compile("/do/0/waitAWhile/wait"),
+                    JsonPointer.compile("/do/0/waitAWhile"),
                     "Invalid duration",
                     "Could not parse ISO-8601 literal 'P1Y'"
                 )

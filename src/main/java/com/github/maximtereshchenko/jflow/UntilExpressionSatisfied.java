@@ -1,6 +1,5 @@
 package com.github.maximtereshchenko.jflow;
 
-import com.fasterxml.jackson.core.JsonPointer;
 import io.serverlessworkflow.api.types.EventFilter;
 import java.util.List;
 
@@ -8,19 +7,19 @@ final class UntilExpressionSatisfied implements CloudEventConsumptionCondition {
 
     private final String expression;
     private final ExpressionScope expressionScope;
-    private final JsonPointer jsonPointer;
     private final SmartExpressions smartExpressions;
+    private final StartedTaskDescriptor startedTaskDescriptor;
 
     UntilExpressionSatisfied(
         String expression,
         SmartExpressions smartExpressions,
-        JsonPointer jsonPointer,
-        ExpressionScope expressionScope
+        ExpressionScope expressionScope,
+        StartedTaskDescriptor startedTaskDescriptor
     ) {
         this.expression = expression;
         this.smartExpressions = smartExpressions;
-        this.jsonPointer = jsonPointer;
         this.expressionScope = expressionScope;
+        this.startedTaskDescriptor = startedTaskDescriptor;
     }
 
     @Override
@@ -30,6 +29,11 @@ final class UntilExpressionSatisfied implements CloudEventConsumptionCondition {
 
     @Override
     public boolean shouldStop(List<CloudEventDescriptor> consumed, CloudEventDescriptor latest) {
-        return smartExpressions.asBoolean(jsonPointer, expression, consumed, expressionScope);
+        return smartExpressions.asBoolean(
+            startedTaskDescriptor,
+            expression,
+            consumed,
+            expressionScope
+        );
     }
 }

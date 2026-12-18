@@ -10,7 +10,7 @@ record CompletedTaskDescriptor(
     JsonNode input,
     JsonNode output,
     DateTimeDescriptor startedAt
-) {
+) implements ReferencedDescriptor {
     CompletedTaskDescriptor(StartedTaskDescriptor startedTaskDescriptor, JsonNode output) {
         this(
             startedTaskDescriptor.name(),

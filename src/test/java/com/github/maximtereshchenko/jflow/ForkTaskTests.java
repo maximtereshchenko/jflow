@@ -253,7 +253,7 @@ final class ForkTaskTests {
                         "https://open-workflow-specification.org/spec/1.0.0/errors/expression"
                     ),
                     400,
-                    JsonPointer.compile("/do/0/parallel/fork/branches/1/failing/set/bad"),
+                    JsonPointer.compile("/do/0/parallel/fork/branches/1/failing"),
                     "Invalid expression",
                     "Could not evaluate expression ' .missing | '"
                 )
@@ -634,7 +634,7 @@ final class ForkTaskTests {
                       "parallel": {
                         "fork": {
                           "compete": false,
-                          "branches": []
+                          "branches": [ ]
                         }
                       }
                     }
@@ -666,7 +666,7 @@ final class ForkTaskTests {
                       "parallel": {
                         "fork": {
                           "compete": true,
-                          "branches": []
+                          "branches": [ ]
                         }
                       }
                     }

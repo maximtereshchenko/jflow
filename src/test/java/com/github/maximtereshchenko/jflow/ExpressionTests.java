@@ -380,7 +380,7 @@ final class ExpressionTests {
                         "https://open-workflow-specification.org/spec/1.0.0/errors/expression"
                     ),
                     400,
-                    JsonPointer.compile("/do/0/setValue/set/value"),
+                    JsonPointer.compile("/do/0/setValue"),
                     "Invalid expression",
                     "Could not evaluate expression ' 1, error(\"boom\") '"
                 )
@@ -806,7 +806,7 @@ final class ExpressionTests {
                         "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
                     ),
                     400,
-                    JsonPointer.compile("/do/0/setValue/if"),
+                    JsonPointer.compile("/do/0/setValue"),
                     "Invalid expression result",
                     """
                     Expression '${ .missing }' evaluated to non-boolean:
@@ -857,7 +857,7 @@ final class ExpressionTests {
                         "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
                     ),
                     400,
-                    JsonPointer.compile("/do/0/setValue/if"),
+                    JsonPointer.compile("/do/0/setValue"),
                     "Invalid expression result",
                     """
                     Expression '${ .run }' evaluated to non-boolean:
@@ -908,7 +908,7 @@ final class ExpressionTests {
                         "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
                     ),
                     400,
-                    JsonPointer.compile("/do/0/setValue/if"),
+                    JsonPointer.compile("/do/0/setValue"),
                     "Invalid expression result",
                     """
                     Expression '${ .run }' evaluated to non-boolean:
@@ -960,7 +960,7 @@ final class ExpressionTests {
                         "https://open-workflow-specification.org/spec/1.0.0/errors/expression"
                     ),
                     400,
-                    JsonPointer.compile("/do/0/setValue/if"),
+                    JsonPointer.compile("/do/0/setValue"),
                     "Invalid expression",
                     "Could not evaluate expression ' .run | '"
                 )
@@ -1256,7 +1256,7 @@ final class ExpressionTests {
                         "https://open-workflow-specification.org/spec/1.0.0/errors/expression"
                     ),
                     400,
-                    JsonPointer.compile("/do/0/setValue/input/from"),
+                    JsonPointer.compile("/do/0/setValue"),
                     "Invalid expression",
                     "Could not evaluate expression ' .order | '"
                 )
@@ -1303,7 +1303,7 @@ final class ExpressionTests {
                         "https://open-workflow-specification.org/spec/1.0.0/errors/expression"
                     ),
                     400,
-                    JsonPointer.compile("/do/0/setValue/set/value"),
+                    JsonPointer.compile("/do/0/setValue"),
                     "Invalid expression",
                     "Could not evaluate expression ' .key | '"
                 )

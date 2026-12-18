@@ -74,7 +74,7 @@ final class CallHttpTaskTests {
                         "https://open-workflow-specification.org/spec/1.0.0/errors/expression"
                     ),
                     400,
-                    JsonPointer.compile("/do/0/callEcho/with/endpoint"),
+                    JsonPointer.compile("/do/0/callEcho"),
                     "Invalid URI template",
                     """
                     Could not template URI '%s/echo/{items}' with input:
@@ -572,7 +572,7 @@ final class CallHttpTaskTests {
                         "https://open-workflow-specification.org/spec/1.0.0/errors/expression"
                     ),
                     400,
-                    JsonPointer.compile("/do/0/callEcho/with/endpoint"),
+                    JsonPointer.compile("/do/0/callEcho"),
                     "Invalid URI template",
                     """
                     Could not template URI '%s/echo/{payload}' with input:

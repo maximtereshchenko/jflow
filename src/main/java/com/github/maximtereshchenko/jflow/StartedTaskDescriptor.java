@@ -9,7 +9,7 @@ public record StartedTaskDescriptor(
     JsonNode definition,
     JsonNode input,
     DateTimeDescriptor startedAt
-) {
+) implements ReferencedDescriptor {
     StartedTaskDescriptor(
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         long epochMilliseconds

@@ -1,6 +1,5 @@
 package com.github.maximtereshchenko.jflow;
 
-import com.fasterxml.jackson.core.JsonPointer;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.serverlessworkflow.api.types.EventFilter;
 import io.serverlessworkflow.api.types.EventProperties;
@@ -16,20 +15,17 @@ final class CloudEventConsumption {
     private final List<EventFilter> eventFilters;
     private final ExpressionScope expressionScope;
     private final JsonNode input;
-    private final JsonPointer jsonPointer;
 
     CloudEventConsumption(
         List<EventFilter> eventFilters,
         CloudEventMatcher cloudEventMatcher,
         CloudEventConsumptionCondition cloudEventConsumptionCondition,
-        JsonPointer jsonPointer,
         JsonNode input,
         ExpressionScope expressionScope
     ) {
         this.eventFilters = eventFilters;
         this.cloudEventMatcher = cloudEventMatcher;
         this.cloudEventConsumptionCondition = cloudEventConsumptionCondition;
-        this.jsonPointer = jsonPointer;
         this.input = input;
         this.expressionScope = expressionScope;
         this.cloudEventDescriptors = new ArrayList<>();
@@ -58,19 +54,10 @@ final class CloudEventConsumption {
     }
 
     private boolean anyMatches(CloudEventDescriptor cloudEventDescriptor) {
-        for (var i = 0; i < eventFilters.size(); i++) {
-            if (
-                cloudEventMatcher.matches(
-                    eventFilters.get(i),
-                    cloudEventDescriptor,
-                    jsonPointer.appendIndex(i),
-                    input,
-                    expressionScope
-                )
-            ) {
-                return true;
-            }
-        }
-        return false;
+        return eventFilters
+            .stream()
+            .anyMatch(eventFilter ->
+                cloudEventMatcher.matches(eventFilter, cloudEventDescriptor, input, expressionScope)
+            );
     }
 }

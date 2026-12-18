@@ -53,7 +53,7 @@ final class DefaultSetActivity implements TaskExecution<SetTask>, SetActivity {
         return new ExecutionResult(
             context,
             smartExpressions.evaluated(
-                startedTaskDescriptor.reference().appendProperty("set"),
+                startedTaskDescriptor,
                 taskDefinition.getSet().get(),
                 input,
                 expressionScope

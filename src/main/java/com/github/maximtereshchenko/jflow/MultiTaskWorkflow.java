@@ -86,31 +86,37 @@ final class MultiTaskWorkflow {
     ) {
         var taskHead = head.append(jsonPointer);
         var taskItemArray = definition.at(jsonPointer);
-        var promise = Async.function(() ->
-            new ExecutionResult(context, input, FlowCommand.CONTINUE)
-        );
-        var index = -1;
-        var taskItemPointer = taskHead;
-        while (true) {
-            var executionResult = executionPolicy.executionResult(promise, context, input);
-            var next = index(taskItemPointer, executionResult.flowDirective(), index, taskItems);
-            if (next.isEmpty()) {
-                return;
-            }
-            index = next.getAsInt();
+        var executionResult = new ExecutionResult(context, input, FlowCommand.CONTINUE);
+        var index = 0;
+        while (index < taskItems.size()) {
             var taskItem = taskItems.get(index);
             var innerJsonPointer = JsonPointer.empty()
                 .appendIndex(index)
                 .appendProperty(taskItem.getName());
-            taskItemPointer = taskHead.append(innerJsonPointer);
-            promise = promise(
+            var notStartedTaskDescriptor = new NotStartedTaskDescriptor(
+                taskItem.getName(),
+                taskHead.append(innerJsonPointer),
+                taskItemArray.at(innerJsonPointer),
+                executionResult.output()
+            );
+            var promise = promise(
                 expressionScope,
                 executionResult,
                 taskItem,
-                taskItemPointer,
-                taskItemArray.at(innerJsonPointer)
+                notStartedTaskDescriptor
             );
             promises.add(promise);
+            executionResult = executionPolicy.executionResult(promise, context, input);
+            var next = index(
+                notStartedTaskDescriptor,
+                executionResult.flowDirective(),
+                index,
+                taskItems
+            );
+            if (next.isEmpty()) {
+                return;
+            }
+            index = next.getAsInt();
         }
     }
 
@@ -239,7 +245,7 @@ final class MultiTaskWorkflow {
                 ) -> applicationFailures.applicationFailure(
                     new ErrorDescriptor(
                         Errors.TIMEOUT,
-                        notStartedTaskDescriptor.reference(),
+                        notStartedTaskDescriptor,
                         "Operation timed out",
                         "Task '%s' timed out".formatted(notStartedTaskDescriptor.name())
                     ),
@@ -254,28 +260,22 @@ final class MultiTaskWorkflow {
     }
 
     private OptionalInt index(
-        JsonPointer jsonPointer,
+        NotStartedTaskDescriptor notStartedTaskDescriptor,
         FlowDirective flowDirective,
         int index,
         List<TaskItem> taskItems
     ) {
         return switch (flowDirective) {
-            case FlowCommand.CONTINUE -> {
-                var next = index + 1;
-                if (next == taskItems.size()) {
-                    yield OptionalInt.empty();
-                }
-                yield OptionalInt.of(next);
-            }
+            case FlowCommand.CONTINUE -> OptionalInt.of(index + 1);
             case FlowCommand.EXIT, FlowCommand.END -> OptionalInt.empty();
             case TaskNameDirective taskNameDirective -> OptionalInt.of(
-                index(jsonPointer, taskItems, taskNameDirective)
+                index(notStartedTaskDescriptor, taskItems, taskNameDirective)
             );
         };
     }
 
     private int index(
-        JsonPointer jsonPointer,
+        NotStartedTaskDescriptor notStartedTaskDescriptor,
         List<TaskItem> taskItems,
         TaskNameDirective taskNameDirective
     ) {
@@ -287,7 +287,7 @@ final class MultiTaskWorkflow {
         throw applicationFailures.applicationFailure(
             new ErrorDescriptor(
                 ErrorDescriptor.Standard.CONFIGURATION,
-                jsonPointer,
+                notStartedTaskDescriptor,
                 "Invalid flow directive",
                 "Could not find task '%s'".formatted(taskNameDirective.value())
             )
@@ -307,10 +307,7 @@ final class MultiTaskWorkflow {
                 .map(Timeout::getAfter)
                 .flatMap(timeoutAfter ->
                     durations.duration(
-                        notStartedTaskDescriptor
-                            .reference()
-                            .appendProperty("timeout")
-                            .appendProperty("after"),
+                        notStartedTaskDescriptor,
                         timeoutAfter,
                         notStartedTaskDescriptor.input(),
                         expressionScope
@@ -329,19 +326,13 @@ final class MultiTaskWorkflow {
         ExpressionScope expressionScope,
         ExecutionResult executionResult,
         TaskItem taskItem,
-        JsonPointer taskItemPointer,
-        JsonNode definition
+        NotStartedTaskDescriptor notStartedTaskDescriptor
     ) {
         return Async.function(() ->
             executionResultWithTimeout(
                 executionResult.context(),
                 taskItem.getTask(),
-                new NotStartedTaskDescriptor(
-                    taskItem.getName(),
-                    taskItemPointer,
-                    definition,
-                    executionResult.output()
-                ),
+                notStartedTaskDescriptor,
                 expressionScope
                     .withContext(executionResult.context())
                     .withInput(executionResult.output())

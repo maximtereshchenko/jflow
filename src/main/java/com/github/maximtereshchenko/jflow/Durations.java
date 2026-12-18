@@ -1,6 +1,5 @@
 package com.github.maximtereshchenko.jflow;
 
-import com.fasterxml.jackson.core.JsonPointer;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.serverlessworkflow.api.types.TimeoutAfter;
 import io.serverlessworkflow.types.Errors;
@@ -19,7 +18,7 @@ final class Durations {
     }
 
     Optional<Duration> duration(
-        JsonPointer jsonPointer,
+        ReferencedDescriptor referencedDescriptor,
         TimeoutAfter timeoutAfter,
         JsonNode input,
         ExpressionScope expressionScope
@@ -39,13 +38,13 @@ final class Durations {
         }
         var durationLiteral = timeoutAfter.getDurationLiteral();
         if (durationLiteral != null) {
-            return Optional.of(isoLiteralDuration(jsonPointer, durationLiteral));
+            return Optional.of(isoLiteralDuration(referencedDescriptor, durationLiteral));
         }
         return Optional.of(
             isoLiteralDuration(
-                jsonPointer,
+                referencedDescriptor,
                 smartExpressions.asString(
-                    jsonPointer,
+                    referencedDescriptor,
                     timeoutAfter.getDurationExpression(),
                     input,
                     expressionScope
@@ -54,14 +53,17 @@ final class Durations {
         );
     }
 
-    private Duration isoLiteralDuration(JsonPointer jsonPointer, String isoLiteral) {
+    private Duration isoLiteralDuration(
+        ReferencedDescriptor referencedDescriptor,
+        String isoLiteral
+    ) {
         try {
             return Duration.parse(isoLiteral);
         } catch (DateTimeParseException e) {
             throw applicationFailures.applicationFailure(
                 new ErrorDescriptor(
                     Errors.VALIDATION,
-                    jsonPointer,
+                    referencedDescriptor,
                     "Invalid duration",
                     "Could not parse ISO-8601 literal '%s'".formatted(isoLiteral)
                 ),
