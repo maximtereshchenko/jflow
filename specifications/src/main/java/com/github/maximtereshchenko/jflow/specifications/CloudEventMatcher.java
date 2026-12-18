@@ -1,6 +1,7 @@
 package com.github.maximtereshchenko.jflow.specifications;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.BooleanNode;
 import io.serverlessworkflow.api.types.*;
 import java.util.HashMap;
 import java.util.Map;
@@ -45,6 +46,19 @@ final class CloudEventMatcher {
         );
     }
 
+    private boolean contains(JsonNode expected, JsonNode actual) {
+        if (actual == null) {
+            return false;
+        }
+        if (!expected.isObject()) {
+            return expected.equals(actual);
+        }
+        return expected
+            .properties()
+            .stream()
+            .allMatch(entry -> contains(entry.getValue(), actual.get(entry.getKey())));
+    }
+
     private JsonNode expectation(
         String name,
         CorrelateProperty correlateProperty,
@@ -59,17 +73,21 @@ final class CloudEventMatcher {
         return smartExpressions.evaluated(startedTaskDescriptor, expect, input, expressionScope);
     }
 
-    private boolean matches(JsonNode expected, JsonNode actual) {
-        if (actual == null) {
-            return false;
+    private boolean matches(JsonNode evaluated, JsonNode jsonNode) {
+        return (
+            (evaluated.isBoolean() && evaluated.asBoolean()) ||
+            (!evaluated.isBoolean() && evaluated.equals(jsonNode))
+        );
+    }
+
+    private boolean matches(Object value, JsonNode jsonNode, ExpressionScope expressionScope) {
+        if (value instanceof Boolean booleanValue) {
+            return BooleanNode.valueOf(booleanValue).equals(jsonNode);
         }
-        if (!expected.isObject()) {
-            return expected.equals(actual);
-        }
-        return expected
-            .properties()
-            .stream()
-            .allMatch(entry -> matches(entry.getValue(), actual.get(entry.getKey())));
+        return matches(
+            smartExpressions.evaluated(startedTaskDescriptor, value, jsonNode, expressionScope),
+            jsonNode
+        );
     }
 
     private boolean matches(String expected, String actual) {
@@ -111,7 +129,7 @@ final class CloudEventMatcher {
         if (jsonNode.isBoolean()) {
             return jsonNode.asBoolean();
         }
-        return matches(jsonNode, cloudEventDescriptor.data());
+        return contains(jsonNode, cloudEventDescriptor.data());
     }
 
     private boolean matchesDataschema(
@@ -188,9 +206,27 @@ final class CloudEventMatcher {
                 input,
                 expressionScope
             ) &&
-            matchesData(eventProperties.getData(), cloudEventDescriptor, expressionScope)
-        ); // todo additional
-        // properties
+            matchesData(eventProperties.getData(), cloudEventDescriptor, expressionScope) &&
+            matchesExtensionContextAttributes(
+                eventProperties.getAdditionalProperties(),
+                cloudEventDescriptor,
+                expressionScope
+            )
+        );
+    }
+
+    private boolean matchesExtensionContextAttributes(
+        Map<String, Object> additionalProperties,
+        CloudEventDescriptor cloudEventDescriptor,
+        ExpressionScope expressionScope
+    ) {
+        for (var entry : additionalProperties.entrySet()) {
+            var jsonNode = cloudEventDescriptor.extensionContextAttributes().get(entry.getKey());
+            if (jsonNode == null || !matches(entry.getValue(), jsonNode, expressionScope)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private boolean matchesSource(

@@ -263,6 +263,108 @@ final class CloudEventTests {
     }
 
     @Test
+    void givenEmitWithLiteralAndDynamicExtensionProperties_thenEmitsAndReadsInEnvelope(
+        Workflows workflows
+    ) throws IOException {
+        var listener = workflows.execution(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "listener",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "awaitEnvelope": {
+                    "listen": {
+                      "read": "envelope",
+                      "to": {
+                        "one": {
+                          "with": {
+                            "type": "com.example.order.created.v1"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+            """
+        );
+        var input = Map.of("tenant", "acme-eu");
+        var emitter = workflows.execution(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "emitter",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "publishOrder": {
+                    "emit": {
+                      "event": {
+                        "with": {
+                          "id": "ext-1",
+                          "source": "/orders",
+                          "type": "com.example.order.created.v1",
+                          "time": "2000-01-02T03:04:05Z",
+                          "datacontenttype": "application/json",
+                          "tenantid": "${ .tenant }",
+                          "region": "eu-central",
+                          "data": {
+                            "orderId": "ord-10"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+            """,
+            input
+        );
+        assertThat(emitter)
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(input, List.of()));
+        assertThat(listener)
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(
+                new Execution(
+                    List.of(
+                        Map.of(
+                            "specversion",
+                            "1.0",
+                            "id",
+                            "ext-1",
+                            "source",
+                            "/orders",
+                            "type",
+                            "com.example.order.created.v1",
+                            "time",
+                            "2000-01-02T03:04:05Z",
+                            "datacontenttype",
+                            "application/json",
+                            "tenantid",
+                            "acme-eu",
+                            "region",
+                            "eu-central",
+                            "data",
+                            Map.of("orderId", "ord-10")
+                        )
+                    ),
+                    List.of()
+                )
+            );
+    }
+
+    @Test
     void givenEventEmittedBeforeListenerRegisters_thenRetainedEventIsDelivered(Workflows workflows)
         throws IOException {
         var emitter = workflows.execution(
@@ -332,105 +434,6 @@ final class CloudEventTests {
                 new Execution(
                     List.of(Map.of("paymentId", "pay-42", "status", "settled")),
                     List.of()
-                )
-            );
-    }
-
-    @Test
-    void givenFilterWithCorrelationExpect_NotMatchingEventNotDelivered(Workflows workflows)
-        throws IOException {
-        var emitter = workflows.execution(
-            """
-            {
-              "document": {
-                "dsl": "1.1.0",
-                "namespace": "namespace",
-                "name": "emitter",
-                "version": "1.0.0"
-              },
-              "do": [
-                {
-                  "emitEvent": {
-                    "emit": {
-                      "event": {
-                        "with": {
-                          "id": "123",
-                          "source": "/shipments/eu",
-                          "type": "com.example.shipment.updated.v1",
-                          "time": "2000-01-02T03:04:05Z",
-                          "subject": "order-shipped",
-                          "datacontenttype": "application/json",
-                          "dataschema": "/shipments/schema",
-                          "data": {
-                            "orderId": "order-123",
-                            "state": "shipped"
-                          }
-                        }
-                      }
-                    }
-                  }
-                }
-              ]
-            }
-            """
-        );
-        var listener = workflows.execution(
-            """
-            {
-              "document": {
-                "dsl": "1.1.0",
-                "namespace": "namespace",
-                "name": "listener",
-                "version": "1.0.0"
-              },
-              "do": [
-                {
-                  "awaitEvent": {
-                    "timeout": {
-                      "after": {
-                        "seconds": 2
-                      }
-                    },
-                    "listen": {
-                      "to": {
-                        "one": {
-                          "with": {
-                            "type": "com.example.shipment.updated.v1"
-                          },
-                          "correlate": {
-                            "notMatching": {
-                              "from": "${ .id }",
-                              "expect": "wrong"
-                            }
-                          }
-                        }
-                      }
-                    }
-                  }
-                }
-              ]
-            }
-            """
-        );
-        assertThat(emitter)
-            .succeedsWithin(Duration.ofSeconds(3))
-            .isEqualTo(new Execution(Map.of(), List.of()));
-        assertThat(listener)
-            .completesExceptionallyWithin(Duration.ofSeconds(3))
-            .withThrowableOfType(ExecutionException.class)
-            .havingCause()
-            .isInstanceOf(WorkflowFailedException.class)
-            .havingCause()
-            .asInstanceOf(type(ApplicationFailure.class))
-            .extracting(ApplicationFailure::getDetails)
-            .extracting(details -> details.get(ErrorDescriptor.class))
-            .isEqualTo(
-                new ErrorDescriptor(
-                    URI.create("https://open-workflow-specification.org/spec/1.0.0/errors/timeout"),
-                    408,
-                    JsonPointer.compile("/do/0/awaitEvent"),
-                    "Operation timed out",
-                    "Task 'awaitEvent' timed out"
                 )
             );
     }
@@ -549,6 +552,179 @@ final class CloudEventTests {
                     List.of()
                 )
             );
+    }
+
+    @Test
+    void givenFilterWithCorrelationExpect_thenNotMatchingEventNotDelivered(Workflows workflows)
+        throws IOException {
+        var emitter = workflows.execution(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "emitter",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "emitEvent": {
+                    "emit": {
+                      "event": {
+                        "with": {
+                          "id": "123",
+                          "source": "/shipments/eu",
+                          "type": "com.example.shipment.updated.v1",
+                          "time": "2000-01-02T03:04:05Z",
+                          "subject": "order-shipped",
+                          "datacontenttype": "application/json",
+                          "dataschema": "/shipments/schema",
+                          "data": {
+                            "orderId": "order-123",
+                            "state": "shipped"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+            """
+        );
+        var listener = workflows.execution(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "listener",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "awaitEvent": {
+                    "timeout": {
+                      "after": {
+                        "seconds": 2
+                      }
+                    },
+                    "listen": {
+                      "to": {
+                        "one": {
+                          "with": {
+                            "type": "com.example.shipment.updated.v1"
+                          },
+                          "correlate": {
+                            "notMatching": {
+                              "from": "${ .id }",
+                              "expect": "wrong"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+            """
+        );
+        assertThat(emitter)
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of(), List.of()));
+        assertThat(listener)
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
+            .isInstanceOf(WorkflowFailedException.class)
+            .havingCause()
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create("https://open-workflow-specification.org/spec/1.0.0/errors/timeout"),
+                    408,
+                    JsonPointer.compile("/do/0/awaitEvent"),
+                    "Operation timed out",
+                    "Task 'awaitEvent' timed out"
+                )
+            );
+    }
+
+    @Test
+    void givenFilterWithCorrelationOnExtensionProperty_thenDeliversMatchingEvent(
+        Workflows workflows
+    ) throws IOException {
+        var emitter = workflows.execution(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "emitter",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "emitEvent": {
+                    "emit": {
+                      "event": {
+                        "with": {
+                          "id": "123",
+                          "source": "/orders",
+                          "type": "com.example.order.created.v1",
+                          "correlationid": "corr-55",
+                          "data": { "orderId": "ord-55" }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+            """
+        );
+        var listener = workflows.execution(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "listener",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "awaitEvent": {
+                    "listen": {
+                      "to": {
+                        "one": {
+                          "with": {
+                            "type": "com.example.order.created.v1"
+                          },
+                          "correlate": {
+                            "correlationid": {
+                              "from": "${ .correlationid }",
+                              "expect": "corr-55"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+            """
+        );
+        assertThat(emitter)
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of(), List.of()));
+        assertThat(listener)
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(List.of(Map.of("orderId", "ord-55")), List.of()));
     }
 
     @Test
@@ -909,6 +1085,171 @@ final class CloudEventTests {
     }
 
     @Test
+    void givenFilterWithExtensionBooleanExpression_thenDeliversOnlyMatchingEvent(
+        Workflows workflows
+    ) throws IOException {
+        var listener = workflows.execution(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "listener",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "awaitEuTenant": {
+                    "listen": {
+                      "to": {
+                        "one": {
+                          "with": {
+                            "type": "com.example.order.created.v1",
+                            "tenantid": "${ . | startswith(\\"eu-\\") }"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+            """
+        );
+        var emitter = workflows.execution(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "emitter",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "emitUs": {
+                    "emit": {
+                      "event": {
+                        "with": {
+                          "source": "/orders",
+                          "type": "com.example.order.created.v1",
+                          "tenantid": "us-1",
+                          "data": { "orderId": "ord-us" }
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "emitEu": {
+                    "emit": {
+                      "event": {
+                        "with": {
+                          "source": "/orders",
+                          "type": "com.example.order.created.v1",
+                          "tenantid": "eu-42",
+                          "data": { "orderId": "ord-eu" }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+            """
+        );
+        assertThat(emitter)
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of(), List.of()));
+        assertThat(listener)
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(List.of(Map.of("orderId", "ord-eu")), List.of()));
+    }
+
+    @Test
+    void givenFilterWithExtensionNonBooleanExpression_thenPerformsEqualsComparison(
+        Workflows workflows
+    ) throws IOException {
+        var listener = workflows.execution(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "listener",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "awaitExactTenant": {
+                    "listen": {
+                      "to": {
+                        "one": {
+                          "with": {
+                            "type": "com.example.order.created.v1",
+                            "tenantid": "${ $task.input }"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+            """,
+            "tenant-9"
+        );
+        var emitter = workflows.execution(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "emitter",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "emitNonMatch": {
+                    "emit": {
+                      "event": {
+                        "with": {
+                          "source": "/orders",
+                          "type": "com.example.order.created.v1",
+                          "tenantid": "other",
+                          "data": { "orderId": "ord-1" }
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "emitMatch": {
+                    "emit": {
+                      "event": {
+                        "with": {
+                          "source": "/orders",
+                          "type": "com.example.order.created.v1",
+                          "tenantid": "tenant-9",
+                          "data": { "orderId": "ord-2" }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+            """
+        );
+        assertThat(emitter)
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of(), List.of()));
+        assertThat(listener)
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(List.of(Map.of("orderId", "ord-2")), List.of()));
+    }
+
+    @Test
     void givenFilterWithNestedObjectsArraysAndPrimitives_thenMatchesEventPayloadContainingExpectedData(
         Workflows workflows
     ) throws IOException {
@@ -1074,6 +1415,92 @@ final class CloudEventTests {
                         )
                     ),
                     List.of()
+                )
+            );
+    }
+
+    @Test
+    void givenFilterWithNonMatchingExtensionProperty_thenTimesOut(Workflows workflows)
+        throws IOException {
+        var emitter = workflows.execution(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "emitter",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "emitEvent": {
+                    "emit": {
+                      "event": {
+                        "with": {
+                          "id": "123",
+                          "source": "/orders",
+                          "type": "com.example.order.created.v1",
+                          "tenantid": "tenant-a",
+                          "data": { "orderId": "ord-1" }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+            """
+        );
+        var listener = workflows.execution(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "listener",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "awaitEvent": {
+                    "timeout": {
+                      "after": { "seconds": 2 }
+                    },
+                    "listen": {
+                      "to": {
+                        "one": {
+                          "with": {
+                            "type": "com.example.order.created.v1",
+                            "tenantid": "tenant-b"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+            """
+        );
+        assertThat(emitter)
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of(), List.of()));
+        assertThat(listener)
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
+            .isInstanceOf(WorkflowFailedException.class)
+            .havingCause()
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create("https://open-workflow-specification.org/spec/1.0.0/errors/timeout"),
+                    408,
+                    JsonPointer.compile("/do/0/awaitEvent"),
+                    "Operation timed out",
+                    "Task 'awaitEvent' timed out"
                 )
             );
     }
@@ -1622,5 +2049,87 @@ final class CloudEventTests {
             .isEqualTo(
                 new Execution(List.of(Map.of("item", "one"), Map.of("item", "two")), List.of())
             );
+    }
+
+    @Test
+    void givenNonExpressionExtensionProperty_whenEventValueIsBooleanOrFilterIsBoolean_thenAppliesExpectedMatchingRule(
+        Workflows workflows
+    ) throws IOException {
+        var listener = workflows.execution(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "listener",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "awaitFlaggedEvent": {
+                    "listen": {
+                      "to": {
+                        "one": {
+                          "with": {
+                            "type": "com.example.order.flagged.v1",
+                            "audited": true
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+            """
+        );
+        var emitter = workflows.execution(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "emitter",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "emitFalseAudited": {
+                    "emit": {
+                      "event": {
+                        "with": {
+                          "source": "/orders",
+                          "type": "com.example.order.flagged.v1",
+                          "audited": false,
+                          "data": { "stage": "false-audited" }
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "emitTrueAudited": {
+                    "emit": {
+                      "event": {
+                        "with": {
+                          "source": "/orders",
+                          "type": "com.example.order.flagged.v1",
+                          "audited": true,
+                          "data": { "stage": "audited-ok" }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+            """
+        );
+        assertThat(emitter)
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of(), List.of()));
+        assertThat(listener)
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(List.of(Map.of("stage", "audited-ok")), List.of()));
     }
 }

@@ -8,7 +8,9 @@ import io.temporal.activity.Activity;
 import io.temporal.workflowstreams.WorkflowStreamClient;
 import java.net.URI;
 import java.time.Instant;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 final class DefaultEmitActivity implements TaskExecution<EmitTask>, EmitActivity {
 
@@ -77,7 +79,13 @@ final class DefaultEmitActivity implements TaskExecution<EmitTask>, EmitActivity
                     input,
                     expressionScope
                 ),
-                data(eventProperties.getData(), startedTaskDescriptor, input, expressionScope)
+                data(eventProperties.getData(), startedTaskDescriptor, input, expressionScope),
+                extensionContextAttributes(
+                    eventProperties.getAdditionalProperties(),
+                    startedTaskDescriptor,
+                    input,
+                    expressionScope
+                )
             );
             workflowStreamClient.topic(cloudEventDescriptor.type()).publish(cloudEventDescriptor);
             return new ExecutionResult(context, input, FlowCommand.CONTINUE);
@@ -133,6 +141,27 @@ final class DefaultEmitActivity implements TaskExecution<EmitTask>, EmitActivity
             );
         }
         return uris.uri(startedTaskDescriptor, eventDataschema.getLiteralDataSchema(), input);
+    }
+
+    private Map<String, JsonNode> extensionContextAttributes(
+        Map<String, Object> additionalProperties,
+        StartedTaskDescriptor startedTaskDescriptor,
+        JsonNode input,
+        ExpressionScope expressionScope
+    ) {
+        return additionalProperties
+            .entrySet()
+            .stream()
+            .collect(
+                Collectors.toMap(Map.Entry::getKey, entry ->
+                    smartExpressions.evaluated(
+                        startedTaskDescriptor,
+                        entry.getValue(),
+                        input,
+                        expressionScope
+                    )
+                )
+            );
     }
 
     private String id(String id) {

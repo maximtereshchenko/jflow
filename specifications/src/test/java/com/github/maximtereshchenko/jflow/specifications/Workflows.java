@@ -36,8 +36,7 @@ final class Workflows {
         return execution(specification, Map.of());
     }
 
-    CompletableFuture<Execution> execution(String specification, Map<String, Object> input)
-        throws IOException {
+    CompletableFuture<Execution> execution(String specification, Object input) throws IOException {
         var workflowSpecification = WorkflowReader.readWorkflowFromString(
             specification,
             WorkflowFormat.JSON

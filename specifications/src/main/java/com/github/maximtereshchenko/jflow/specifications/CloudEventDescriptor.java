@@ -1,8 +1,11 @@
 package com.github.maximtereshchenko.jflow.specifications;
 
+import com.fasterxml.jackson.annotation.JsonAnyGetter;
+import com.fasterxml.jackson.annotation.JsonAnySetter;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.net.URI;
 import java.time.Instant;
+import java.util.Map;
 
 public record CloudEventDescriptor(
     String specversion,
@@ -13,5 +16,6 @@ public record CloudEventDescriptor(
     String subject,
     String datacontenttype,
     URI dataschema,
-    JsonNode data
+    JsonNode data,
+    @JsonAnyGetter @JsonAnySetter Map<String, JsonNode> extensionContextAttributes
 ) {}
