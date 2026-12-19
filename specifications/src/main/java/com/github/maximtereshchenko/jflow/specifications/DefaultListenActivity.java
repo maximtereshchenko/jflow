@@ -10,9 +10,9 @@ import io.temporal.workflowstreams.SubscribeOptions;
 import io.temporal.workflowstreams.WorkflowStreamClient;
 import java.util.List;
 
-final class DefaultListenActivity implements TaskExecution<ListenTask>, ListenActivity {
+final class DefaultListenActivity implements TaskExecutionStrategy<ListenTask>, ListenActivity {
 
-    private final TaskActivity<ListenTask> activity;
+    private final TaskExecution<ListenTask> taskExecution;
     private final SmartExpressions smartExpressions;
     private final ApplicationFailures applicationFailures;
     private final ObjectMapper objectMapper;
@@ -32,7 +32,7 @@ final class DefaultListenActivity implements TaskExecution<ListenTask>, ListenAc
         DataConverter dataConverter,
         String cloudEventWorkflowId
     ) {
-        this.activity = new TaskActivity<>(
+        this.taskExecution = new TaskExecution<>(
             ListenTask.class,
             StartedTimestampSource.ACTIVITY,
             noTimeoutPolicy,
@@ -148,7 +148,7 @@ final class DefaultListenActivity implements TaskExecution<ListenTask>, ListenAc
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         ExpressionScope expressionScope
     ) {
-        return activity.executionResult(
+        return taskExecution.executionResult(
             context,
             specificationWorkflowId,
             reusableComponents,

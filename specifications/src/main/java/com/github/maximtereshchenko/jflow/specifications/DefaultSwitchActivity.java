@@ -4,9 +4,9 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.serverlessworkflow.api.types.SwitchTask;
 
-final class DefaultSwitchActivity implements TaskExecution<SwitchTask>, SwitchActivity {
+final class DefaultSwitchActivity implements TaskExecutionStrategy<SwitchTask>, SwitchActivity {
 
-    private final TaskActivity<SwitchTask> activity;
+    private final TaskExecution<SwitchTask> taskExecution;
     private final SmartExpressions smartExpressions;
     private final FlowDirectives flowDirectives;
 
@@ -19,7 +19,7 @@ final class DefaultSwitchActivity implements TaskExecution<SwitchTask>, SwitchAc
         ApplicationFailures applicationFailures,
         ObjectMapper objectMapper
     ) {
-        this.activity = new TaskActivity<>(
+        this.taskExecution = new TaskExecution<>(
             SwitchTask.class,
             StartedTimestampSource.ACTIVITY,
             noTimeoutPolicy,
@@ -43,7 +43,7 @@ final class DefaultSwitchActivity implements TaskExecution<SwitchTask>, SwitchAc
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         ExpressionScope expressionScope
     ) {
-        return activity.executionResult(
+        return taskExecution.executionResult(
             context,
             specificationWorkflowId,
             reusableComponents,

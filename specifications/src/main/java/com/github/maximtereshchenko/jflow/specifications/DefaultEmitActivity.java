@@ -12,9 +12,9 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-final class DefaultEmitActivity implements TaskExecution<EmitTask>, EmitActivity {
+final class DefaultEmitActivity implements TaskExecutionStrategy<EmitTask>, EmitActivity {
 
-    private final TaskActivity<EmitTask> activity;
+    private final TaskExecution<EmitTask> taskExecution;
     private final SmartExpressions smartExpressions;
     private final Uris uris;
     private final String cloudEventWorkflowId;
@@ -30,7 +30,7 @@ final class DefaultEmitActivity implements TaskExecution<EmitTask>, EmitActivity
         Uris uris,
         String cloudEventWorkflowId
     ) {
-        this.activity = new TaskActivity<>(
+        this.taskExecution = new TaskExecution<>(
             EmitTask.class,
             StartedTimestampSource.ACTIVITY,
             noTimeoutPolicy,
@@ -108,7 +108,7 @@ final class DefaultEmitActivity implements TaskExecution<EmitTask>, EmitActivity
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         ExpressionScope expressionScope
     ) {
-        return activity.executionResult(
+        return taskExecution.executionResult(
             context,
             specificationWorkflowId,
             reusableComponents,

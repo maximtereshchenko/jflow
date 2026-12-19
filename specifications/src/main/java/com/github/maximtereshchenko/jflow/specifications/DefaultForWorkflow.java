@@ -7,16 +7,16 @@ import io.serverlessworkflow.api.types.ForTask;
 import io.serverlessworkflow.api.types.ForTaskConfiguration;
 import java.util.List;
 
-public final class DefaultForWorkflow implements TaskExecution<ForTask>, ForWorkflow {
+public final class DefaultForWorkflow implements TaskExecutionStrategy<ForTask>, ForWorkflow {
 
-    private final TaskActivity<ForTask> activity;
+    private final TaskExecution<ForTask> taskExecution;
     private final AggregationPolicy aggregationPolicy;
     private final MultiTaskWorkflow multiTaskWorkflow;
     private final ObjectMapper objectMapper;
     private final SmartExpressions smartExpressions;
 
     public DefaultForWorkflow() {
-        this.activity = new TaskActivity<>(
+        this.taskExecution = new TaskExecution<>(
             ForTask.class,
             StartedTimestampSource.WORKFLOW,
             Dependencies.INSTANCE.taskTimeoutPolicy,
@@ -93,7 +93,7 @@ public final class DefaultForWorkflow implements TaskExecution<ForTask>, ForWork
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         ExpressionScope expressionScope
     ) {
-        return activity.executionResult(
+        return taskExecution.executionResult(
             context,
             specificationWorkflowId,
             reusableComponents,

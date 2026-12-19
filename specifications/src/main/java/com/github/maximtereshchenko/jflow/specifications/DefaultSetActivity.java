@@ -4,9 +4,9 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.serverlessworkflow.api.types.SetTask;
 
-final class DefaultSetActivity implements TaskExecution<SetTask>, SetActivity {
+final class DefaultSetActivity implements TaskExecutionStrategy<SetTask>, SetActivity {
 
-    private final TaskActivity<SetTask> activity;
+    private final TaskExecution<SetTask> taskExecution;
     private final SmartExpressions smartExpressions;
 
     DefaultSetActivity(
@@ -18,7 +18,7 @@ final class DefaultSetActivity implements TaskExecution<SetTask>, SetActivity {
         ApplicationFailures applicationFailures,
         ObjectMapper objectMapper
     ) {
-        this.activity = new TaskActivity<>(
+        this.taskExecution = new TaskExecution<>(
             SetTask.class,
             StartedTimestampSource.ACTIVITY,
             noTimeoutPolicy,
@@ -41,7 +41,7 @@ final class DefaultSetActivity implements TaskExecution<SetTask>, SetActivity {
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         ExpressionScope expressionScope
     ) {
-        return activity.executionResult(
+        return taskExecution.executionResult(
             context,
             specificationWorkflowId,
             reusableComponents,

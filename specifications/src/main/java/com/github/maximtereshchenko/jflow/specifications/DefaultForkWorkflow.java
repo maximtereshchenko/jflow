@@ -4,15 +4,15 @@ import com.fasterxml.jackson.core.JsonPointer;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.serverlessworkflow.api.types.ForkTask;
 
-public final class DefaultForkWorkflow implements TaskExecution<ForkTask>, ForkWorkflow {
+public final class DefaultForkWorkflow implements TaskExecutionStrategy<ForkTask>, ForkWorkflow {
 
-    private final TaskActivity<ForkTask> activity;
+    private final TaskExecution<ForkTask> taskExecution;
     private final ArrayAggregationPolicy arrayAggregationPolicy;
     private final FirstExecutionResultAggregationPolicy firstExecutionResultAggregationPolicy;
     private final MultiTaskWorkflow multiTaskWorkflow;
 
     public DefaultForkWorkflow() {
-        this.activity = new TaskActivity<>(
+        this.taskExecution = new TaskExecution<>(
             ForkTask.class,
             StartedTimestampSource.WORKFLOW,
             Dependencies.INSTANCE.taskTimeoutPolicy,
@@ -67,7 +67,7 @@ public final class DefaultForkWorkflow implements TaskExecution<ForkTask>, ForkW
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         ExpressionScope expressionScope
     ) {
-        return activity.executionResult(
+        return taskExecution.executionResult(
             context,
             specificationWorkflowId,
             reusableComponents,

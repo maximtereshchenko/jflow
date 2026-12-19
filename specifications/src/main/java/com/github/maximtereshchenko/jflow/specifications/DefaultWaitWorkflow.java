@@ -4,13 +4,13 @@ import com.fasterxml.jackson.databind.JsonNode;
 import io.serverlessworkflow.api.types.WaitTask;
 import io.temporal.workflow.Workflow;
 
-public final class DefaultWaitWorkflow implements TaskExecution<WaitTask>, WaitWorkflow {
+public final class DefaultWaitWorkflow implements TaskExecutionStrategy<WaitTask>, WaitWorkflow {
 
-    private final TaskActivity<WaitTask> activity;
+    private final TaskExecution<WaitTask> taskExecution;
     private final Durations durations;
 
     public DefaultWaitWorkflow() {
-        this.activity = new TaskActivity<>(
+        this.taskExecution = new TaskExecution<>(
             WaitTask.class,
             StartedTimestampSource.WORKFLOW,
             Dependencies.INSTANCE.taskTimeoutPolicy,
@@ -33,7 +33,7 @@ public final class DefaultWaitWorkflow implements TaskExecution<WaitTask>, WaitW
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         ExpressionScope expressionScope
     ) {
-        return activity.executionResult(
+        return taskExecution.executionResult(
             context,
             specificationWorkflowId,
             reusableComponents,

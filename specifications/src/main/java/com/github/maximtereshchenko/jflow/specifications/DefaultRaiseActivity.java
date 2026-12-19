@@ -7,9 +7,9 @@ import io.serverlessworkflow.api.types.*;
 import io.serverlessworkflow.api.types.Error;
 import java.net.URI;
 
-final class DefaultRaiseActivity implements TaskExecution<RaiseTask>, RaiseActivity {
+final class DefaultRaiseActivity implements TaskExecutionStrategy<RaiseTask>, RaiseActivity {
 
-    private final TaskActivity<RaiseTask> activity;
+    private final TaskExecution<RaiseTask> taskExecution;
     private final SmartExpressions smartExpressions;
     private final ApplicationFailures applicationFailures;
     private final Uris uris;
@@ -24,7 +24,7 @@ final class DefaultRaiseActivity implements TaskExecution<RaiseTask>, RaiseActiv
         ObjectMapper objectMapper,
         Uris uris
     ) {
-        this.activity = new TaskActivity<>(
+        this.taskExecution = new TaskExecution<>(
             RaiseTask.class,
             StartedTimestampSource.ACTIVITY,
             noTimeoutPolicy,
@@ -49,7 +49,7 @@ final class DefaultRaiseActivity implements TaskExecution<RaiseTask>, RaiseActiv
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         ExpressionScope expressionScope
     ) {
-        return activity.executionResult(
+        return taskExecution.executionResult(
             context,
             specificationWorkflowId,
             reusableComponents,

@@ -19,9 +19,9 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-final class DefaultCallHttpActivity implements TaskExecution<CallHTTP>, CallHttpActivity {
+final class DefaultCallHttpActivity implements TaskExecutionStrategy<CallHTTP>, CallHttpActivity {
 
-    private final TaskActivity<CallHTTP> activity;
+    private final TaskExecution<CallHTTP> taskExecution;
     private final SmartExpressions smartExpressions;
     private final ApplicationFailures applicationFailures;
     private final ObjectMapper objectMapper;
@@ -37,7 +37,7 @@ final class DefaultCallHttpActivity implements TaskExecution<CallHTTP>, CallHttp
         ObjectMapper objectMapper,
         Uris uris
     ) {
-        this.activity = new TaskActivity<>(
+        this.taskExecution = new TaskExecution<>(
             CallHTTP.class,
             StartedTimestampSource.ACTIVITY,
             noTimeoutPolicy,
@@ -95,7 +95,7 @@ final class DefaultCallHttpActivity implements TaskExecution<CallHTTP>, CallHttp
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         ExpressionScope expressionScope
     ) {
-        return activity.executionResult(
+        return taskExecution.executionResult(
             context,
             specificationWorkflowId,
             reusableComponents,

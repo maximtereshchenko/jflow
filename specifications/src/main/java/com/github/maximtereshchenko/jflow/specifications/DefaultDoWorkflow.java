@@ -4,14 +4,14 @@ import com.fasterxml.jackson.core.JsonPointer;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.serverlessworkflow.api.types.DoTask;
 
-public final class DefaultDoWorkflow implements TaskExecution<DoTask>, DoWorkflow {
+public final class DefaultDoWorkflow implements TaskExecutionStrategy<DoTask>, DoWorkflow {
 
-    private final TaskActivity<DoTask> activity;
+    private final TaskExecution<DoTask> taskExecution;
     private final AggregationPolicy aggregationPolicy;
     private final MultiTaskWorkflow multiTaskWorkflow;
 
     public DefaultDoWorkflow() {
-        this.activity = new TaskActivity<>(
+        this.taskExecution = new TaskExecution<>(
             DoTask.class,
             StartedTimestampSource.WORKFLOW,
             Dependencies.INSTANCE.taskTimeoutPolicy,
@@ -64,7 +64,7 @@ public final class DefaultDoWorkflow implements TaskExecution<DoTask>, DoWorkflo
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         ExpressionScope expressionScope
     ) {
-        return activity.executionResult(
+        return taskExecution.executionResult(
             context,
             specificationWorkflowId,
             reusableComponents,

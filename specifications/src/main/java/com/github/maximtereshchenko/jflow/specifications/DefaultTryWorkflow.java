@@ -10,9 +10,9 @@ import java.util.Optional;
 import java.util.Random;
 import java.util.stream.IntStream;
 
-public final class DefaultTryWorkflow implements TaskExecution<TryTask>, TryWorkflow {
+public final class DefaultTryWorkflow implements TaskExecutionStrategy<TryTask>, TryWorkflow {
 
-    private final TaskActivity<TryTask> activity;
+    private final TaskExecution<TryTask> taskExecution;
     private final AggregationPolicy aggregationPolicy;
     private final ApplicationFailures applicationFailures;
     private final Durations durations;
@@ -22,7 +22,7 @@ public final class DefaultTryWorkflow implements TaskExecution<TryTask>, TryWork
     private final SmartExpressions smartExpressions;
 
     public DefaultTryWorkflow() {
-        this.activity = new TaskActivity<>(
+        this.taskExecution = new TaskExecution<>(
             TryTask.class,
             StartedTimestampSource.WORKFLOW,
             Dependencies.INSTANCE.taskTimeoutPolicy,
@@ -56,7 +56,7 @@ public final class DefaultTryWorkflow implements TaskExecution<TryTask>, TryWork
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         ExpressionScope expressionScope
     ) {
-        return activity.executionResult(
+        return taskExecution.executionResult(
             context,
             specificationWorkflowId,
             reusableComponents,
