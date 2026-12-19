@@ -733,7 +733,7 @@ final class CloudEventTests {
                     408,
                     JsonPointer.compile("/do/0/awaitEvent"),
                     "Operation timed out",
-                    "Task 'awaitEvent' timed out"
+                    "Operation timed out after 'PT2S'"
                 )
             );
     }
@@ -1164,7 +1164,7 @@ final class CloudEventTests {
                     408,
                     JsonPointer.compile("/do/0/awaitEvent"),
                     "Operation timed out",
-                    "Task 'awaitEvent' timed out"
+                    "Operation timed out after 'PT2S'"
                 )
             );
     }
@@ -1585,7 +1585,7 @@ final class CloudEventTests {
                     408,
                     JsonPointer.compile("/do/0/awaitEvent"),
                     "Operation timed out",
-                    "Task 'awaitEvent' timed out"
+                    "Operation timed out after 'PT2S'"
                 )
             );
     }

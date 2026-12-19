@@ -32,13 +32,15 @@ final class SpecificationsPlugin extends SimplePlugin {
                                     )
                                     .build()
                             )
+                            .setDefaultActivityOptions(Dependencies.INSTANCE.activityOptions)
                             .build(),
                         SpecificationWorkflow.class,
                         DefaultWaitWorkflow.class,
                         DefaultDoWorkflow.class,
                         DefaultForWorkflow.class,
                         DefaultForkWorkflow.class,
-                        DefaultTryWorkflow.class
+                        DefaultTryWorkflow.class,
+                        DefaultListenWorkflow.class
                     )
                 )
                 .registerActivitiesImplementations(
@@ -94,13 +96,8 @@ final class SpecificationsPlugin extends SimplePlugin {
                         cloudEventWorkflowId
                     ),
                     new DefaultListenActivity(
-                        Dependencies.INSTANCE.noTimeoutPolicy,
                         Dependencies.INSTANCE.smartExpressions,
-                        Dependencies.INSTANCE.transformation,
-                        Dependencies.INSTANCE.validation,
-                        Dependencies.INSTANCE.flowDirectives,
                         Dependencies.INSTANCE.applicationFailures,
-                        Dependencies.INSTANCE.objectMapper,
                         Dependencies.INSTANCE.uris,
                         dataConverter,
                         cloudEventWorkflowId

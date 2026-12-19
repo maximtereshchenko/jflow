@@ -1,7 +1,6 @@
 package com.github.maximtereshchenko.jflow.specifications;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.serverlessworkflow.api.types.*;
 import io.serverlessworkflow.types.Errors;
 import io.temporal.activity.Activity;
@@ -10,53 +9,30 @@ import io.temporal.workflowstreams.SubscribeOptions;
 import io.temporal.workflowstreams.WorkflowStreamClient;
 import java.util.List;
 
-final class DefaultListenActivity implements TaskExecutionStrategy<ListenTask>, ListenActivity {
+final class DefaultListenActivity implements ListenActivity {
 
-    private final TaskExecution<ListenTask> taskExecution;
     private final SmartExpressions smartExpressions;
     private final ApplicationFailures applicationFailures;
-    private final ObjectMapper objectMapper;
     private final Uris uris;
     private final DataConverter dataConverter;
     private final String cloudEventWorkflowId;
 
     DefaultListenActivity(
-        NoTimeoutPolicy noTimeoutPolicy,
         SmartExpressions smartExpressions,
-        Transformation transformation,
-        Validation validation,
-        FlowDirectives flowDirectives,
         ApplicationFailures applicationFailures,
-        ObjectMapper objectMapper,
         Uris uris,
         DataConverter dataConverter,
         String cloudEventWorkflowId
     ) {
-        this.taskExecution = new TaskExecution<>(
-            ListenTask.class,
-            StartedTimestampSource.ACTIVITY,
-            noTimeoutPolicy,
-            this,
-            smartExpressions,
-            transformation,
-            validation,
-            flowDirectives,
-            applicationFailures,
-            objectMapper
-        );
-        this.objectMapper = objectMapper;
         this.smartExpressions = smartExpressions;
+        this.applicationFailures = applicationFailures;
         this.uris = uris;
         this.dataConverter = dataConverter;
-        this.applicationFailures = applicationFailures;
         this.cloudEventWorkflowId = cloudEventWorkflowId;
     }
 
     @Override
-    public ExecutionResult executionResult(
-        JsonNode context,
-        SpecificationWorkflowId specificationWorkflowId,
-        ReusableComponents reusableComponents,
+    public List<CloudEventDescriptor> cloudEventDescriptors(
         ListenTask taskDefinition,
         StartedTaskDescriptor startedTaskDescriptor,
         JsonNode input,
@@ -109,24 +85,7 @@ final class DefaultListenActivity implements TaskExecutionStrategy<ListenTask>, 
                     )
                 );
                 if (cloudEventDescriptors.isPresent()) {
-                    return new ExecutionResult(
-                        context,
-                        objectMapper.valueToTree(
-                            cloudEventDescriptors
-                                .orElseThrow()
-                                .stream()
-                                .map(
-                                    cloudEventDescriptor ->
-                                        switch (listenTaskConfiguration.getRead()) {
-                                            case DATA, RAW -> cloudEventDescriptor.data();
-                                            case ENVELOPE -> cloudEventDescriptor;
-                                            case null -> cloudEventDescriptor.data();
-                                        }
-                                )
-                                .toList()
-                        ),
-                        FlowCommand.CONTINUE
-                    );
+                    return cloudEventDescriptors.orElseThrow();
                 }
             }
             throw applicationFailures.applicationFailure(
@@ -138,23 +97,6 @@ final class DefaultListenActivity implements TaskExecutionStrategy<ListenTask>, 
                 )
             );
         }
-    }
-
-    @Override
-    public ExecutionResult executionResult(
-        JsonNode context,
-        SpecificationWorkflowId specificationWorkflowId,
-        ReusableComponents reusableComponents,
-        NotStartedTaskDescriptor notStartedTaskDescriptor,
-        ExpressionScope expressionScope
-    ) {
-        return taskExecution.executionResult(
-            context,
-            specificationWorkflowId,
-            reusableComponents,
-            notStartedTaskDescriptor,
-            expressionScope
-        );
     }
 
     private CloudEventConsumptionCondition cloudEventConsumptionCondition(

@@ -2,9 +2,7 @@ package com.github.maximtereshchenko.jflow.specifications;
 
 import io.serverlessworkflow.api.types.Timeout;
 import io.serverlessworkflow.types.Errors;
-import io.temporal.failure.ApplicationFailure;
-import io.temporal.failure.CanceledFailure;
-import io.temporal.failure.ChildWorkflowFailure;
+import io.temporal.failure.*;
 import io.temporal.workflow.Workflow;
 import java.time.Duration;
 import java.util.Optional;
@@ -74,7 +72,7 @@ final class Timeouts {
             scope.run();
         } catch (CanceledFailure e) {
             throw applicationFailure(referencedDescriptor, timeout, e);
-        } catch (ChildWorkflowFailure e) {
+        } catch (TemporalFailure e) {
             if (e.getCause() instanceof CanceledFailure) {
                 throw applicationFailure(referencedDescriptor, timeout, e);
             }

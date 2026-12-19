@@ -280,13 +280,7 @@ final class MultiTaskWorkflow {
                 expressionScope
             );
         }
-        var listenTask = task.getListenTask();
-        return newActivityStub(
-            ListenActivity.class,
-            listenTask,
-            notStartedTaskDescriptor,
-            expressionScope
-        ).executionResult(
+        return Workflow.newChildWorkflowStub(ListenWorkflow.class).executionResult(
             context,
             specificationWorkflowId,
             reusableComponents,
