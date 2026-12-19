@@ -32,7 +32,7 @@ final class TaskScheduler {
         SpecificationWorkflowId specificationWorkflowId,
         ReusableComponents reusableComponents,
         NotStartedTaskDescriptor notStartedTaskDescriptor,
-        TaskItem taskItem,
+        Task task,
         ExpressionScope expressionScope
     ) {
         try {
@@ -40,7 +40,7 @@ final class TaskScheduler {
                 context,
                 specificationWorkflowId,
                 reusableComponents,
-                taskItem.getTask(),
+                task,
                 notStartedTaskDescriptor,
                 expressionScope
             );
@@ -74,12 +74,21 @@ final class TaskScheduler {
         ExpressionScope expressionScope
     ) {
         var callHTTP = callTask.getCallHTTP();
-        return newActivityStub(
-            CallHttpActivity.class,
-            callHTTP,
-            notStartedTaskDescriptor,
-            expressionScope
-        ).executionResult(
+        if (callHTTP != null) {
+            return newActivityStub(
+                CallHttpActivity.class,
+                callHTTP,
+                notStartedTaskDescriptor,
+                expressionScope
+            ).executionResult(
+                context,
+                specificationWorkflowId,
+                reusableComponents,
+                notStartedTaskDescriptor,
+                expressionScope
+            );
+        }
+        return Workflow.newChildWorkflowStub(CallFunctionWorkflow.class).executionResult(
             context,
             specificationWorkflowId,
             reusableComponents,
@@ -122,8 +131,7 @@ final class TaskScheduler {
                 expressionScope
             );
         }
-        var waitTask = task.getWaitTask();
-        if (waitTask != null) {
+        if (task.getWaitTask() != null) {
             return Workflow.newChildWorkflowStub(WaitWorkflow.class).executionResult(
                 context,
                 specificationWorkflowId,
@@ -132,8 +140,7 @@ final class TaskScheduler {
                 expressionScope
             );
         }
-        var doTask = task.getDoTask();
-        if (doTask != null) {
+        if (task.getDoTask() != null) {
             return Workflow.newChildWorkflowStub(DoWorkflow.class).executionResult(
                 context,
                 specificationWorkflowId,
@@ -142,8 +149,7 @@ final class TaskScheduler {
                 expressionScope
             );
         }
-        var forTask = task.getForTask();
-        if (forTask != null) {
+        if (task.getForTask() != null) {
             return Workflow.newChildWorkflowStub(ForWorkflow.class).executionResult(
                 context,
                 specificationWorkflowId,
@@ -152,8 +158,7 @@ final class TaskScheduler {
                 expressionScope
             );
         }
-        var forkTask = task.getForkTask();
-        if (forkTask != null) {
+        if (task.getForkTask() != null) {
             return Workflow.newChildWorkflowStub(ForkWorkflow.class).executionResult(
                 context,
                 specificationWorkflowId,
@@ -192,8 +197,7 @@ final class TaskScheduler {
                 expressionScope
             );
         }
-        var tryTask = task.getTryTask();
-        if (tryTask != null) {
+        if (task.getTryTask() != null) {
             return Workflow.newChildWorkflowStub(TryWorkflow.class).executionResult(
                 context,
                 specificationWorkflowId,

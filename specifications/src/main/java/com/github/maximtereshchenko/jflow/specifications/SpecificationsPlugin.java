@@ -40,7 +40,8 @@ final class SpecificationsPlugin extends SimplePlugin {
                         DefaultForWorkflow.class,
                         DefaultForkWorkflow.class,
                         DefaultTryWorkflow.class,
-                        DefaultListenWorkflow.class
+                        DefaultListenWorkflow.class,
+                        DefaultCallFunctionWorkflow.class
                     )
                 )
                 .registerActivitiesImplementations(

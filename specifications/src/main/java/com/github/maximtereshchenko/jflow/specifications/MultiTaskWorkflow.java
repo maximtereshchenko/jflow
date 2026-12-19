@@ -3,6 +3,7 @@ package com.github.maximtereshchenko.jflow.specifications;
 import com.fasterxml.jackson.core.JsonPointer;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.serverlessworkflow.api.types.Task;
 import io.serverlessworkflow.api.types.TaskItem;
 import io.temporal.workflow.Async;
 import io.temporal.workflow.Promise;
@@ -93,7 +94,7 @@ final class MultiTaskWorkflow {
                 reusableComponents,
                 executionResult,
                 notStartedTaskDescriptor,
-                taskItem,
+                taskItem.getTask(),
                 expressionScope
             );
             promises.add(promise);
@@ -151,7 +152,7 @@ final class MultiTaskWorkflow {
         ReusableComponents reusableComponents,
         ExecutionResult executionResult,
         NotStartedTaskDescriptor notStartedTaskDescriptor,
-        TaskItem taskItem,
+        Task task,
         ExpressionScope expressionScope
     ) {
         return Async.function(() ->
@@ -160,7 +161,7 @@ final class MultiTaskWorkflow {
                 specificationWorkflowId,
                 reusableComponents,
                 notStartedTaskDescriptor,
-                taskItem,
+                task,
                 expressionScope
                     .withContext(executionResult.context())
                     .withInput(executionResult.output())
