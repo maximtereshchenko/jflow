@@ -5,6 +5,7 @@ import java.util.function.Supplier;
 
 interface TimeoutPolicy {
     <T extends TaskBase, R> R execute(
+        ReusableComponents reusableComponents,
         StartedTaskDescriptor startedTaskDescriptor,
         T taskDefinition,
         ExpressionScope expressionScope,

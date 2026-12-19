@@ -1788,6 +1788,61 @@ final class WorkflowTests {
     }
 
     @Test
+    void givenTaskExceedingTimeoutReferencedFromUse_thenFaultsWithTimeoutError(Workflows workflows)
+        throws IOException {
+        var execution = workflows.execution(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "use": {
+                "timeouts": {
+                  "shortTimeout": {
+                    "after": {
+                      "seconds": 1
+                    }
+                  }
+                }
+              },
+              "do": [
+                {
+                  "slowWait": {
+                    "timeout": "shortTimeout",
+                    "wait": {
+                      "seconds": 5
+                    }
+                  }
+                }
+              ]
+            }
+            """
+        );
+        workflows.wait(Duration.ofSeconds(1));
+        assertThat(execution)
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
+            .isInstanceOf(WorkflowFailedException.class)
+            .havingCause()
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create("https://open-workflow-specification.org/spec/1.0.0/errors/timeout"),
+                    408,
+                    JsonPointer.compile("/do/0/slowWait"),
+                    "Operation timed out",
+                    "Operation timed out after 'PT1S'"
+                )
+            );
+    }
+
+    @Test
     void givenTaskNameDirective_thenJumpsToTargetTaskInSameScope(Workflows workflows)
         throws IOException {
         assertThat(
@@ -1972,6 +2027,62 @@ final class WorkflowTests {
                   "seconds": 1
                 }
               },
+              "do": [
+                {
+                  "slowWait": {
+                    "wait": {
+                      "seconds": 5
+                    }
+                  }
+                }
+              ]
+            }
+            """
+        );
+        workflows.wait(Duration.ofSeconds(1));
+        assertThat(execution)
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
+            .isInstanceOf(WorkflowFailedException.class)
+            .havingCause()
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create("https://open-workflow-specification.org/spec/1.0.0/errors/timeout"),
+                    408,
+                    JsonPointer.compile(""),
+                    "Operation timed out",
+                    "Operation timed out after 'PT1S'"
+                )
+            );
+    }
+
+    @Test
+    void givenWorkflowExceedingTimeoutReferencedFromUse_thenFaultsWithTimeoutError(
+        Workflows workflows
+    ) throws IOException {
+        var execution = workflows.execution(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "use": {
+                "timeouts": {
+                  "shortTimeout": {
+                    "after": {
+                      "seconds": 1
+                    }
+                  }
+                }
+              },
+              "timeout": "shortTimeout",
               "do": [
                 {
                   "slowWait": {

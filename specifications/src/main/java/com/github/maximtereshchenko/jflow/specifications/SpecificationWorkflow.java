@@ -38,20 +38,24 @@ public final class SpecificationWorkflow implements DynamicWorkflow {
         var workflowDescriptor = workflowDescriptor(args);
         var workflow = workflow(workflowDescriptor);
         var expressionScope = new ExpressionScope().with(workflowDescriptor);
+        var reusableComponents = new ReusableComponents(workflow.getUse());
         var timeout = workflow.getTimeout();
         if (timeout == null) {
-            return output(workflow, workflowDescriptor, expressionScope);
+            return output(workflow, reusableComponents, workflowDescriptor, expressionScope);
         }
         return timeouts.execute(
+            reusableComponents,
             workflowDescriptor,
             timeout.getTimeoutDefinition(),
+            timeout.getTimeoutReference(),
             expressionScope,
-            () -> output(workflow, workflowDescriptor, expressionScope)
+            () -> output(workflow, reusableComponents, workflowDescriptor, expressionScope)
         );
     }
 
     private JsonNode output(
         io.serverlessworkflow.api.types.Workflow workflow,
+        ReusableComponents reusableComponents,
         WorkflowDescriptor workflowDescriptor,
         ExpressionScope expressionScope
     ) {
@@ -68,7 +72,7 @@ public final class SpecificationWorkflow implements DynamicWorkflow {
             JsonPointer.empty(),
             JsonPointer.empty().appendProperty("do"),
             new SpecificationWorkflowId(workflow.getDocument()),
-            new ReusableComponents(workflow.getUse()),
+            reusableComponents,
             workflowDescriptor.definition(),
             workflow.getDo(),
             transformedInput,

@@ -7,6 +7,7 @@ import io.temporal.failure.CanceledFailure;
 import io.temporal.failure.ChildWorkflowFailure;
 import io.temporal.workflow.Workflow;
 import java.time.Duration;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
@@ -21,22 +22,24 @@ final class Timeouts {
     }
 
     <T> T execute(
+        ReusableComponents reusableComponents,
         ReferencedDescriptor referencedDescriptor,
         Timeout timeout,
+        String reference,
         ExpressionScope expressionScope,
         Supplier<T> supplier
     ) {
-        if (timeout == null) {
-            return supplier.get();
-        }
-        return durations
-            .duration(
-                referencedDescriptor,
-                timeout.getAfter(),
-                referencedDescriptor.input(),
-                expressionScope
+        return timeout(reusableComponents, timeout, reference)
+            .flatMap(policy ->
+                durations
+                    .duration(
+                        referencedDescriptor,
+                        policy.getAfter(),
+                        referencedDescriptor.input(),
+                        expressionScope
+                    )
+                    .map(duration -> execute(referencedDescriptor, supplier, duration))
             )
-            .map(duration -> execute(referencedDescriptor, supplier, duration))
             .orElseGet(supplier);
     }
 
@@ -78,5 +81,19 @@ final class Timeouts {
             throw e;
         }
         return reference.get();
+    }
+
+    private Optional<Timeout> timeout(
+        ReusableComponents reusableComponents,
+        Timeout timeout,
+        String reference
+    ) {
+        if (timeout != null) {
+            return Optional.of(timeout);
+        }
+        if (reference != null) {
+            return Optional.of(reusableComponents.timeouts().get(reference));
+        }
+        return Optional.empty();
     }
 }

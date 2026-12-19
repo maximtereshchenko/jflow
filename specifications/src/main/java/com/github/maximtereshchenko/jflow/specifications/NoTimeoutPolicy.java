@@ -7,6 +7,7 @@ final class NoTimeoutPolicy implements TimeoutPolicy {
 
     @Override
     public <T extends TaskBase, R> R execute(
+        ReusableComponents reusableComponents,
         StartedTaskDescriptor startedTaskDescriptor,
         T taskDefinition,
         ExpressionScope expressionScope,

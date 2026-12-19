@@ -56,15 +56,20 @@ final class TaskActivity<T extends TaskBase> {
         );
         var taskDefinition = taskDefinition(startedTaskDescriptor);
         var taskScope = expressionScope.with(startedTaskDescriptor);
-        return timeoutPolicy.execute(startedTaskDescriptor, taskDefinition, taskScope, () ->
-            executionResult(
-                context,
-                specificationWorkflowId,
-                reusableComponents,
-                taskDefinition,
-                startedTaskDescriptor,
-                taskScope
-            )
+        return timeoutPolicy.execute(
+            reusableComponents,
+            startedTaskDescriptor,
+            taskDefinition,
+            taskScope,
+            () ->
+                executionResult(
+                    context,
+                    specificationWorkflowId,
+                    reusableComponents,
+                    taskDefinition,
+                    startedTaskDescriptor,
+                    taskScope
+                )
         );
     }
 

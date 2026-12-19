@@ -13,18 +13,21 @@ final class TaskTimeoutPolicy implements TimeoutPolicy {
 
     @Override
     public <T extends TaskBase, R> R execute(
+        ReusableComponents reusableComponents,
         StartedTaskDescriptor startedTaskDescriptor,
         T taskDefinition,
         ExpressionScope expressionScope,
         Supplier<R> supplier
     ) {
-        var timeout = taskDefinition.getTimeout();
-        if (timeout == null) {
+        var taskTimeout = taskDefinition.getTimeout();
+        if (taskTimeout == null) {
             return supplier.get();
         }
         return timeouts.execute(
+            reusableComponents,
             startedTaskDescriptor,
-            timeout.getTaskTimeoutDefinition(),
+            taskTimeout.getTaskTimeoutDefinition(),
+            taskTimeout.getTaskTimeoutReference(),
             expressionScope,
             supplier
         );
