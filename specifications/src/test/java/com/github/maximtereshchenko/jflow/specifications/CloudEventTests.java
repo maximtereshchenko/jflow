@@ -1678,6 +1678,654 @@ final class CloudEventTests {
     }
 
     @Test
+    void givenForeachExportSchemaViolation_thenFaultsWithValidationError(Workflows workflows)
+        throws IOException {
+        var listener = workflows.execution(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "listener",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "validatedExportForeach": {
+                    "listen": {
+                      "to": {
+                        "one": {
+                          "with": {
+                            "type": "com.example.metric.v1"
+                          }
+                        }
+                      }
+                    },
+                    "foreach": {
+                      "export": {
+                        "schema": {
+                          "format": "json",
+                          "document": {
+                            "type": "object",
+                            "required": [ "total" ],
+                            "properties": {
+                              "total": {
+                                "type": "integer"
+                              }
+                            }
+                          }
+                        },
+                        "as": {
+                          "total": "invalid-total"
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+            """
+        );
+        var emitter = workflows.execution(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "emitter",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "emitMetric": {
+                    "emit": {
+                      "event": {
+                        "with": {
+                          "source": "/metrics",
+                          "type": "com.example.metric.v1",
+                          "data": {
+                            "value": 1
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+            """
+        );
+        assertThat(emitter)
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of(), List.of()));
+        assertThat(listener)
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
+            .isInstanceOf(WorkflowFailedException.class)
+            .havingCause()
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
+                    ),
+                    400,
+                    JsonPointer.compile("/do/0/validatedExportForeach"),
+                    "Invalid value",
+                    """
+                    Context is not compliant with schema:
+                    {
+                      "total" : "invalid-total"
+                    }
+                    [/total: string found, integer expected]\
+                    """
+                )
+            );
+    }
+
+    @Test
+    void givenForeachOutputSchemaViolation_thenFaultsWithValidationError(Workflows workflows)
+        throws IOException {
+        var listener = workflows.execution(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "listener",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "validatedForeach": {
+                    "listen": {
+                      "to": {
+                        "one": {
+                          "with": {
+                            "type": "com.example.metric.v1"
+                          }
+                        }
+                      }
+                    },
+                    "foreach": {
+                      "output": {
+                        "schema": {
+                          "format": "json",
+                          "document": {
+                            "type": "object",
+                            "required": [ "count" ],
+                            "properties": {
+                              "count": {
+                                "type": "integer"
+                              }
+                            }
+                          }
+                        },
+                        "as": {
+                          "count": "not-an-integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+            """
+        );
+        var emitter = workflows.execution(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "emitter",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "emitMetric": {
+                    "emit": {
+                      "event": {
+                        "with": {
+                          "source": "/metrics",
+                          "type": "com.example.metric.v1",
+                          "data": {
+                            "value": 1
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+            """
+        );
+        assertThat(emitter)
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of(), List.of()));
+        assertThat(listener)
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
+            .isInstanceOf(WorkflowFailedException.class)
+            .havingCause()
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
+                    ),
+                    400,
+                    JsonPointer.compile("/do/0/validatedForeach"),
+                    "Invalid value",
+                    """
+                    Output is not compliant with schema:
+                    {
+                      "count" : "not-an-integer"
+                    }
+                    [/count: string found, integer expected]\
+                    """
+                )
+            );
+    }
+
+    @Test
+    void givenForeachWithCustomItemAndIndexNames_thenExposesCustomVariablesInDoTasks(
+        Workflows workflows
+    ) throws IOException {
+        var listener = workflows.execution(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "listener",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "processOrders": {
+                    "listen": {
+                      "to": {
+                        "all": [
+                          {
+                            "with": {
+                              "type": "com.example.order.v1"
+                            }
+                          },
+                          {
+                            "with": {
+                              "type": "com.example.order.v1"
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "foreach": {
+                      "item": "orderEvent",
+                      "at": "pos",
+                      "do": [
+                        {
+                          "tagOrder": {
+                            "set": {
+                              "position": "${ $pos }",
+                              "orderId": "${ $orderEvent.orderId }"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+            """
+        );
+        var emitter = workflows.execution(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "emitter",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "emit1": {
+                    "emit": {
+                      "event": {
+                        "with": {
+                          "source": "/orders",
+                          "type": "com.example.order.v1",
+                          "data": {
+                            "orderId": "ord-10"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "emit2": {
+                    "emit": {
+                      "event": {
+                        "with": {
+                          "source": "/orders",
+                          "type": "com.example.order.v1",
+                          "data": {
+                            "orderId": "ord-20"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+            """
+        );
+        assertThat(emitter)
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of(), List.of()));
+        assertThat(listener)
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(
+                new Execution(
+                    List.of(
+                        Map.of("position", 0, "orderId", "ord-10"),
+                        Map.of("position", 1, "orderId", "ord-20")
+                    ),
+                    List.of()
+                )
+            );
+    }
+
+    @Test
+    void givenForeachWithDefaultItemAndIndex_thenExecutesTasksForEachConsumedEvent(
+        Workflows workflows
+    ) throws IOException {
+        var listener = workflows.execution(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "listener",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "processBatch": {
+                    "listen": {
+                      "to": {
+                        "all": [
+                          {
+                            "with": {
+                              "type": "com.example.item.v1"
+                            }
+                          },
+                          {
+                            "with": {
+                              "type": "com.example.item.v1"
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "foreach": {
+                      "do": [
+                        {
+                          "enrich": {
+                            "set": {
+                              "seq": "${ $index }",
+                              "payload": "${ $item }"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+            """
+        );
+        var emitter = workflows.execution(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "emitter",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "emitFirst": {
+                    "emit": {
+                      "event": {
+                        "with": {
+                          "source": "/items",
+                          "type": "com.example.item.v1",
+                          "data": {
+                            "id": "a"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "emitSecond": {
+                    "emit": {
+                      "event": {
+                        "with": {
+                          "source": "/items",
+                          "type": "com.example.item.v1",
+                          "data": {
+                            "id": "b"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+            """
+        );
+        assertThat(emitter)
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of(), List.of()));
+        assertThat(listener)
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(
+                new Execution(
+                    List.of(
+                        Map.of("seq", 0, "payload", Map.of("id", "a")),
+                        Map.of("seq", 1, "payload", Map.of("id", "b"))
+                    ),
+                    List.of()
+                )
+            );
+    }
+
+    @Test
+    void givenForeachWithExportAs_thenAccumulatesWorkflowContextAcrossConsumedEvents(
+        Workflows workflows
+    ) throws IOException {
+        var listener = workflows.execution(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "listener",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "sumAmounts": {
+                    "listen": {
+                      "to": {
+                        "all": [
+                          {
+                            "with": {
+                              "type": "com.example.tx.v1"
+                            }
+                          },
+                          {
+                            "with": {
+                              "type": "com.example.tx.v1"
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "foreach": {
+                      "export": {
+                        "as": "${ $context + { total: (($context.total // 0) + .amount) } }"
+                      }
+                    }
+                  }
+                },
+                {
+                  "readContext": {
+                    "set": "${ $context.total }"
+                  }
+                }
+              ]
+            }
+            """
+        );
+        var emitter = workflows.execution(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "emitter",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "emit1": {
+                    "emit": {
+                      "event": {
+                        "with": {
+                          "source": "/tx",
+                          "type": "com.example.tx.v1",
+                          "data": {
+                            "amount": 15
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "emit2": {
+                    "emit": {
+                      "event": {
+                        "with": {
+                          "source": "/tx",
+                          "type": "com.example.tx.v1",
+                          "data": {
+                            "amount": 25
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+            """
+        );
+        assertThat(emitter)
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of(), List.of()));
+        assertThat(listener)
+            .succeedsWithin(Duration.ofSeconds(3))
+            .extracting(Execution::output)
+            .isEqualTo(40);
+    }
+
+    @Test
+    void givenForeachWithOutputAs_thenTransformsEachItemInListenOutputArray(Workflows workflows)
+        throws IOException {
+        var listener = workflows.execution(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "listener",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "collectIds": {
+                    "listen": {
+                      "to": {
+                        "all": [
+                          {
+                            "with": {
+                              "type": "com.example.msg.v1"
+                            }
+                          },
+                          {
+                            "with": {
+                              "type": "com.example.msg.v1"
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "foreach": {
+                      "output": {
+                        "as": {
+                          "id": "${ .id }",
+                          "upper": "${ .text | ascii_upcase }"
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+            """
+        );
+        var emitter = workflows.execution(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "emitter",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "emit1": {
+                    "emit": {
+                      "event": {
+                        "with": {
+                          "source": "/chat",
+                          "type": "com.example.msg.v1",
+                          "data": {
+                            "id": "1",
+                            "text": "hello"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "emit2": {
+                    "emit": {
+                      "event": {
+                        "with": {
+                          "source": "/chat",
+                          "type": "com.example.msg.v1",
+                          "data": {
+                            "id": "2",
+                            "text": "world"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+            """
+        );
+        assertThat(emitter)
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of(), List.of()));
+        assertThat(listener)
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(
+                new Execution(
+                    List.of(
+                        Map.of("id", "1", "upper", "HELLO"),
+                        Map.of("id", "2", "upper", "WORLD")
+                    ),
+                    List.of()
+                )
+            );
+    }
+
+    @Test
     void givenListenerStartedBeforeEmitter_thenReceivesEmittedEventData(Workflows workflows)
         throws IOException {
         var listener = workflows.execution(
