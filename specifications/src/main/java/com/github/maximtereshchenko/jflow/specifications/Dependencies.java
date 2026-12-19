@@ -28,6 +28,7 @@ enum Dependencies {
     final Transformation transformation;
     final Uris uris;
     final Validation validation;
+    final TaskScheduler taskScheduler;
 
     Dependencies() {
         this.objectMapper = WorkflowFormat.JSON.mapper()
@@ -61,5 +62,6 @@ enum Dependencies {
         this.durations = new Durations(smartExpressions, applicationFailures);
         this.timeouts = new Timeouts(durations, applicationFailures);
         this.taskTimeoutPolicy = new TaskTimeoutPolicy(timeouts);
+        this.taskScheduler = new TaskScheduler(durations, activityOptions, applicationFailures);
     }
 }

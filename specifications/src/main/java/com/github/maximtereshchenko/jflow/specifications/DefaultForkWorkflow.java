@@ -1,6 +1,5 @@
 package com.github.maximtereshchenko.jflow.specifications;
 
-import com.fasterxml.jackson.core.JsonPointer;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.serverlessworkflow.api.types.ForkTask;
 
@@ -26,9 +25,9 @@ public final class DefaultForkWorkflow implements TaskExecutionStrategy<ForkTask
         );
         this.multiTaskWorkflow = new MultiTaskWorkflow(
             Dependencies.INSTANCE.asynchronousExecutionPolicy,
-            Dependencies.INSTANCE.durations,
             Dependencies.INSTANCE.applicationFailures,
-            Dependencies.INSTANCE.activityOptions
+            Dependencies.INSTANCE.objectMapper,
+            Dependencies.INSTANCE.taskScheduler
         );
         this.firstExecutionResultAggregationPolicy =
             Dependencies.INSTANCE.firstExecutionResultAggregationPolicy;
@@ -47,11 +46,9 @@ public final class DefaultForkWorkflow implements TaskExecutionStrategy<ForkTask
     ) {
         return multiTaskWorkflow.executionResult(
             context,
-            startedTaskDescriptor.reference(),
-            JsonPointer.empty().appendProperty("fork").appendProperty("branches"),
+            startedTaskDescriptor.reference().appendProperty("fork").appendProperty("branches"),
             specificationWorkflowId,
             reusableComponents,
-            startedTaskDescriptor.definition(),
             taskDefinition.getFork().getBranches(),
             input,
             expressionScope,

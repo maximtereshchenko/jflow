@@ -26,9 +26,9 @@ public final class SpecificationWorkflow implements DynamicWorkflow {
         this.applicationFailures = Dependencies.INSTANCE.applicationFailures;
         this.multiTaskWorkflow = new MultiTaskWorkflow(
             Dependencies.INSTANCE.synchronousExecutionPolicy,
-            Dependencies.INSTANCE.durations,
             Dependencies.INSTANCE.applicationFailures,
-            Dependencies.INSTANCE.activityOptions
+            Dependencies.INSTANCE.objectMapper,
+            Dependencies.INSTANCE.taskScheduler
         );
         this.aggregationPolicy = Dependencies.INSTANCE.lastExecutionResultAggregationPolicy;
     }
@@ -69,11 +69,9 @@ public final class SpecificationWorkflow implements DynamicWorkflow {
         workflowScope = workflowScope.withContext(transformedInput);
         var executionResult = multiTaskWorkflow.executionResult(
             transformedInput,
-            JsonPointer.empty(),
             JsonPointer.empty().appendProperty("do"),
             new SpecificationWorkflowId(workflow.getDocument()),
             reusableComponents,
-            workflowDescriptor.definition(),
             workflow.getDo(),
             transformedInput,
             workflowScope,

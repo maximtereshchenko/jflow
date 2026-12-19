@@ -36,9 +36,9 @@ public final class DefaultTryWorkflow implements TaskExecutionStrategy<TryTask>,
         );
         this.multiTaskWorkflow = new MultiTaskWorkflow(
             Dependencies.INSTANCE.synchronousExecutionPolicy,
-            Dependencies.INSTANCE.durations,
             Dependencies.INSTANCE.applicationFailures,
-            Dependencies.INSTANCE.activityOptions
+            Dependencies.INSTANCE.objectMapper,
+            Dependencies.INSTANCE.taskScheduler
         );
         this.aggregationPolicy = Dependencies.INSTANCE.lastExecutionResultAggregationPolicy;
         this.flowDirectives = Dependencies.INSTANCE.flowDirectives;
@@ -81,11 +81,9 @@ public final class DefaultTryWorkflow implements TaskExecutionStrategy<TryTask>,
             try {
                 return multiTaskWorkflow.executionResult(
                     context,
-                    startedTaskDescriptor.reference(),
-                    JsonPointer.empty().appendProperty("try"),
+                    startedTaskDescriptor.reference().appendProperty("try"),
                     specificationWorkflowId,
                     reusableComponents,
-                    startedTaskDescriptor.definition(),
                     taskDefinition.getTry(),
                     input,
                     expressionScope,
@@ -144,11 +142,12 @@ public final class DefaultTryWorkflow implements TaskExecutionStrategy<TryTask>,
                 } else {
                     var executionResult = multiTaskWorkflow.executionResult(
                         context,
-                        startedTaskDescriptor.reference(),
-                        JsonPointer.empty().appendProperty("catch").appendProperty("do"),
+                        startedTaskDescriptor
+                            .reference()
+                            .appendProperty("catch")
+                            .appendProperty("do"),
                         specificationWorkflowId,
                         reusableComponents,
-                        startedTaskDescriptor.definition(),
                         taskItems,
                         input,
                         catchScope,

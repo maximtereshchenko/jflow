@@ -1,6 +1,5 @@
 package com.github.maximtereshchenko.jflow.specifications;
 
-import com.fasterxml.jackson.core.JsonPointer;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.serverlessworkflow.api.types.DoTask;
 
@@ -25,9 +24,9 @@ public final class DefaultDoWorkflow implements TaskExecutionStrategy<DoTask>, D
         );
         this.multiTaskWorkflow = new MultiTaskWorkflow(
             Dependencies.INSTANCE.synchronousExecutionPolicy,
-            Dependencies.INSTANCE.durations,
             Dependencies.INSTANCE.applicationFailures,
-            Dependencies.INSTANCE.activityOptions
+            Dependencies.INSTANCE.objectMapper,
+            Dependencies.INSTANCE.taskScheduler
         );
         this.aggregationPolicy = Dependencies.INSTANCE.lastExecutionResultAggregationPolicy;
     }
@@ -44,11 +43,9 @@ public final class DefaultDoWorkflow implements TaskExecutionStrategy<DoTask>, D
     ) {
         return multiTaskWorkflow.executionResult(
             context,
-            startedTaskDescriptor.reference(),
-            JsonPointer.empty().appendProperty("do"),
+            startedTaskDescriptor.reference().appendProperty("do"),
             specificationWorkflowId,
             reusableComponents,
-            startedTaskDescriptor.definition(),
             taskDefinition.getDo(),
             input,
             expressionScope,

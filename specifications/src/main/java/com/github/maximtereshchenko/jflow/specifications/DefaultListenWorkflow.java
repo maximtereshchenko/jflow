@@ -1,6 +1,5 @@
 package com.github.maximtereshchenko.jflow.specifications;
 
-import com.fasterxml.jackson.core.JsonPointer;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.serverlessworkflow.api.types.ListenTask;
@@ -34,9 +33,9 @@ public final class DefaultListenWorkflow
         );
         this.multiTaskWorkflow = new MultiTaskWorkflow(
             Dependencies.INSTANCE.synchronousExecutionPolicy,
-            Dependencies.INSTANCE.durations,
             Dependencies.INSTANCE.applicationFailures,
-            Dependencies.INSTANCE.activityOptions
+            Dependencies.INSTANCE.objectMapper,
+            Dependencies.INSTANCE.taskScheduler
         );
         this.aggregationPolicy = Dependencies.INSTANCE.lastExecutionResultAggregationPolicy;
         this.objectMapper = Dependencies.INSTANCE.objectMapper;
@@ -78,11 +77,9 @@ public final class DefaultListenWorkflow
                 .withContext(currentContext); // todo port to for task
             var executionResult = multiTaskWorkflow.executionResult(
                 currentContext,
-                startedTaskDescriptor.reference(),
-                JsonPointer.empty().appendProperty("foreach").appendProperty("do"),
+                startedTaskDescriptor.reference().appendProperty("foreach").appendProperty("do"),
                 specificationWorkflowId,
                 reusableComponents,
-                startedTaskDescriptor.definition(),
                 subscriptionIterator.getDo(),
                 cloudEvent,
                 taskScope,
