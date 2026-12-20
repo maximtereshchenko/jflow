@@ -1,6 +1,8 @@
 package com.github.maximtereshchenko.jflow.specifications;
 
 import io.temporal.failure.ApplicationFailure;
+import io.temporal.failure.TemporalFailure;
+import java.util.function.Supplier;
 
 final class ApplicationFailures {
 
@@ -17,5 +19,21 @@ final class ApplicationFailures {
             .setCause(cause)
             .setDetails(errorDescriptor)
             .build();
+    }
+
+    ExecutionResult unwrappingApplicationFailure(Supplier<ExecutionResult> supplier) {
+        try {
+            return supplier.get();
+        } catch (TemporalFailure e) {
+            for (var cause = e.getCause(); cause != null; cause = cause.getCause()) {
+                if (
+                    cause instanceof ApplicationFailure applicationFailure &&
+                    applicationFailure.getType().equals(ApplicationFailures.TYPE)
+                ) {
+                    throw applicationFailure;
+                }
+            }
+            throw e;
+        }
     }
 }

@@ -5,16 +5,13 @@ import io.serverlessworkflow.api.types.DoTask;
 
 public final class DefaultDoWorkflow implements DoWorkflow {
 
-    private final AggregationPolicy aggregationPolicy;
-    private final MultiTaskWorkflow multiTaskWorkflow;
+    private final SequentialTaskListExecution sequentialTaskListExecution;
 
     public DefaultDoWorkflow() {
-        this.multiTaskWorkflow = new MultiTaskWorkflow(
-            Dependencies.INSTANCE.synchronousExecutionPolicy,
+        this.sequentialTaskListExecution = new SequentialTaskListExecution(
             Dependencies.INSTANCE.applicationFailures,
             Dependencies.INSTANCE.objectMapper
         );
-        this.aggregationPolicy = Dependencies.INSTANCE.lastExecutionResultAggregationPolicy;
     }
 
     @Override
@@ -27,15 +24,14 @@ public final class DefaultDoWorkflow implements DoWorkflow {
         JsonNode input,
         ExpressionScope expressionScope
     ) {
-        return multiTaskWorkflow.executionResult(
+        return sequentialTaskListExecution.executionResult(
             context,
             startedTaskDescriptor.reference().appendProperty("do"),
             specificationWorkflowId,
             reusableComponents,
             taskDefinition.getDo(),
             input,
-            expressionScope,
-            aggregationPolicy
+            expressionScope
         );
     }
 }

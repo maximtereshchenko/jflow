@@ -7,31 +7,25 @@ import io.temporal.failure.ApplicationFailure;
 import io.temporal.workflow.Workflow;
 import java.time.Duration;
 import java.util.Optional;
-import java.util.Random;
 import java.util.stream.IntStream;
 
 public final class DefaultTryWorkflow implements TryWorkflow {
 
-    private final AggregationPolicy aggregationPolicy;
-    private final ApplicationFailures applicationFailures;
-    private final Durations durations;
+    private final SequentialTaskListExecution sequentialTaskListExecution;
     private final FlowDirectives flowDirectives;
-    private final MultiTaskWorkflow multiTaskWorkflow;
-    private final Random random;
     private final SmartExpressions smartExpressions;
+    private final Durations durations;
+    private final ApplicationFailures applicationFailures;
 
     public DefaultTryWorkflow() {
-        this.multiTaskWorkflow = new MultiTaskWorkflow(
-            Dependencies.INSTANCE.synchronousExecutionPolicy,
+        this.sequentialTaskListExecution = new SequentialTaskListExecution(
             Dependencies.INSTANCE.applicationFailures,
             Dependencies.INSTANCE.objectMapper
         );
-        this.aggregationPolicy = Dependencies.INSTANCE.lastExecutionResultAggregationPolicy;
         this.flowDirectives = Dependencies.INSTANCE.flowDirectives;
         this.smartExpressions = Dependencies.INSTANCE.smartExpressions;
         this.durations = Dependencies.INSTANCE.durations;
         this.applicationFailures = Dependencies.INSTANCE.applicationFailures;
-        this.random = Workflow.newRandom();
     }
 
     @Override
@@ -48,15 +42,14 @@ public final class DefaultTryWorkflow implements TryWorkflow {
         var index = 0;
         while (true) {
             try {
-                return multiTaskWorkflow.executionResult(
+                return sequentialTaskListExecution.executionResult(
                     context,
                     startedTaskDescriptor.reference().appendProperty("try"),
                     specificationWorkflowId,
                     reusableComponents,
                     taskDefinition.getTry(),
                     input,
-                    expressionScope,
-                    aggregationPolicy
+                    expressionScope
                 );
             } catch (ApplicationFailure e) {
                 if (!e.getType().equals(ApplicationFailures.TYPE)) {
@@ -109,7 +102,7 @@ public final class DefaultTryWorkflow implements TryWorkflow {
                 } else if (taskItems.isEmpty()) {
                     throw e;
                 } else {
-                    var executionResult = multiTaskWorkflow.executionResult(
+                    var executionResult = sequentialTaskListExecution.executionResult(
                         context,
                         startedTaskDescriptor
                             .reference()
@@ -119,8 +112,7 @@ public final class DefaultTryWorkflow implements TryWorkflow {
                         reusableComponents,
                         taskItems,
                         input,
-                        catchScope,
-                        aggregationPolicy
+                        catchScope
                     );
                     return new ExecutionResult(
                         executionResult.context(),
@@ -216,7 +208,7 @@ public final class DefaultTryWorkflow implements TryWorkflow {
                 )
             );
         }
-        return Duration.ofMillis(random.nextLong(from.toMillis(), to.toMillis()));
+        return Duration.ofMillis(Workflow.newRandom().nextLong(from.toMillis(), to.toMillis()));
     }
 
     private boolean matches(ErrorDescriptor errorDescriptor, CatchErrors catchErrors) {

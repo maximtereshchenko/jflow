@@ -9,19 +9,16 @@ import java.util.List;
 
 public final class DefaultListenWorkflow implements ListenWorkflow {
 
-    private final MultiTaskWorkflow multiTaskWorkflow;
-    private final AggregationPolicy aggregationPolicy;
+    private final SequentialTaskListExecution sequentialTaskListExecution;
     private final ObjectMapper objectMapper;
     private final Transformation transformation;
     private final Validation validation;
 
     public DefaultListenWorkflow() {
-        this.multiTaskWorkflow = new MultiTaskWorkflow(
-            Dependencies.INSTANCE.synchronousExecutionPolicy,
+        this.sequentialTaskListExecution = new SequentialTaskListExecution(
             Dependencies.INSTANCE.applicationFailures,
             Dependencies.INSTANCE.objectMapper
         );
-        this.aggregationPolicy = Dependencies.INSTANCE.lastExecutionResultAggregationPolicy;
         this.objectMapper = Dependencies.INSTANCE.objectMapper;
         this.transformation = Dependencies.INSTANCE.transformation;
         this.validation = Dependencies.INSTANCE.validation;
@@ -59,15 +56,14 @@ public final class DefaultListenWorkflow implements ListenWorkflow {
                 .with(subscriptionIterator.getItem(), cloudEvent)
                 .with(subscriptionIterator.getAt(), i)
                 .withContext(currentContext); // todo port to for task
-            var executionResult = multiTaskWorkflow.executionResult(
+            var executionResult = sequentialTaskListExecution.executionResult(
                 currentContext,
                 startedTaskDescriptor.reference().appendProperty("foreach").appendProperty("do"),
                 specificationWorkflowId,
                 reusableComponents,
                 subscriptionIterator.getDo(),
                 cloudEvent,
-                taskScope,
-                aggregationPolicy
+                taskScope
             );
             var transformedOutput = transformation.transformed(
                 startedTaskDescriptor,

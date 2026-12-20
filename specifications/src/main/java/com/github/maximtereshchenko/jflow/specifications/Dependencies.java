@@ -13,15 +13,10 @@ enum Dependencies {
 
     final ActivityOptions activityOptions;
     final ApplicationFailures applicationFailures;
-    final ArrayAggregationPolicy arrayAggregationPolicy;
-    final AsynchronousExecutionPolicy asynchronousExecutionPolicy;
     final Durations durations;
-    final FirstExecutionResultAggregationPolicy firstExecutionResultAggregationPolicy;
     final FlowDirectives flowDirectives;
-    final LastExecutionResultAggregationPolicy lastExecutionResultAggregationPolicy;
     final ObjectMapper objectMapper;
     final SmartExpressions smartExpressions;
-    final SynchronousExecutionPolicy synchronousExecutionPolicy;
     final Timeouts timeouts;
     final Transformation transformation;
     final Uris uris;
@@ -41,14 +36,9 @@ enum Dependencies {
             .setStartToCloseTimeout(Duration.ofSeconds(Integer.MAX_VALUE))
             .setRetryOptions(RetryOptions.newBuilder().setMaximumAttempts(1).build())
             .build();
-        this.synchronousExecutionPolicy = new SynchronousExecutionPolicy();
-        this.asynchronousExecutionPolicy = new AsynchronousExecutionPolicy();
-        this.lastExecutionResultAggregationPolicy = new LastExecutionResultAggregationPolicy();
-        this.firstExecutionResultAggregationPolicy = new FirstExecutionResultAggregationPolicy();
         this.flowDirectives = new FlowDirectives();
         this.applicationFailures = new ApplicationFailures();
         this.uris = new Uris(applicationFailures);
-        this.arrayAggregationPolicy = new ArrayAggregationPolicy(objectMapper);
         this.smartExpressions = new SmartExpressions(
             new Expressions(applicationFailures, objectMapper),
             applicationFailures

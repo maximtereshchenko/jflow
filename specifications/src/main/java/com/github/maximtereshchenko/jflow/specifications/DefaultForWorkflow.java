@@ -8,20 +8,17 @@ import java.util.List;
 
 public final class DefaultForWorkflow implements ForWorkflow {
 
-    private final AggregationPolicy aggregationPolicy;
-    private final MultiTaskWorkflow multiTaskWorkflow;
+    private final SequentialTaskListExecution sequentialTaskListExecution;
     private final ObjectMapper objectMapper;
     private final SmartExpressions smartExpressions;
 
     public DefaultForWorkflow() {
-        this.smartExpressions = Dependencies.INSTANCE.smartExpressions;
-        this.objectMapper = Dependencies.INSTANCE.objectMapper;
-        this.multiTaskWorkflow = new MultiTaskWorkflow(
-            Dependencies.INSTANCE.synchronousExecutionPolicy,
+        this.sequentialTaskListExecution = new SequentialTaskListExecution(
             Dependencies.INSTANCE.applicationFailures,
             Dependencies.INSTANCE.objectMapper
         );
-        this.aggregationPolicy = Dependencies.INSTANCE.lastExecutionResultAggregationPolicy;
+        this.objectMapper = Dependencies.INSTANCE.objectMapper;
+        this.smartExpressions = Dependencies.INSTANCE.smartExpressions;
     }
 
     @Override
@@ -51,15 +48,14 @@ public final class DefaultForWorkflow implements ForWorkflow {
             ) {
                 break;
             }
-            executionResult = multiTaskWorkflow.executionResult(
+            executionResult = sequentialTaskListExecution.executionResult(
                 executionResult.context(),
                 startedTaskDescriptor.reference().appendProperty("do"),
                 specificationWorkflowId,
                 reusableComponents,
                 taskDefinition.getDo(),
                 executionResult.output(),
-                taskScope,
-                aggregationPolicy
+                taskScope
             );
             if (executionResult.flowDirective() == FlowCommand.END) {
                 return executionResult;

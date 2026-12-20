@@ -12,24 +12,21 @@ import java.util.UUID;
 
 public final class SpecificationWorkflow implements DynamicWorkflow {
 
-    private final AggregationPolicy aggregationPolicy;
+    private final SequentialTaskListExecution sequentialTaskListExecution;
     private final ApplicationFailures applicationFailures;
-    private final MultiTaskWorkflow multiTaskWorkflow;
     private final Timeouts timeouts;
     private final Transformation transformation;
     private final Validation validation;
 
     public SpecificationWorkflow() {
-        this.timeouts = Dependencies.INSTANCE.timeouts;
-        this.transformation = Dependencies.INSTANCE.transformation;
-        this.validation = Dependencies.INSTANCE.validation;
-        this.applicationFailures = Dependencies.INSTANCE.applicationFailures;
-        this.multiTaskWorkflow = new MultiTaskWorkflow(
-            Dependencies.INSTANCE.synchronousExecutionPolicy,
+        this.sequentialTaskListExecution = new SequentialTaskListExecution(
             Dependencies.INSTANCE.applicationFailures,
             Dependencies.INSTANCE.objectMapper
         );
-        this.aggregationPolicy = Dependencies.INSTANCE.lastExecutionResultAggregationPolicy;
+        this.applicationFailures = Dependencies.INSTANCE.applicationFailures;
+        this.timeouts = Dependencies.INSTANCE.timeouts;
+        this.transformation = Dependencies.INSTANCE.transformation;
+        this.validation = Dependencies.INSTANCE.validation;
     }
 
     @Override
@@ -66,15 +63,14 @@ public final class SpecificationWorkflow implements DynamicWorkflow {
             workflowScope
         );
         workflowScope = workflowScope.withContext(transformedInput);
-        var executionResult = multiTaskWorkflow.executionResult(
+        var executionResult = sequentialTaskListExecution.executionResult(
             transformedInput,
             JsonPointer.empty().appendProperty("do"),
             new SpecificationWorkflowId(workflow.getDocument()),
             reusableComponents,
             workflow.getDo(),
             transformedInput,
-            workflowScope,
-            aggregationPolicy
+            workflowScope
         );
         var transformedOutput = transformation.transformed(
             workflowDescriptor,
