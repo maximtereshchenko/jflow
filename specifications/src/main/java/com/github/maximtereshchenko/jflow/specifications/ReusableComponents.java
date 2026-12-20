@@ -2,23 +2,36 @@ package com.github.maximtereshchenko.jflow.specifications;
 
 import io.serverlessworkflow.api.types.*;
 import io.serverlessworkflow.api.types.Error;
+import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 //todo check reusable references on startup
 public record ReusableComponents(
     Map<String, Error> errors,
     Map<String, RetryPolicy> retryPolicies,
     Map<String, Timeout> timeouts,
-    Map<String, Task> tasks
+    Map<String, Task> tasks,
+    Map<String, Extension> extensions
 ) {
-    ReusableComponents(Use use) {
-        this(errors(use), retryPolicies(use), timeouts(use), tasks(use));
+    static ReusableComponents from(Use use) {
+        if (use == null) {
+            return new ReusableComponents(Map.of(), Map.of(), Map.of(), Map.of(), Map.of());
+        }
+        return new ReusableComponents(
+            errors(use),
+            retryPolicies(use),
+            timeouts(use),
+            tasks(use),
+            extensions(use)
+        );
+    }
+
+    ReusableComponents withNoExtensions() {
+        return new ReusableComponents(errors, retryPolicies, timeouts, tasks, Map.of());
     }
 
     private static Map<String, Error> errors(Use use) {
-        if (use == null) {
-            return Map.of();
-        }
         var errors = use.getErrors();
         if (errors == null) {
             return Map.of();
@@ -27,9 +40,6 @@ public record ReusableComponents(
     }
 
     private static Map<String, RetryPolicy> retryPolicies(Use use) {
-        if (use == null) {
-            return Map.of();
-        }
         var useRetries = use.getRetries();
         if (useRetries == null) {
             return Map.of();
@@ -38,9 +48,6 @@ public record ReusableComponents(
     }
 
     private static Map<String, Timeout> timeouts(Use use) {
-        if (use == null) {
-            return Map.of();
-        }
         var useTimeouts = use.getTimeouts();
         if (useTimeouts == null) {
             return Map.of();
@@ -49,13 +56,24 @@ public record ReusableComponents(
     }
 
     private static Map<String, Task> tasks(Use use) {
-        if (use == null) {
-            return Map.of();
-        }
         var useFunctions = use.getFunctions();
         if (useFunctions == null) {
             return Map.of();
         }
         return useFunctions.getAdditionalProperties();
+    }
+
+    private static Map<String, Extension> extensions(Use use) {
+        return use
+            .getExtensions()
+            .stream()
+            .collect(
+                Collectors.toMap(
+                    ExtensionItem::getName,
+                    ExtensionItem::getExtension,
+                    (first, _) -> first,
+                    LinkedHashMap::new
+                )
+            );
     }
 }

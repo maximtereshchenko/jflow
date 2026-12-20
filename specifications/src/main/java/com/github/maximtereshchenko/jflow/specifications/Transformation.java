@@ -14,6 +14,29 @@ final class Transformation {
         this.smartExpressions = smartExpressions;
     }
 
+    Optional<JsonNode> transformed(
+        ReferencedDescriptor referencedDescriptor,
+        Export export,
+        JsonNode transformedOutput,
+        ExpressionScope expressionScope
+    ) {
+        if (export == null) {
+            return Optional.empty();
+        }
+        var as = export.getAs();
+        if (as == null) {
+            return Optional.empty();
+        }
+        return Optional.of(
+            smartExpressions.evaluated(
+                referencedDescriptor,
+                as.get(),
+                transformedOutput,
+                expressionScope
+            )
+        );
+    }
+
     JsonNode transformed(
         ReferencedDescriptor referencedDescriptor,
         Input inputDefinition,
@@ -48,28 +71,5 @@ final class Transformation {
             return output;
         }
         return smartExpressions.evaluated(referencedDescriptor, as.get(), output, expressionScope);
-    }
-
-    Optional<JsonNode> transformed(
-        StartedTaskDescriptor startedTaskDescriptor,
-        Export export,
-        JsonNode transformedOutput,
-        ExpressionScope expressionScope
-    ) {
-        if (export == null) {
-            return Optional.empty();
-        }
-        var as = export.getAs();
-        if (as == null) {
-            return Optional.empty();
-        }
-        return Optional.of(
-            smartExpressions.evaluated(
-                startedTaskDescriptor,
-                as.get(),
-                transformedOutput,
-                expressionScope
-            )
-        );
     }
 }

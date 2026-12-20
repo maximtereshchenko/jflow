@@ -1,25 +1,32 @@
 package com.github.maximtereshchenko.jflow.specifications;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import io.serverlessworkflow.api.types.CallTask;
-import io.serverlessworkflow.api.types.Task;
-import io.serverlessworkflow.api.types.TaskBase;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.serverlessworkflow.api.types.*;
 import io.temporal.workflow.Workflow;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.SequencedMap;
+import java.util.stream.Collectors;
 
 public final class DefaultTaskBaseWorkflow implements TaskBaseWorkflow {
 
+    private final SequentialTaskListExecution sequentialTaskListExecution;
     private final Transformation transformation;
     private final Validation validation;
     private final Timeouts timeouts;
     private final SmartExpressions smartExpressions;
     private final FlowDirectives flowDirectives;
+    private final ObjectMapper objectMapper;
 
     public DefaultTaskBaseWorkflow() {
+        this.sequentialTaskListExecution = Dependencies.INSTANCE.sequentialTaskListExecution;
         this.transformation = Dependencies.INSTANCE.transformation;
         this.validation = Dependencies.INSTANCE.validation;
         this.timeouts = Dependencies.INSTANCE.timeouts;
         this.smartExpressions = Dependencies.INSTANCE.smartExpressions;
         this.flowDirectives = Dependencies.INSTANCE.flowDirectives;
+        this.objectMapper = Dependencies.INSTANCE.objectMapper;
     }
 
     @Override
@@ -161,6 +168,112 @@ public final class DefaultTaskBaseWorkflow implements TaskBaseWorkflow {
         );
     }
 
+    private <T extends TaskBase> LinkedHashMap<String, Extension> activeExtensions(
+        StartedTaskDescriptor startedTaskDescriptor,
+        ReusableComponents reusableComponents,
+        T taskDefinition,
+        JsonNode input,
+        ExpressionScope expressionScope
+    ) {
+        return reusableComponents
+            .extensions()
+            .entrySet()
+            .stream()
+            .filter(entry -> shouldExtend(entry.getValue(), taskDefinition))
+            .filter(entry ->
+                isActive(startedTaskDescriptor, entry.getValue(), input, expressionScope)
+            )
+            .collect(
+                Collectors.toMap(
+                    Map.Entry::getKey,
+                    Map.Entry::getValue,
+                    (first, _) -> first,
+                    LinkedHashMap::new
+                )
+            );
+    }
+
+    private AfterExtensionsResult afterExtensionsResult(
+        JsonNode context,
+        SpecificationWorkflowId specificationWorkflowId,
+        ReusableComponents reusableComponents,
+        CompletedTaskDescriptor completedTaskDescriptor,
+        SequencedMap<String, Extension> afterExtensions,
+        JsonNode input,
+        JsonNode output,
+        ExpressionScope expressionScope
+    ) {
+        var extensionContext = context;
+        var extensionOutput = output;
+        var extensionScope = expressionScope;
+        for (var entry : afterExtensions.entrySet()) {
+            var executionResult = sequentialTaskListExecution.executionResult(
+                extensionContext,
+                completedTaskDescriptor
+                    .reference()
+                    .appendProperty(entry.getKey())
+                    .appendProperty("after"),
+                specificationWorkflowId,
+                reusableComponents.withNoExtensions(),
+                entry.getValue().getAfter(),
+                objectMapper.valueToTree(
+                    new AfterExtensionInput(input, extensionOutput, completedTaskDescriptor)
+                ),
+                extensionScope
+            );
+            extensionContext = executionResult.context();
+            extensionScope = extensionScope.withContext(extensionContext);
+            if (executionResult.flowDirective() == FlowCommand.EXIT) {
+                extensionOutput = executionResult.output();
+                extensionScope = extensionScope.withOutput(extensionOutput);
+            }
+        }
+        return new AfterExtensionsResult(extensionContext, extensionOutput, extensionScope);
+    }
+
+    private <T extends TaskBase> BeforeExtensionsResult beforeExtensionsResult(
+        JsonNode context,
+        SpecificationWorkflowId specificationWorkflowId,
+        ReusableComponents reusableComponents,
+        StartedTaskDescriptor startedTaskDescriptor,
+        T taskDefinition,
+        JsonNode input,
+        ExpressionScope expressionScope
+    ) {
+        var beforeExtensionInput = objectMapper.valueToTree(
+            new BeforeExtensionInput(input, startedTaskDescriptor)
+        );
+        var afterExtensions = new LinkedHashMap<String, Extension>();
+        var executionResult = new ExecutionResult(context, input, FlowCommand.CONTINUE);
+        var extensionScope = expressionScope;
+        for (var entry : activeExtensions(
+            startedTaskDescriptor,
+            reusableComponents,
+            taskDefinition,
+            beforeExtensionInput,
+            expressionScope
+        ).entrySet()) {
+            executionResult = sequentialTaskListExecution.executionResult(
+                executionResult.context(),
+                startedTaskDescriptor
+                    .reference()
+                    .appendProperty(entry.getKey())
+                    .appendProperty("before"),
+                specificationWorkflowId,
+                reusableComponents.withNoExtensions(),
+                entry.getValue().getBefore(),
+                beforeExtensionInput,
+                extensionScope
+            );
+            extensionScope = extensionScope.withContext(executionResult.context());
+            if (executionResult.flowDirective() == FlowCommand.EXIT) {
+                break;
+            }
+            afterExtensions.putFirst(entry.getKey(), entry.getValue());
+        }
+        return new BeforeExtensionsResult(executionResult, extensionScope, afterExtensions);
+    }
+
     private boolean enabled(
         TaskBase taskDefinition,
         StartedTaskDescriptor startedTaskDescriptor,
@@ -175,6 +288,31 @@ public final class DefaultTaskBaseWorkflow implements TaskBaseWorkflow {
             expression,
             startedTaskDescriptor.input(),
             expressionScope
+        );
+    }
+
+    private <T extends TaskBase> ExecutionResult executionResult(
+        BeforeExtensionsResult beforeExtensionsResult,
+        SpecificationWorkflowId specificationWorkflowId,
+        ReusableComponents reusableComponents,
+        StartedTaskDescriptor startedTaskDescriptor,
+        T taskDefinition,
+        JsonNode input,
+        TaskExecution<T> taskExecution
+    ) {
+        var extensionExecutionResult = beforeExtensionsResult.executionResult();
+        if (extensionExecutionResult.flowDirective() == FlowCommand.EXIT) {
+            return extensionExecutionResult.withContinuePreferred(FlowCommand.CONTINUE);
+        }
+        return executionResult(
+            extensionExecutionResult.context(),
+            specificationWorkflowId,
+            reusableComponents,
+            startedTaskDescriptor,
+            taskDefinition,
+            input,
+            beforeExtensionsResult.expressionScope(),
+            taskExecution
         );
     }
 
@@ -237,40 +375,68 @@ public final class DefaultTaskBaseWorkflow implements TaskBaseWorkflow {
             taskScope
         );
         taskScope = taskScope.withInput(transformedInput);
-        var executionResult = executionResult(
+        var beforeExtensionsResult = beforeExtensionsResult(
             context,
             specificationWorkflowId,
             reusableComponents,
             startedTaskDescriptor,
             taskDefinition,
             transformedInput,
-            taskScope,
+            taskScope
+        );
+        taskScope = beforeExtensionsResult.expressionScope();
+        var executionResult = executionResult(
+            beforeExtensionsResult,
+            specificationWorkflowId,
+            reusableComponents,
+            startedTaskDescriptor,
+            taskDefinition,
+            transformedInput,
             taskExecution
         );
-        taskScope = taskScope.with(
-            new CompletedTaskDescriptor(startedTaskDescriptor, executionResult.output())
-        );
-        var transformedOutput = transformation.transformed(
+        var completedTaskDescriptor = new CompletedTaskDescriptor(
             startedTaskDescriptor,
+            executionResult.output()
+        );
+        taskScope = taskScope.with(completedTaskDescriptor);
+        var transformedOutput = transformation.transformed(
+            completedTaskDescriptor,
             taskDefinition.getOutput(),
             executionResult.output(),
             taskScope
         );
-        validation.validate(startedTaskDescriptor, taskDefinition.getOutput(), transformedOutput);
+        taskScope = taskScope.withOutput(transformedOutput);
+        var afterExtensionsResult = afterExtensionsResult(
+            executionResult.context(),
+            specificationWorkflowId,
+            reusableComponents,
+            completedTaskDescriptor,
+            beforeExtensionsResult.afterExtensions(),
+            transformedInput,
+            transformedOutput,
+            taskScope
+        );
+        transformedOutput = afterExtensionsResult.output();
+        taskScope = afterExtensionsResult.expressionScope();
+        validation.validate(completedTaskDescriptor, taskDefinition.getOutput(), transformedOutput);
         var transformedContext = transformation
             .transformed(
-                startedTaskDescriptor,
+                completedTaskDescriptor,
                 taskDefinition.getExport(),
                 transformedOutput,
-                taskScope.withOutput(transformedOutput)
+                taskScope
             )
-            .orElse(executionResult.context());
-        validation.validate(startedTaskDescriptor, taskDefinition.getExport(), transformedContext);
+            .orElse(afterExtensionsResult.context());
+        validation.validate(
+            completedTaskDescriptor,
+            taskDefinition.getExport(),
+            transformedContext
+        );
         return new ExecutionResult(
             transformedContext,
             transformedOutput,
-            flowDirectives.propagated(executionResult.flowDirective(), taskDefinition.getThen())
-        );
+            executionResult.flowDirective()
+        ).withExitPreferred(flowDirectives.flowDirective(taskDefinition.getThen()));
     }
 
     private <T extends TaskBase> ExecutionResult executionResult(
@@ -313,4 +479,58 @@ public final class DefaultTaskBaseWorkflow implements TaskBaseWorkflow {
                 )
         );
     }
+
+    private boolean isActive(
+        StartedTaskDescriptor startedTaskDescriptor,
+        Extension extension,
+        JsonNode input,
+        ExpressionScope expressionScope
+    ) {
+        var expression = extension.getWhen();
+        if (expression == null) {
+            return true;
+        }
+        return smartExpressions.asBoolean(
+            startedTaskDescriptor,
+            expression,
+            input,
+            expressionScope
+        );
+    }
+
+    private <T extends TaskBase> boolean shouldExtend(Extension extension, T taskDefinition) {
+        return switch (extension.getExtend()) {
+            case CALL -> taskDefinition instanceof CallAsyncAPI ||
+                taskDefinition instanceof CallGRPC ||
+                taskDefinition instanceof CallHTTP ||
+                taskDefinition instanceof CallOpenAPI ||
+                taskDefinition instanceof CallA2A ||
+                taskDefinition instanceof CallMCP ||
+                taskDefinition instanceof CallFunction;
+            case COMPOSITE -> taskDefinition instanceof DoTask ||
+                taskDefinition instanceof ForkTask;
+            case EMIT -> taskDefinition instanceof EmitTask;
+            case FOR -> taskDefinition instanceof ForTask;
+            case LISTEN -> taskDefinition instanceof ListenTask;
+            case RAISE -> taskDefinition instanceof RaiseTask;
+            case RUN -> taskDefinition instanceof RunTask;
+            case SET -> taskDefinition instanceof SetTask;
+            case SWITCH -> taskDefinition instanceof SwitchTask;
+            case TRY -> taskDefinition instanceof TryTask;
+            case WAIT -> taskDefinition instanceof WaitTask;
+            case ALL -> true;
+        };
+    }
+
+    private record AfterExtensionsResult(
+        JsonNode context,
+        JsonNode output,
+        ExpressionScope expressionScope
+    ) {}
+
+    private record BeforeExtensionsResult(
+        ExecutionResult executionResult,
+        ExpressionScope expressionScope,
+        SequencedMap<String, Extension> afterExtensions
+    ) {}
 }

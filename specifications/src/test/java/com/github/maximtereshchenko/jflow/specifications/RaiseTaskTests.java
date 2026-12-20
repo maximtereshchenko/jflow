@@ -18,6 +18,61 @@ import org.junit.jupiter.api.extension.ExtendWith;
 final class RaiseTaskTests {
 
     @Test
+    void givenErrorWithoutInstance_thenInstanceIsRaiseTaskReference(Workflows workflows)
+        throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "setValue": {
+                        "set": {
+                          "value": 1
+                        }
+                      }
+                    },
+                    {
+                      "failTask": {
+                        "raise": {
+                          "error": {
+                            "type": "https://example.com/errors/invalid-input",
+                            "status": 400
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        )
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
+            .isInstanceOf(WorkflowFailedException.class)
+            .havingCause()
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create("https://example.com/errors/invalid-input"),
+                    400,
+                    JsonPointer.compile("/do/1/failTask"),
+                    null,
+                    null
+                )
+            );
+    }
+
+    @Test
     void givenInlineErrorDefinition_thenWorkflowFaultsWithErrorDescriptor(Workflows workflows)
         throws IOException {
         assertThat(
@@ -225,7 +280,7 @@ final class RaiseTaskTests {
                 new ErrorDescriptor(
                     URI.create("https://open-workflow-specification.org/spec/1.0.0/errors/runtime"),
                     500,
-                    null,
+                    JsonPointer.compile("/do/0/failFirst"),
                     null,
                     "Halted immediately"
                 )

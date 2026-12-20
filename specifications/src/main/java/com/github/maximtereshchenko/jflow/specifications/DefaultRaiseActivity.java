@@ -94,7 +94,7 @@ final class DefaultRaiseActivity implements RaiseActivity {
         ExpressionScope expressionScope
     ) {
         if (errorInstance == null) {
-            return null;
+            return startedTaskDescriptor.reference();
         }
         var literalErrorInstance = errorInstance.getLiteralErrorInstance();
         if (literalErrorInstance != null) {

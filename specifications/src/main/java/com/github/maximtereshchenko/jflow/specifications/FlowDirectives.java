@@ -16,14 +16,4 @@ final class FlowDirectives {
             case END -> FlowCommand.END;
         };
     }
-
-    FlowDirective propagated(
-        FlowDirective original,
-        io.serverlessworkflow.api.types.FlowDirective flowDirectiveDefinition
-    ) {
-        if (original != FlowCommand.CONTINUE) {
-            return original;
-        }
-        return flowDirective(flowDirectiveDefinition);
-    }
 }

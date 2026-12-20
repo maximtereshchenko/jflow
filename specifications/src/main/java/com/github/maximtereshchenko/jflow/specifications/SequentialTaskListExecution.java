@@ -60,13 +60,6 @@ final class SequentialTaskListExecution {
             }
             index = next.getAsInt();
         }
-        if (executionResult.flowDirective() == FlowCommand.EXIT) {
-            return new ExecutionResult(
-                executionResult.context(),
-                executionResult.output(),
-                FlowCommand.CONTINUE
-            );
-        }
         return executionResult;
     }
 

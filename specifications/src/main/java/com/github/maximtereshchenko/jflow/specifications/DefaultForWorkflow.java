@@ -13,10 +13,7 @@ public final class DefaultForWorkflow implements ForWorkflow {
     private final SmartExpressions smartExpressions;
 
     public DefaultForWorkflow() {
-        this.sequentialTaskListExecution = new SequentialTaskListExecution(
-            Dependencies.INSTANCE.applicationFailures,
-            Dependencies.INSTANCE.objectMapper
-        );
+        this.sequentialTaskListExecution = Dependencies.INSTANCE.sequentialTaskListExecution;
         this.objectMapper = Dependencies.INSTANCE.objectMapper;
         this.smartExpressions = Dependencies.INSTANCE.smartExpressions;
     }
@@ -35,6 +32,7 @@ public final class DefaultForWorkflow implements ForWorkflow {
         var items = items(startedTaskDescriptor, parameters, input, expressionScope);
         var executionResult = new ExecutionResult(context, input, FlowCommand.CONTINUE);
         for (var i = 0; i < items.size(); i++) {
+            // todo set context and input
             var taskScope = expressionScope
                 .with(parameters.getEach(), items.get(i))
                 .with(parameters.getAt(), i);
@@ -61,7 +59,7 @@ public final class DefaultForWorkflow implements ForWorkflow {
                 return executionResult;
             }
         }
-        return executionResult;
+        return executionResult.withContinuePreferred(FlowCommand.CONTINUE);
     }
 
     private List<JsonNode> items(

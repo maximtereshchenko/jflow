@@ -8,10 +8,7 @@ public final class DefaultDoWorkflow implements DoWorkflow {
     private final SequentialTaskListExecution sequentialTaskListExecution;
 
     public DefaultDoWorkflow() {
-        this.sequentialTaskListExecution = new SequentialTaskListExecution(
-            Dependencies.INSTANCE.applicationFailures,
-            Dependencies.INSTANCE.objectMapper
-        );
+        this.sequentialTaskListExecution = Dependencies.INSTANCE.sequentialTaskListExecution;
     }
 
     @Override
@@ -24,14 +21,16 @@ public final class DefaultDoWorkflow implements DoWorkflow {
         JsonNode input,
         ExpressionScope expressionScope
     ) {
-        return sequentialTaskListExecution.executionResult(
-            context,
-            startedTaskDescriptor.reference().appendProperty("do"),
-            specificationWorkflowId,
-            reusableComponents,
-            taskDefinition.getDo(),
-            input,
-            expressionScope
-        );
+        return sequentialTaskListExecution
+            .executionResult(
+                context,
+                startedTaskDescriptor.reference().appendProperty("do"),
+                specificationWorkflowId,
+                reusableComponents,
+                taskDefinition.getDo(),
+                input,
+                expressionScope
+            )
+            .withContinuePreferred(FlowCommand.CONTINUE);
     }
 }

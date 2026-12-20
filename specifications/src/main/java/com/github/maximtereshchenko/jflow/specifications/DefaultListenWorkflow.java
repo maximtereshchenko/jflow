@@ -15,10 +15,7 @@ public final class DefaultListenWorkflow implements ListenWorkflow {
     private final Validation validation;
 
     public DefaultListenWorkflow() {
-        this.sequentialTaskListExecution = new SequentialTaskListExecution(
-            Dependencies.INSTANCE.applicationFailures,
-            Dependencies.INSTANCE.objectMapper
-        );
+        this.sequentialTaskListExecution = Dependencies.INSTANCE.sequentialTaskListExecution;
         this.objectMapper = Dependencies.INSTANCE.objectMapper;
         this.transformation = Dependencies.INSTANCE.transformation;
         this.validation = Dependencies.INSTANCE.validation;
@@ -55,7 +52,7 @@ public final class DefaultListenWorkflow implements ListenWorkflow {
             var taskScope = expressionScope
                 .with(subscriptionIterator.getItem(), cloudEvent)
                 .with(subscriptionIterator.getAt(), i)
-                .withContext(currentContext); // todo port to for task
+                .withContext(currentContext);
             var executionResult = sequentialTaskListExecution.executionResult(
                 currentContext,
                 startedTaskDescriptor.reference().appendProperty("foreach").appendProperty("do"),

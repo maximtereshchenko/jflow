@@ -21,6 +21,7 @@ enum Dependencies {
     final Transformation transformation;
     final Uris uris;
     final Validation validation;
+    final SequentialTaskListExecution sequentialTaskListExecution;
 
     Dependencies() {
         this.objectMapper = WorkflowFormat.JSON.mapper()
@@ -40,12 +41,16 @@ enum Dependencies {
         this.applicationFailures = new ApplicationFailures();
         this.uris = new Uris(applicationFailures);
         this.smartExpressions = new SmartExpressions(
-            new Expressions(applicationFailures, objectMapper),
+            new JqExpressions(applicationFailures, objectMapper),
             applicationFailures
         );
         this.transformation = new Transformation(smartExpressions);
         this.validation = new Validation(applicationFailures, objectMapper);
         this.durations = new Durations(smartExpressions, applicationFailures);
         this.timeouts = new Timeouts(durations, applicationFailures);
+        this.sequentialTaskListExecution = new SequentialTaskListExecution(
+            applicationFailures,
+            objectMapper
+        );
     }
 }

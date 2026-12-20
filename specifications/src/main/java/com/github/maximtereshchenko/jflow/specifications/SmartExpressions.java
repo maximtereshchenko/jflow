@@ -8,12 +8,12 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-final class SmartExpressions implements ExpressionsActivity {
+final class SmartExpressions implements Expressions {
 
-    private final ExpressionsActivity original;
+    private final Expressions original;
     private final ApplicationFailures applicationFailures;
 
-    SmartExpressions(ExpressionsActivity original, ApplicationFailures applicationFailures) {
+    SmartExpressions(Expressions original, ApplicationFailures applicationFailures) {
         this.original = original;
         this.applicationFailures = applicationFailures;
     }

@@ -19,10 +19,7 @@ public final class SpecificationWorkflow implements DynamicWorkflow {
     private final Validation validation;
 
     public SpecificationWorkflow() {
-        this.sequentialTaskListExecution = new SequentialTaskListExecution(
-            Dependencies.INSTANCE.applicationFailures,
-            Dependencies.INSTANCE.objectMapper
-        );
+        this.sequentialTaskListExecution = Dependencies.INSTANCE.sequentialTaskListExecution;
         this.applicationFailures = Dependencies.INSTANCE.applicationFailures;
         this.timeouts = Dependencies.INSTANCE.timeouts;
         this.transformation = Dependencies.INSTANCE.transformation;
@@ -34,7 +31,7 @@ public final class SpecificationWorkflow implements DynamicWorkflow {
         var workflowDescriptor = workflowDescriptor(args);
         var workflow = workflow(workflowDescriptor);
         var expressionScope = new ExpressionScope().with(workflowDescriptor);
-        var reusableComponents = new ReusableComponents(workflow.getUse());
+        var reusableComponents = ReusableComponents.from(workflow.getUse());
         var timeout = workflow.getTimeout();
         if (timeout == null) {
             return output(workflow, reusableComponents, workflowDescriptor, expressionScope);

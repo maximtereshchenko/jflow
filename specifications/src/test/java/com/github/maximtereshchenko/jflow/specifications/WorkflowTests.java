@@ -680,6 +680,872 @@ final class WorkflowTests {
     }
 
     @Test
+    void givenExtensionAfterTasks_thenReceiveTransformedTaskOutputAndTheirOutputIsDiscarded(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "use": {
+                    "extensions": [
+                      {
+                        "capture": {
+                          "extend": "set",
+                          "when": "${ $task.name == \\"target\\" }",
+                          "after": [
+                            {
+                              "record": {
+                                "set": "${ { afterInput: .input, afterOutput: .output, rawOutput: .task.output } }",
+                                "export": {
+                                  "as": "${ $context + . }"
+                                }
+                              }
+                            },
+                            {
+                              "discard": {
+                                "set": {
+                                  "discarded": true
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  "do": [
+                    {
+                      "target": {
+                        "set": {
+                          "value": "raw"
+                        },
+                        "output": {
+                          "as": "${ { transformed: .value } }"
+                        }
+                      }
+                    },
+                    {
+                      "inspect": {
+                        "set": "${ { context: $context, output: . } }"
+                      }
+                    }
+                  ]
+                }
+                """,
+                Map.of("key", "value")
+            )
+        )
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(
+                new Execution(
+                    Map.of(
+                        "context",
+                        Map.of(
+                            "key",
+                            "value",
+                            "afterInput",
+                            Map.of("key", "value"),
+                            "afterOutput",
+                            Map.of("transformed", "raw"),
+                            "rawOutput",
+                            Map.of("value", "raw")
+                        ),
+                        "output",
+                        Map.of("transformed", "raw")
+                    ),
+                    List.of()
+                )
+            );
+    }
+
+    @Test
+    void givenExtensionAfterWithExitDirective_thenReplacedOutputFailingSchemaFaultsWithValidationError(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "use": {
+                    "extensions": [
+                      {
+                        "override": {
+                          "extend": "set",
+                          "after": [
+                            {
+                              "replace": {
+                                "set": {
+                                  "replaced": "yes"
+                                },
+                                "then": "exit"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  "do": [
+                    {
+                      "target": {
+                        "set": {
+                          "replaced": true
+                        },
+                        "output": {
+                          "schema": {
+                            "document": {
+                              "type": "object",
+                              "required": [
+                                "replaced"
+                              ],
+                              "properties": {
+                                "replaced": {
+                                  "type": "boolean"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        )
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
+            .isInstanceOf(WorkflowFailedException.class)
+            .havingCause()
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/validation"
+                    ),
+                    400,
+                    JsonPointer.compile("/do/0/target"),
+                    "Invalid value",
+                    """
+                    Output is not compliant with schema:
+                    {
+                      "replaced" : "yes"
+                    }
+                    [/replaced: string found, boolean expected]\
+                    """
+                )
+            );
+    }
+
+    @Test
+    void givenExtensionAfterWithExitDirective_thenReplacesTaskOutputBeforeValidationAndExport(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "use": {
+                    "extensions": [
+                      {
+                        "override": {
+                          "extend": "set",
+                          "when": "${ $task.name == \\"target\\" }",
+                          "after": [
+                            {
+                              "replace": {
+                                "set": {
+                                  "replaced": true
+                                },
+                                "then": "exit"
+                              }
+                            },
+                            {
+                              "skipped": {
+                                "set": {
+                                  "skipped": true
+                                },
+                                "export": {
+                                  "as": "${ $context + . }"
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  "do": [
+                    {
+                      "target": {
+                        "set": {
+                          "value": "set"
+                        },
+                        "output": {
+                          "as": "${ { transformed: .value } }",
+                          "schema": {
+                            "document": {
+                              "type": "object",
+                              "required": [
+                                "replaced"
+                              ],
+                              "properties": {
+                                "replaced": {
+                                  "type": "boolean"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "export": {
+                          "as": "${ $context + { exported: . } }"
+                        }
+                      }
+                    },
+                    {
+                      "inspect": {
+                        "set": "${ { context: $context, output: . } }"
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        )
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(
+                new Execution(
+                    Map.of(
+                        "context",
+                        Map.of("exported", Map.of("replaced", true)),
+                        "output",
+                        Map.of("replaced", true)
+                    ),
+                    List.of()
+                )
+            );
+    }
+
+    @Test
+    void givenExtensionAppliedToAllTasks_thenTasksInsideExtensionAreNotExtended(Workflows workflows)
+        throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "use": {
+                    "extensions": [
+                      {
+                        "counter": {
+                          "extend": "all",
+                          "before": [
+                            {
+                              "count": {
+                                "set": "${ . }",
+                                "export": {
+                                  "as": "${ $context + { count: (($context.count // 0) + 1) } }"
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  "do": [
+                    {
+                      "first": {
+                        "set": {
+                          "first": "value"
+                        }
+                      }
+                    },
+                    {
+                      "second": {
+                        "set": {
+                          "second": "value"
+                        }
+                      }
+                    },
+                    {
+                      "readContext": {
+                        "set": "${ $context }"
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        )
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of("count", 3), List.of()));
+    }
+
+    @Test
+    void givenExtensionBeforeExportAs_thenExtendedTaskSeesUpdatedContext(Workflows workflows)
+        throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "use": {
+                    "extensions": [
+                      {
+                        "provideToken": {
+                          "extend": "set",
+                          "before": [
+                            {
+                              "provide": {
+                                "set": {
+                                  "token": "abc"
+                                },
+                                "export": {
+                                  "as": "${ $context + . }"
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  "do": [
+                    {
+                      "target": {
+                        "set": "${ { token: $context.token } }"
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        )
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of("token", "abc"), List.of()));
+    }
+
+    @Test
+    void givenExtensionBeforeTasks_thenReceiveTransformedTaskInputAndTheirOutputIsDiscarded(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "use": {
+                    "extensions": [
+                      {
+                        "capture": {
+                          "extend": "set",
+                          "when": "${ $task.name == \\"target\\" }",
+                          "before": [
+                            {
+                              "record": {
+                                "set": "${ { beforeInput: .input, rawInput: .task.input } }",
+                                "export": {
+                                  "as": "${ $context + . }"
+                                }
+                              }
+                            },
+                            {
+                              "discard": {
+                                "set": {
+                                  "injected": true
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  "do": [
+                    {
+                      "target": {
+                        "input": {
+                          "from": "${ { value: .raw } }"
+                        },
+                        "set": "${ { echoed: . } }"
+                      }
+                    },
+                    {
+                      "inspect": {
+                        "set": "${ { context: $context, output: . } }"
+                      }
+                    }
+                  ]
+                }
+                """,
+                Map.of("raw", 1)
+            )
+        )
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(
+                new Execution(
+                    Map.of(
+                        "context",
+                        Map.of(
+                            "raw",
+                            1,
+                            "beforeInput",
+                            Map.of("value", 1),
+                            "rawInput",
+                            Map.of("raw", 1)
+                        ),
+                        "output",
+                        Map.of("echoed", Map.of("value", 1))
+                    ),
+                    List.of()
+                )
+            );
+    }
+
+    @Test
+    void givenExtensionBeforeWithExitDirective_thenBypassesExtendedTaskRemainingBeforeTasksAndOwnAfterTasks(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "use": {
+                    "extensions": [
+                      {
+                        "mockRaise": {
+                          "extend": "raise",
+                          "before": [
+                            {
+                              "mock": {
+                                "set": {
+                                  "mocked": true
+                                },
+                                "then": "exit"
+                              }
+                            },
+                            {
+                              "skippedBefore": {
+                                "set": {
+                                  "skippedBefore": true
+                                },
+                                "export": {
+                                  "as": "${ $context + . }"
+                                }
+                              }
+                            }
+                          ],
+                          "after": [
+                            {
+                              "skippedAfter": {
+                                "set": {
+                                  "skippedAfter": true
+                                },
+                                "export": {
+                                  "as": "${ $context + . }"
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  "do": [
+                    {
+                      "target": {
+                        "raise": {
+                          "error": {
+                            "type": "https://example.com/errors/not-mocked",
+                            "status": 500
+                          }
+                        },
+                        "output": {
+                          "as": "${ { wrapped: . } }"
+                        }
+                      }
+                    },
+                    {
+                      "inspect": {
+                        "set": "${ { context: $context, output: . } }"
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        )
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(
+                new Execution(
+                    Map.of(
+                        "context",
+                        Map.of(),
+                        "output",
+                        Map.of("wrapped", Map.of("mocked", true))
+                    ),
+                    List.of()
+                )
+            );
+    }
+
+    @Test
+    void givenExtensionOnSkippedTask_thenExtensionIsNotApplied(Workflows workflows)
+        throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "use": {
+                    "extensions": [
+                      {
+                        "guard": {
+                          "extend": "set",
+                          "before": [
+                            {
+                              "reject": {
+                                "raise": {
+                                  "error": {
+                                    "type": "https://example.com/errors/rejected",
+                                    "status": 403
+                                  }
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  "do": [
+                    {
+                      "target": {
+                        "if": "${ false }",
+                        "set": {
+                          "value": "set"
+                        }
+                      }
+                    }
+                  ]
+                }
+                """,
+                Map.of("key", "value")
+            )
+        )
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of("key", "value"), List.of()));
+    }
+
+    @Test
+    void givenExtensionTaskRaisingError_thenFaultsWithInstancePointingToExtensionTask(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "use": {
+                    "extensions": [
+                      {
+                        "guard": {
+                          "extend": "set",
+                          "before": [
+                            {
+                              "reject": {
+                                "raise": {
+                                  "error": {
+                                    "type": "https://example.com/errors/rejected",
+                                    "status": 403,
+                                    "title": "Rejected",
+                                    "detail": "Extension rejected task"
+                                  }
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  "do": [
+                    {
+                      "target": {
+                        "set": {
+                          "value": "set"
+                        }
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        )
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
+            .isInstanceOf(WorkflowFailedException.class)
+            .havingCause()
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create("https://example.com/errors/rejected"),
+                    403,
+                    JsonPointer.compile("/do/0/target/guard/before/0/reject"),
+                    "Rejected",
+                    "Extension rejected task"
+                )
+            );
+    }
+
+    @Test
+    void givenExtensionTasks_thenInputCarriesExtendedTaskDescriptorAndTaskVariableDescribesOwnTask(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "use": {
+                    "extensions": [
+                      {
+                        "describe": {
+                          "extend": "set",
+                          "when": "${ $task.name == \\"target\\" }",
+                          "before": [
+                            {
+                              "record": {
+                                "set": "${ { name: .task.name, reference: .task.reference, definedValue: .task.definition.set.value, ownName: $task.name, ownReference: $task.reference } }",
+                                "export": {
+                                  "as": "${ $context + . }"
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  "do": [
+                    {
+                      "target": {
+                        "set": {
+                          "value": "set"
+                        }
+                      }
+                    },
+                    {
+                      "inspect": {
+                        "set": "${ $context }"
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        )
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(
+                new Execution(
+                    Map.of(
+                        "name",
+                        "target",
+                        "reference",
+                        "/do/0/target",
+                        "definedValue",
+                        "set",
+                        "ownName",
+                        "record",
+                        "ownReference",
+                        "/do/0/target/describe/before/0/record"
+                    ),
+                    List.of()
+                )
+            );
+    }
+
+    @Test
+    void givenExtensionWhen_thenEvaluatedAgainstTransformedTaskInput(Workflows workflows)
+        throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "use": {
+                    "extensions": [
+                      {
+                        "marker": {
+                          "extend": "set",
+                          "when": "${ .input.apply == true }",
+                          "before": [
+                            {
+                              "mark": {
+                                "set": {
+                                  "applied": true
+                                },
+                                "export": {
+                                  "as": "${ $context + . }"
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  "do": [
+                    {
+                      "target": {
+                        "input": {
+                          "from": "${ { apply: .flag } }"
+                        },
+                        "set": "${ . }",
+                        "output": {
+                          "as": "${ { context: $context, output: . } }"
+                        }
+                      }
+                    }
+                  ]
+                }
+                """,
+                Map.of("flag", true)
+            )
+        )
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(
+                new Execution(
+                    Map.of(
+                        "context",
+                        Map.of("flag", true, "applied", true),
+                        "output",
+                        Map.of("apply", true)
+                    ),
+                    List.of()
+                )
+            );
+    }
+
+    @Test
+    void givenExtensionWhenFalse_thenExtensionIsNotApplied(Workflows workflows) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "use": {
+                    "extensions": [
+                      {
+                        "guard": {
+                          "extend": "set",
+                          "when": "${ $task.name == \\"other\\" }",
+                          "before": [
+                            {
+                              "reject": {
+                                "raise": {
+                                  "error": {
+                                    "type": "https://example.com/errors/rejected",
+                                    "status": 403
+                                  }
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  "do": [
+                    {
+                      "target": {
+                        "set": {
+                          "value": "set"
+                        }
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        )
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of("value", "set"), List.of()));
+    }
+
+    @Test
     void givenFlowDirectiveTargetingDifferentScopeDepth_thenFails(Workflows workflows)
         throws IOException {
         assertThat(
@@ -1183,6 +2049,435 @@ final class WorkflowTests {
         )
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("id", 1), List.of()));
+    }
+
+    @Test
+    void givenMultipleExtensions_thenBeforeTasksRunInDeclarationOrderAndAfterTasksInReverseOrder(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "use": {
+                    "extensions": [
+                      {
+                        "first": {
+                          "extend": "set",
+                          "when": "${ $task.name == \\"target\\" }",
+                          "before": [
+                            {
+                              "logBefore": {
+                                "set": "${ . }",
+                                "export": {
+                                  "as": "${ $context + { log: (($context.log // []) + [\\"first-before\\"]) } }"
+                                }
+                              }
+                            }
+                          ],
+                          "after": [
+                            {
+                              "logAfter": {
+                                "set": "${ . }",
+                                "export": {
+                                  "as": "${ $context + { log: (($context.log // []) + [\\"first-after\\"]) } }"
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "second": {
+                          "extend": "set",
+                          "when": "${ $task.name == \\"target\\" }",
+                          "before": [
+                            {
+                              "logBefore": {
+                                "set": "${ . }",
+                                "export": {
+                                  "as": "${ $context + { log: (($context.log // []) + [\\"second-before\\"]) } }"
+                                }
+                              }
+                            }
+                          ],
+                          "after": [
+                            {
+                              "logAfter": {
+                                "set": "${ . }",
+                                "export": {
+                                  "as": "${ $context + { log: (($context.log // []) + [\\"second-after\\"]) } }"
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  "do": [
+                    {
+                      "target": {
+                        "set": {
+                          "value": "set"
+                        }
+                      }
+                    },
+                    {
+                      "inspect": {
+                        "set": "${ $context.log }"
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        )
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(
+                new Execution(
+                    List.of("first-before", "second-before", "second-after", "first-after"),
+                    List.of()
+                )
+            );
+    }
+
+    @Test
+    void givenMultipleExtensionsWithAfterExit_thenOuterAfterSeesReplacedOutput(Workflows workflows)
+        throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "use": {
+                    "extensions": [
+                      {
+                        "outer": {
+                          "extend": "set",
+                          "when": "${ $task.name == \\"target\\" }",
+                          "after": [
+                            {
+                              "record": {
+                                "set": "${ { outerSaw: .output, outerSawRaw: .task.output } }",
+                                "export": {
+                                  "as": "${ $context + . }"
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "inner": {
+                          "extend": "set",
+                          "when": "${ $task.name == \\"target\\" }",
+                          "after": [
+                            {
+                              "replace": {
+                                "set": {
+                                  "replaced": true
+                                },
+                                "then": "exit"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  "do": [
+                    {
+                      "target": {
+                        "set": {
+                          "value": "set"
+                        }
+                      }
+                    },
+                    {
+                      "inspect": {
+                        "set": "${ { context: $context, output: . } }"
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        )
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(
+                new Execution(
+                    Map.of(
+                        "context",
+                        Map.of(
+                            "outerSaw",
+                            Map.of("replaced", true),
+                            "outerSawRaw",
+                            Map.of("value", "set")
+                        ),
+                        "output",
+                        Map.of("replaced", true)
+                    ),
+                    List.of()
+                )
+            );
+    }
+
+    @Test
+    void givenMultipleExtensionsWithAfterExits_thenInnerAfterAlreadyRanAndOutermostReplacementWins(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "use": {
+                    "extensions": [
+                      {
+                        "outer": {
+                          "extend": "set",
+                          "when": "${ $task.name == \\"target\\" }",
+                          "after": [
+                            {
+                              "record": {
+                                "set": "${ { outerSaw: .output } }",
+                                "export": {
+                                  "as": "${ $context + . }"
+                                }
+                              }
+                            },
+                            {
+                              "replace": {
+                                "set": {
+                                  "by": "outer"
+                                },
+                                "then": "exit"
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "inner": {
+                          "extend": "set",
+                          "when": "${ $task.name == \\"target\\" }",
+                          "after": [
+                            {
+                              "record": {
+                                "set": {
+                                  "innerAfter": true
+                                },
+                                "export": {
+                                  "as": "${ $context + . }"
+                                }
+                              }
+                            },
+                            {
+                              "replace": {
+                                "set": {
+                                  "by": "inner"
+                                },
+                                "then": "exit"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  "do": [
+                    {
+                      "target": {
+                        "set": {
+                          "value": "set"
+                        }
+                      }
+                    },
+                    {
+                      "inspect": {
+                        "set": "${ { context: $context, output: . } }"
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        )
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(
+                new Execution(
+                    Map.of(
+                        "context",
+                        Map.of("innerAfter", true, "outerSaw", Map.of("by", "inner")),
+                        "output",
+                        Map.of("by", "outer")
+                    ),
+                    List.of()
+                )
+            );
+    }
+
+    @Test
+    void givenMultipleExtensionsWithBeforeExit_thenInnerExtensionsAreSkippedAndOuterAfterSeesMockedOutput(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "use": {
+                    "extensions": [
+                      {
+                        "outer": {
+                          "extend": "raise",
+                          "before": [
+                            {
+                              "record": {
+                                "set": {
+                                  "outerBefore": true
+                                },
+                                "export": {
+                                  "as": "${ $context + . }"
+                                }
+                              }
+                            }
+                          ],
+                          "after": [
+                            {
+                              "record": {
+                                "set": "${ { outerSaw: .output, outerSawRaw: .task.output } }",
+                                "export": {
+                                  "as": "${ $context + . }"
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "middle": {
+                          "extend": "raise",
+                          "before": [
+                            {
+                              "mock": {
+                                "set": {
+                                  "mocked": true
+                                },
+                                "then": "exit"
+                              }
+                            }
+                          ],
+                          "after": [
+                            {
+                              "record": {
+                                "set": {
+                                  "middleAfter": true
+                                },
+                                "export": {
+                                  "as": "${ $context + . }"
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "inner": {
+                          "extend": "raise",
+                          "before": [
+                            {
+                              "record": {
+                                "set": {
+                                  "innerBefore": true
+                                },
+                                "export": {
+                                  "as": "${ $context + . }"
+                                }
+                              }
+                            }
+                          ],
+                          "after": [
+                            {
+                              "record": {
+                                "set": {
+                                  "innerAfter": true
+                                },
+                                "export": {
+                                  "as": "${ $context + . }"
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  "do": [
+                    {
+                      "target": {
+                        "raise": {
+                          "error": {
+                            "type": "https://example.com/errors/not-mocked",
+                            "status": 500
+                          }
+                        },
+                        "output": {
+                          "as": "${ { wrapped: . } }"
+                        }
+                      }
+                    },
+                    {
+                      "inspect": {
+                        "set": "${ { context: $context, output: . } }"
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        )
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(
+                new Execution(
+                    Map.of(
+                        "context",
+                        Map.of(
+                            "outerBefore",
+                            true,
+                            "outerSaw",
+                            Map.of("wrapped", Map.of("mocked", true)),
+                            "outerSawRaw",
+                            Map.of("mocked", true)
+                        ),
+                        "output",
+                        Map.of("wrapped", Map.of("mocked", true))
+                    ),
+                    List.of()
+                )
+            );
     }
 
     @Test

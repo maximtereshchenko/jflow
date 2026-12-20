@@ -18,10 +18,7 @@ public final class DefaultTryWorkflow implements TryWorkflow {
     private final ApplicationFailures applicationFailures;
 
     public DefaultTryWorkflow() {
-        this.sequentialTaskListExecution = new SequentialTaskListExecution(
-            Dependencies.INSTANCE.applicationFailures,
-            Dependencies.INSTANCE.objectMapper
-        );
+        this.sequentialTaskListExecution = Dependencies.INSTANCE.sequentialTaskListExecution;
         this.flowDirectives = Dependencies.INSTANCE.flowDirectives;
         this.smartExpressions = Dependencies.INSTANCE.smartExpressions;
         this.durations = Dependencies.INSTANCE.durations;
@@ -42,15 +39,17 @@ public final class DefaultTryWorkflow implements TryWorkflow {
         var index = 0;
         while (true) {
             try {
-                return sequentialTaskListExecution.executionResult(
-                    context,
-                    startedTaskDescriptor.reference().appendProperty("try"),
-                    specificationWorkflowId,
-                    reusableComponents,
-                    taskDefinition.getTry(),
-                    input,
-                    expressionScope
-                );
+                return sequentialTaskListExecution
+                    .executionResult(
+                        context,
+                        startedTaskDescriptor.reference().appendProperty("try"),
+                        specificationWorkflowId,
+                        reusableComponents,
+                        taskDefinition.getTry(),
+                        input,
+                        expressionScope
+                    )
+                    .withContinuePreferred(FlowCommand.CONTINUE);
             } catch (ApplicationFailure e) {
                 if (!e.getType().equals(ApplicationFailures.TYPE)) {
                     throw e;
@@ -102,26 +101,22 @@ public final class DefaultTryWorkflow implements TryWorkflow {
                 } else if (taskItems.isEmpty()) {
                     throw e;
                 } else {
-                    var executionResult = sequentialTaskListExecution.executionResult(
-                        context,
-                        startedTaskDescriptor
-                            .reference()
-                            .appendProperty("catch")
-                            .appendProperty("do"),
-                        specificationWorkflowId,
-                        reusableComponents,
-                        taskItems,
-                        input,
-                        catchScope
-                    );
-                    return new ExecutionResult(
-                        executionResult.context(),
-                        executionResult.output(),
-                        flowDirectives.propagated(
-                            executionResult.flowDirective(),
-                            tryTaskCatch.getThen()
+                    return sequentialTaskListExecution
+                        .executionResult(
+                            context,
+                            startedTaskDescriptor
+                                .reference()
+                                .appendProperty("catch")
+                                .appendProperty("do"),
+                            specificationWorkflowId,
+                            reusableComponents,
+                            taskItems,
+                            input,
+                            catchScope
                         )
-                    );
+                        .withContinuePreferred(
+                            flowDirectives.flowDirective(tryTaskCatch.getThen())
+                        );
                 }
             }
         }

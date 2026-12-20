@@ -47,7 +47,6 @@ final class SpecificationsPlugin extends SimplePlugin {
                 )
                 .registerActivitiesImplementations(
                     workflowDefinitionActivity,
-                    Dependencies.INSTANCE.smartExpressions,
                     new DefaultSetActivity(Dependencies.INSTANCE.smartExpressions),
                     new DefaultCallHttpActivity(
                         Dependencies.INSTANCE.smartExpressions,
