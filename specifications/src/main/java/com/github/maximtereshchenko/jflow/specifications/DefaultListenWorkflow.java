@@ -7,11 +7,8 @@ import io.temporal.workflow.Workflow;
 import java.util.ArrayList;
 import java.util.List;
 
-public final class DefaultListenWorkflow
-    implements TaskExecutionStrategy<ListenTask>, ListenWorkflow
-{
+public final class DefaultListenWorkflow implements ListenWorkflow {
 
-    private final TaskExecution<ListenTask> taskExecution;
     private final MultiTaskWorkflow multiTaskWorkflow;
     private final AggregationPolicy aggregationPolicy;
     private final ObjectMapper objectMapper;
@@ -19,23 +16,10 @@ public final class DefaultListenWorkflow
     private final Validation validation;
 
     public DefaultListenWorkflow() {
-        this.taskExecution = new TaskExecution<>(
-            ListenTask.class,
-            StartedTimestampSource.WORKFLOW,
-            Dependencies.INSTANCE.taskTimeoutPolicy,
-            this,
-            Dependencies.INSTANCE.smartExpressions,
-            Dependencies.INSTANCE.transformation,
-            Dependencies.INSTANCE.validation,
-            Dependencies.INSTANCE.flowDirectives,
-            Dependencies.INSTANCE.applicationFailures,
-            Dependencies.INSTANCE.objectMapper
-        );
         this.multiTaskWorkflow = new MultiTaskWorkflow(
             Dependencies.INSTANCE.synchronousExecutionPolicy,
             Dependencies.INSTANCE.applicationFailures,
-            Dependencies.INSTANCE.objectMapper,
-            Dependencies.INSTANCE.taskScheduler
+            Dependencies.INSTANCE.objectMapper
         );
         this.aggregationPolicy = Dependencies.INSTANCE.lastExecutionResultAggregationPolicy;
         this.objectMapper = Dependencies.INSTANCE.objectMapper;
@@ -122,23 +106,6 @@ public final class DefaultListenWorkflow
             currentContext,
             objectMapper.valueToTree(output),
             FlowCommand.CONTINUE
-        );
-    }
-
-    @Override
-    public ExecutionResult executionResult(
-        JsonNode context,
-        SpecificationWorkflowId specificationWorkflowId,
-        ReusableComponents reusableComponents,
-        NotStartedTaskDescriptor notStartedTaskDescriptor,
-        ExpressionScope expressionScope
-    ) {
-        return taskExecution.executionResult(
-            context,
-            specificationWorkflowId,
-            reusableComponents,
-            notStartedTaskDescriptor,
-            expressionScope
         );
     }
 

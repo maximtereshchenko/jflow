@@ -1,7 +1,6 @@
 package com.github.maximtereshchenko.jflow.specifications;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.NullNode;
 import io.serverlessworkflow.api.types.*;
 import io.temporal.activity.Activity;
@@ -12,36 +11,13 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-final class DefaultEmitActivity implements TaskExecutionStrategy<EmitTask>, EmitActivity {
+final class DefaultEmitActivity implements EmitActivity {
 
-    private final TaskExecution<EmitTask> taskExecution;
     private final SmartExpressions smartExpressions;
     private final Uris uris;
     private final String cloudEventWorkflowId;
 
-    DefaultEmitActivity(
-        NoTimeoutPolicy noTimeoutPolicy,
-        SmartExpressions smartExpressions,
-        Transformation transformation,
-        Validation validation,
-        FlowDirectives flowDirectives,
-        ApplicationFailures applicationFailures,
-        ObjectMapper objectMapper,
-        Uris uris,
-        String cloudEventWorkflowId
-    ) {
-        this.taskExecution = new TaskExecution<>(
-            EmitTask.class,
-            StartedTimestampSource.ACTIVITY,
-            noTimeoutPolicy,
-            this,
-            smartExpressions,
-            transformation,
-            validation,
-            flowDirectives,
-            applicationFailures,
-            objectMapper
-        );
+    DefaultEmitActivity(SmartExpressions smartExpressions, Uris uris, String cloudEventWorkflowId) {
         this.smartExpressions = smartExpressions;
         this.uris = uris;
         this.cloudEventWorkflowId = cloudEventWorkflowId;
@@ -98,23 +74,6 @@ final class DefaultEmitActivity implements TaskExecutionStrategy<EmitTask>, Emit
             workflowStreamClient.topic(cloudEventDescriptor.type()).publish(cloudEventDescriptor);
             return new ExecutionResult(context, input, FlowCommand.CONTINUE);
         }
-    }
-
-    @Override
-    public ExecutionResult executionResult(
-        JsonNode context,
-        SpecificationWorkflowId specificationWorkflowId,
-        ReusableComponents reusableComponents,
-        NotStartedTaskDescriptor notStartedTaskDescriptor,
-        ExpressionScope expressionScope
-    ) {
-        return taskExecution.executionResult(
-            context,
-            specificationWorkflowId,
-            reusableComponents,
-            notStartedTaskDescriptor,
-            expressionScope
-        );
     }
 
     private JsonNode data(

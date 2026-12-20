@@ -3,30 +3,16 @@ package com.github.maximtereshchenko.jflow.specifications;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.serverlessworkflow.api.types.DoTask;
 
-public final class DefaultDoWorkflow implements TaskExecutionStrategy<DoTask>, DoWorkflow {
+public final class DefaultDoWorkflow implements DoWorkflow {
 
-    private final TaskExecution<DoTask> taskExecution;
     private final AggregationPolicy aggregationPolicy;
     private final MultiTaskWorkflow multiTaskWorkflow;
 
     public DefaultDoWorkflow() {
-        this.taskExecution = new TaskExecution<>(
-            DoTask.class,
-            StartedTimestampSource.WORKFLOW,
-            Dependencies.INSTANCE.taskTimeoutPolicy,
-            this,
-            Dependencies.INSTANCE.smartExpressions,
-            Dependencies.INSTANCE.transformation,
-            Dependencies.INSTANCE.validation,
-            Dependencies.INSTANCE.flowDirectives,
-            Dependencies.INSTANCE.applicationFailures,
-            Dependencies.INSTANCE.objectMapper
-        );
         this.multiTaskWorkflow = new MultiTaskWorkflow(
             Dependencies.INSTANCE.synchronousExecutionPolicy,
             Dependencies.INSTANCE.applicationFailures,
-            Dependencies.INSTANCE.objectMapper,
-            Dependencies.INSTANCE.taskScheduler
+            Dependencies.INSTANCE.objectMapper
         );
         this.aggregationPolicy = Dependencies.INSTANCE.lastExecutionResultAggregationPolicy;
     }
@@ -50,23 +36,6 @@ public final class DefaultDoWorkflow implements TaskExecutionStrategy<DoTask>, D
             input,
             expressionScope,
             aggregationPolicy
-        );
-    }
-
-    @Override
-    public ExecutionResult executionResult(
-        JsonNode context,
-        SpecificationWorkflowId specificationWorkflowId,
-        ReusableComponents reusableComponents,
-        NotStartedTaskDescriptor notStartedTaskDescriptor,
-        ExpressionScope expressionScope
-    ) {
-        return taskExecution.executionResult(
-            context,
-            specificationWorkflowId,
-            reusableComponents,
-            notStartedTaskDescriptor,
-            expressionScope
         );
     }
 }

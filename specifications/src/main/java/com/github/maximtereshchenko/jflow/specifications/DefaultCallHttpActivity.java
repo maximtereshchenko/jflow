@@ -19,40 +19,23 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-final class DefaultCallHttpActivity implements TaskExecutionStrategy<CallHTTP>, CallHttpActivity {
+final class DefaultCallHttpActivity implements CallHttpActivity {
 
-    private final TaskExecution<CallHTTP> taskExecution;
     private final SmartExpressions smartExpressions;
     private final ApplicationFailures applicationFailures;
     private final ObjectMapper objectMapper;
     private final Uris uris;
 
     DefaultCallHttpActivity(
-        NoTimeoutPolicy noTimeoutPolicy,
         SmartExpressions smartExpressions,
-        Transformation transformation,
-        Validation validation,
-        FlowDirectives flowDirectives,
         ApplicationFailures applicationFailures,
         ObjectMapper objectMapper,
         Uris uris
     ) {
-        this.taskExecution = new TaskExecution<>(
-            CallHTTP.class,
-            StartedTimestampSource.ACTIVITY,
-            noTimeoutPolicy,
-            this,
-            smartExpressions,
-            transformation,
-            validation,
-            flowDirectives,
-            applicationFailures,
-            objectMapper
-        );
         this.smartExpressions = smartExpressions;
-        this.uris = uris;
         this.applicationFailures = applicationFailures;
         this.objectMapper = objectMapper;
+        this.uris = uris;
     }
 
     @Override
@@ -84,23 +67,6 @@ final class DefaultCallHttpActivity implements TaskExecutionStrategy<CallHTTP>, 
             httpArguments,
             httpResponse,
             httpRequest
-        );
-    }
-
-    @Override
-    public ExecutionResult executionResult(
-        JsonNode context,
-        SpecificationWorkflowId specificationWorkflowId,
-        ReusableComponents reusableComponents,
-        NotStartedTaskDescriptor notStartedTaskDescriptor,
-        ExpressionScope expressionScope
-    ) {
-        return taskExecution.executionResult(
-            context,
-            specificationWorkflowId,
-            reusableComponents,
-            notStartedTaskDescriptor,
-            expressionScope
         );
     }
 

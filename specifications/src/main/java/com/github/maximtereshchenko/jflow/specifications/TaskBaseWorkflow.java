@@ -1,16 +1,19 @@
 package com.github.maximtereshchenko.jflow.specifications;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import io.serverlessworkflow.api.types.TaskBase;
+import io.serverlessworkflow.api.types.Task;
+import io.temporal.workflow.WorkflowInterface;
+import io.temporal.workflow.WorkflowMethod;
 
-interface TaskExecutionStrategy<T extends TaskBase> {
+@WorkflowInterface
+public interface TaskBaseWorkflow {
+    @WorkflowMethod
     ExecutionResult executionResult(
         JsonNode context,
         SpecificationWorkflowId specificationWorkflowId,
         ReusableComponents reusableComponents,
-        T taskDefinition,
-        StartedTaskDescriptor startedTaskDescriptor,
-        JsonNode input,
+        NotStartedTaskDescriptor notStartedTaskDescriptor,
+        Task task,
         ExpressionScope expressionScope
     );
 }

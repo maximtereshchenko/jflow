@@ -6,34 +6,20 @@ import io.serverlessworkflow.api.types.ForTask;
 import io.serverlessworkflow.api.types.ForTaskConfiguration;
 import java.util.List;
 
-public final class DefaultForWorkflow implements TaskExecutionStrategy<ForTask>, ForWorkflow {
+public final class DefaultForWorkflow implements ForWorkflow {
 
-    private final TaskExecution<ForTask> taskExecution;
     private final AggregationPolicy aggregationPolicy;
     private final MultiTaskWorkflow multiTaskWorkflow;
     private final ObjectMapper objectMapper;
     private final SmartExpressions smartExpressions;
 
     public DefaultForWorkflow() {
-        this.taskExecution = new TaskExecution<>(
-            ForTask.class,
-            StartedTimestampSource.WORKFLOW,
-            Dependencies.INSTANCE.taskTimeoutPolicy,
-            this,
-            Dependencies.INSTANCE.smartExpressions,
-            Dependencies.INSTANCE.transformation,
-            Dependencies.INSTANCE.validation,
-            Dependencies.INSTANCE.flowDirectives,
-            Dependencies.INSTANCE.applicationFailures,
-            Dependencies.INSTANCE.objectMapper
-        );
         this.smartExpressions = Dependencies.INSTANCE.smartExpressions;
         this.objectMapper = Dependencies.INSTANCE.objectMapper;
         this.multiTaskWorkflow = new MultiTaskWorkflow(
             Dependencies.INSTANCE.synchronousExecutionPolicy,
             Dependencies.INSTANCE.applicationFailures,
-            Dependencies.INSTANCE.objectMapper,
-            Dependencies.INSTANCE.taskScheduler
+            Dependencies.INSTANCE.objectMapper
         );
         this.aggregationPolicy = Dependencies.INSTANCE.lastExecutionResultAggregationPolicy;
     }
@@ -80,23 +66,6 @@ public final class DefaultForWorkflow implements TaskExecutionStrategy<ForTask>,
             }
         }
         return executionResult;
-    }
-
-    @Override
-    public ExecutionResult executionResult(
-        JsonNode context,
-        SpecificationWorkflowId specificationWorkflowId,
-        ReusableComponents reusableComponents,
-        NotStartedTaskDescriptor notStartedTaskDescriptor,
-        ExpressionScope expressionScope
-    ) {
-        return taskExecution.executionResult(
-            context,
-            specificationWorkflowId,
-            reusableComponents,
-            notStartedTaskDescriptor,
-            expressionScope
-        );
     }
 
     private List<JsonNode> items(

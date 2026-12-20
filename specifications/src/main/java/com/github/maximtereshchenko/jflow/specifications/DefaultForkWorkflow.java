@@ -3,35 +3,21 @@ package com.github.maximtereshchenko.jflow.specifications;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.serverlessworkflow.api.types.ForkTask;
 
-public final class DefaultForkWorkflow implements TaskExecutionStrategy<ForkTask>, ForkWorkflow {
+public final class DefaultForkWorkflow implements ForkWorkflow {
 
-    private final TaskExecution<ForkTask> taskExecution;
+    private final MultiTaskWorkflow multiTaskWorkflow;
     private final ArrayAggregationPolicy arrayAggregationPolicy;
     private final FirstExecutionResultAggregationPolicy firstExecutionResultAggregationPolicy;
-    private final MultiTaskWorkflow multiTaskWorkflow;
 
     public DefaultForkWorkflow() {
-        this.taskExecution = new TaskExecution<>(
-            ForkTask.class,
-            StartedTimestampSource.WORKFLOW,
-            Dependencies.INSTANCE.taskTimeoutPolicy,
-            this,
-            Dependencies.INSTANCE.smartExpressions,
-            Dependencies.INSTANCE.transformation,
-            Dependencies.INSTANCE.validation,
-            Dependencies.INSTANCE.flowDirectives,
-            Dependencies.INSTANCE.applicationFailures,
-            Dependencies.INSTANCE.objectMapper
-        );
         this.multiTaskWorkflow = new MultiTaskWorkflow(
             Dependencies.INSTANCE.asynchronousExecutionPolicy,
             Dependencies.INSTANCE.applicationFailures,
-            Dependencies.INSTANCE.objectMapper,
-            Dependencies.INSTANCE.taskScheduler
+            Dependencies.INSTANCE.objectMapper
         );
+        this.arrayAggregationPolicy = Dependencies.INSTANCE.arrayAggregationPolicy;
         this.firstExecutionResultAggregationPolicy =
             Dependencies.INSTANCE.firstExecutionResultAggregationPolicy;
-        this.arrayAggregationPolicy = Dependencies.INSTANCE.arrayAggregationPolicy;
     }
 
     @Override
@@ -53,23 +39,6 @@ public final class DefaultForkWorkflow implements TaskExecutionStrategy<ForkTask
             input,
             expressionScope,
             aggregationPolicy(taskDefinition)
-        );
-    }
-
-    @Override
-    public ExecutionResult executionResult(
-        JsonNode context,
-        SpecificationWorkflowId specificationWorkflowId,
-        ReusableComponents reusableComponents,
-        NotStartedTaskDescriptor notStartedTaskDescriptor,
-        ExpressionScope expressionScope
-    ) {
-        return taskExecution.executionResult(
-            context,
-            specificationWorkflowId,
-            reusableComponents,
-            notStartedTaskDescriptor,
-            expressionScope
         );
     }
 

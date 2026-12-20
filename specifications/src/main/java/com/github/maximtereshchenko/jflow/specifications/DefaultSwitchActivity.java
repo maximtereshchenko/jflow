@@ -1,55 +1,16 @@
 package com.github.maximtereshchenko.jflow.specifications;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.serverlessworkflow.api.types.SwitchTask;
 
-final class DefaultSwitchActivity implements TaskExecutionStrategy<SwitchTask>, SwitchActivity {
+final class DefaultSwitchActivity implements SwitchActivity {
 
-    private final TaskExecution<SwitchTask> taskExecution;
     private final SmartExpressions smartExpressions;
     private final FlowDirectives flowDirectives;
 
-    DefaultSwitchActivity(
-        NoTimeoutPolicy noTimeoutPolicy,
-        SmartExpressions smartExpressions,
-        Transformation transformation,
-        Validation validation,
-        FlowDirectives flowDirectives,
-        ApplicationFailures applicationFailures,
-        ObjectMapper objectMapper
-    ) {
-        this.taskExecution = new TaskExecution<>(
-            SwitchTask.class,
-            StartedTimestampSource.ACTIVITY,
-            noTimeoutPolicy,
-            this,
-            smartExpressions,
-            transformation,
-            validation,
-            flowDirectives,
-            applicationFailures,
-            objectMapper
-        );
+    DefaultSwitchActivity(SmartExpressions smartExpressions, FlowDirectives flowDirectives) {
         this.smartExpressions = smartExpressions;
         this.flowDirectives = flowDirectives;
-    }
-
-    @Override
-    public ExecutionResult executionResult(
-        JsonNode context,
-        SpecificationWorkflowId specificationWorkflowId,
-        ReusableComponents reusableComponents,
-        NotStartedTaskDescriptor notStartedTaskDescriptor,
-        ExpressionScope expressionScope
-    ) {
-        return taskExecution.executionResult(
-            context,
-            specificationWorkflowId,
-            reusableComponents,
-            notStartedTaskDescriptor,
-            expressionScope
-        );
     }
 
     @Override

@@ -4,30 +4,14 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.serverlessworkflow.api.types.CallFunction;
 import io.serverlessworkflow.api.types.FunctionArguments;
+import io.temporal.workflow.Workflow;
 
-public final class DefaultCallFunctionWorkflow
-    implements TaskExecutionStrategy<CallFunction>, CallFunctionWorkflow
-{
+public final class DefaultCallFunctionWorkflow implements CallFunctionWorkflow {
 
-    private final TaskExecution<CallFunction> taskExecution;
-    private final TaskScheduler taskScheduler;
     private final ObjectMapper objectMapper;
     private final SmartExpressions smartExpressions;
 
     public DefaultCallFunctionWorkflow() {
-        this.taskExecution = new TaskExecution<>(
-            CallFunction.class,
-            StartedTimestampSource.WORKFLOW,
-            Dependencies.INSTANCE.taskTimeoutPolicy,
-            this,
-            Dependencies.INSTANCE.smartExpressions,
-            Dependencies.INSTANCE.transformation,
-            Dependencies.INSTANCE.validation,
-            Dependencies.INSTANCE.flowDirectives,
-            Dependencies.INSTANCE.applicationFailures,
-            Dependencies.INSTANCE.objectMapper
-        );
-        this.taskScheduler = Dependencies.INSTANCE.taskScheduler;
         this.objectMapper = Dependencies.INSTANCE.objectMapper;
         this.smartExpressions = Dependencies.INSTANCE.smartExpressions;
     }
@@ -43,7 +27,7 @@ public final class DefaultCallFunctionWorkflow
         ExpressionScope expressionScope
     ) {
         var task = reusableComponents.tasks().get(taskDefinition.getCall());
-        return taskScheduler.executionResult(
+        return Workflow.newChildWorkflowStub(TaskBaseWorkflow.class).executionResult(
             context,
             specificationWorkflowId,
             reusableComponents,
@@ -54,23 +38,6 @@ public final class DefaultCallFunctionWorkflow
                 input(startedTaskDescriptor, taskDefinition.getWith(), input, expressionScope)
             ),
             task,
-            expressionScope
-        );
-    }
-
-    @Override
-    public ExecutionResult executionResult(
-        JsonNode context,
-        SpecificationWorkflowId specificationWorkflowId,
-        ReusableComponents reusableComponents,
-        NotStartedTaskDescriptor notStartedTaskDescriptor,
-        ExpressionScope expressionScope
-    ) {
-        return taskExecution.executionResult(
-            context,
-            specificationWorkflowId,
-            reusableComponents,
-            notStartedTaskDescriptor,
             expressionScope
         );
     }

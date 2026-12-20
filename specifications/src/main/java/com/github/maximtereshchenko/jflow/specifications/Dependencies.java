@@ -19,16 +19,13 @@ enum Dependencies {
     final FirstExecutionResultAggregationPolicy firstExecutionResultAggregationPolicy;
     final FlowDirectives flowDirectives;
     final LastExecutionResultAggregationPolicy lastExecutionResultAggregationPolicy;
-    final NoTimeoutPolicy noTimeoutPolicy;
     final ObjectMapper objectMapper;
     final SmartExpressions smartExpressions;
     final SynchronousExecutionPolicy synchronousExecutionPolicy;
-    final TaskTimeoutPolicy taskTimeoutPolicy;
     final Timeouts timeouts;
     final Transformation transformation;
     final Uris uris;
     final Validation validation;
-    final TaskScheduler taskScheduler;
 
     Dependencies() {
         this.objectMapper = WorkflowFormat.JSON.mapper()
@@ -40,7 +37,6 @@ enum Dependencies {
                     .addSerializer(new JsonPointerSerializer())
                     .addDeserializer(FlowDirective.class, new FlowDirectiveDeserializer())
             );
-        this.noTimeoutPolicy = new NoTimeoutPolicy();
         this.activityOptions = ActivityOptions.newBuilder()
             .setStartToCloseTimeout(Duration.ofSeconds(Integer.MAX_VALUE))
             .setRetryOptions(RetryOptions.newBuilder().setMaximumAttempts(1).build())
@@ -61,7 +57,5 @@ enum Dependencies {
         this.validation = new Validation(applicationFailures, objectMapper);
         this.durations = new Durations(smartExpressions, applicationFailures);
         this.timeouts = new Timeouts(durations, applicationFailures);
-        this.taskTimeoutPolicy = new TaskTimeoutPolicy(timeouts);
-        this.taskScheduler = new TaskScheduler(durations, activityOptions, applicationFailures);
     }
 }

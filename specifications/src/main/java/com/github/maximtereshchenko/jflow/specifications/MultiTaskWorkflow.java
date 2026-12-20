@@ -5,30 +5,30 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.serverlessworkflow.api.types.Task;
 import io.serverlessworkflow.api.types.TaskItem;
+import io.temporal.failure.ApplicationFailure;
+import io.temporal.failure.TemporalFailure;
 import io.temporal.workflow.Async;
 import io.temporal.workflow.Promise;
 import io.temporal.workflow.Workflow;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalInt;
+import java.util.function.Supplier;
 
 final class MultiTaskWorkflow {
 
     private final ExecutionPolicy executionPolicy;
     private final ApplicationFailures applicationFailures;
     private final ObjectMapper objectMapper;
-    private final TaskScheduler taskScheduler;
 
     MultiTaskWorkflow(
         ExecutionPolicy executionPolicy,
         ApplicationFailures applicationFailures,
-        ObjectMapper objectMapper,
-        TaskScheduler taskScheduler
+        ObjectMapper objectMapper
     ) {
         this.executionPolicy = executionPolicy;
         this.applicationFailures = applicationFailures;
         this.objectMapper = objectMapper;
-        this.taskScheduler = taskScheduler;
     }
 
     ExecutionResult executionResult(
@@ -156,16 +156,34 @@ final class MultiTaskWorkflow {
         ExpressionScope expressionScope
     ) {
         return Async.function(() ->
-            taskScheduler.executionResult(
-                executionResult.context(),
-                specificationWorkflowId,
-                reusableComponents,
-                notStartedTaskDescriptor,
-                task,
-                expressionScope
-                    .withContext(executionResult.context())
-                    .withInput(executionResult.output())
+            withUnwrappedApplicationFailure(() ->
+                Workflow.newChildWorkflowStub(TaskBaseWorkflow.class).executionResult(
+                    executionResult.context(),
+                    specificationWorkflowId,
+                    reusableComponents,
+                    notStartedTaskDescriptor,
+                    task,
+                    expressionScope
+                        .withContext(executionResult.context())
+                        .withInput(executionResult.output())
+                )
             )
         );
+    }
+
+    private ExecutionResult withUnwrappedApplicationFailure(Supplier<ExecutionResult> supplier) {
+        try {
+            return supplier.get();
+        } catch (TemporalFailure e) {
+            for (var cause = e.getCause(); cause != null; cause = cause.getCause()) {
+                if (
+                    cause instanceof ApplicationFailure applicationFailure &&
+                    applicationFailure.getType().equals(ApplicationFailures.TYPE)
+                ) {
+                    throw applicationFailure;
+                }
+            }
+            throw e;
+        }
     }
 }

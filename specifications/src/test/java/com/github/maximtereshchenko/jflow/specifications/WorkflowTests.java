@@ -2706,7 +2706,7 @@ final class WorkflowTests {
                         408,
                         JsonPointer.compile("/do/0/slowWait"),
                         "Operation timed out",
-                        "Task 'slowWait' timed out"
+                        "Operation timed out after 'PT1S'"
                     )
                 );
         }

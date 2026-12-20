@@ -1,6 +1,7 @@
 package com.github.maximtereshchenko.jflow.specifications;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import io.serverlessworkflow.api.types.SwitchTask;
 import io.temporal.activity.ActivityInterface;
 import io.temporal.activity.ActivityMethod;
 
@@ -11,7 +12,9 @@ public interface SwitchActivity {
         JsonNode context,
         SpecificationWorkflowId specificationWorkflowId,
         ReusableComponents reusableComponents,
-        NotStartedTaskDescriptor notStartedTaskDescriptor,
+        SwitchTask taskDefinition,
+        StartedTaskDescriptor startedTaskDescriptor,
+        JsonNode input,
         ExpressionScope expressionScope
     );
 }

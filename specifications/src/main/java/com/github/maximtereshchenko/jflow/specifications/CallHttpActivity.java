@@ -1,6 +1,7 @@
 package com.github.maximtereshchenko.jflow.specifications;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import io.serverlessworkflow.api.types.CallHTTP;
 import io.temporal.activity.ActivityInterface;
 import io.temporal.activity.ActivityMethod;
 
@@ -11,7 +12,9 @@ public interface CallHttpActivity {
         JsonNode context,
         SpecificationWorkflowId specificationWorkflowId,
         ReusableComponents reusableComponents,
-        NotStartedTaskDescriptor notStartedTaskDescriptor,
+        CallHTTP taskDefinition,
+        StartedTaskDescriptor startedTaskDescriptor,
+        JsonNode input,
         ExpressionScope expressionScope
     );
 }

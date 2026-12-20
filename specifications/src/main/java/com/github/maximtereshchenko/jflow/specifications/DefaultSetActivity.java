@@ -1,53 +1,14 @@
 package com.github.maximtereshchenko.jflow.specifications;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import io.serverlessworkflow.api.types.SetTask;
 
-final class DefaultSetActivity implements TaskExecutionStrategy<SetTask>, SetActivity {
+final class DefaultSetActivity implements SetActivity {
 
-    private final TaskExecution<SetTask> taskExecution;
     private final SmartExpressions smartExpressions;
 
-    DefaultSetActivity(
-        NoTimeoutPolicy noTimeoutPolicy,
-        SmartExpressions smartExpressions,
-        Transformation transformation,
-        Validation validation,
-        FlowDirectives flowDirectives,
-        ApplicationFailures applicationFailures,
-        ObjectMapper objectMapper
-    ) {
-        this.taskExecution = new TaskExecution<>(
-            SetTask.class,
-            StartedTimestampSource.ACTIVITY,
-            noTimeoutPolicy,
-            this,
-            smartExpressions,
-            transformation,
-            validation,
-            flowDirectives,
-            applicationFailures,
-            objectMapper
-        );
+    DefaultSetActivity(SmartExpressions smartExpressions) {
         this.smartExpressions = smartExpressions;
-    }
-
-    @Override
-    public ExecutionResult executionResult(
-        JsonNode context,
-        SpecificationWorkflowId specificationWorkflowId,
-        ReusableComponents reusableComponents,
-        NotStartedTaskDescriptor notStartedTaskDescriptor,
-        ExpressionScope expressionScope
-    ) {
-        return taskExecution.executionResult(
-            context,
-            specificationWorkflowId,
-            reusableComponents,
-            notStartedTaskDescriptor,
-            expressionScope
-        );
     }
 
     @Override

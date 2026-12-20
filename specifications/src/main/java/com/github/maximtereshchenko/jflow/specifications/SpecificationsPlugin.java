@@ -35,6 +35,7 @@ final class SpecificationsPlugin extends SimplePlugin {
                             .setDefaultActivityOptions(Dependencies.INSTANCE.activityOptions)
                             .build(),
                         SpecificationWorkflow.class,
+                        DefaultTaskBaseWorkflow.class,
                         DefaultWaitWorkflow.class,
                         DefaultDoWorkflow.class,
                         DefaultForWorkflow.class,
@@ -47,52 +48,24 @@ final class SpecificationsPlugin extends SimplePlugin {
                 .registerActivitiesImplementations(
                     workflowDefinitionActivity,
                     Dependencies.INSTANCE.smartExpressions,
-                    new DefaultSetActivity(
-                        Dependencies.INSTANCE.noTimeoutPolicy,
-                        Dependencies.INSTANCE.smartExpressions,
-                        Dependencies.INSTANCE.transformation,
-                        Dependencies.INSTANCE.validation,
-                        Dependencies.INSTANCE.flowDirectives,
-                        Dependencies.INSTANCE.applicationFailures,
-                        Dependencies.INSTANCE.objectMapper
-                    ),
+                    new DefaultSetActivity(Dependencies.INSTANCE.smartExpressions),
                     new DefaultCallHttpActivity(
-                        Dependencies.INSTANCE.noTimeoutPolicy,
                         Dependencies.INSTANCE.smartExpressions,
-                        Dependencies.INSTANCE.transformation,
-                        Dependencies.INSTANCE.validation,
-                        Dependencies.INSTANCE.flowDirectives,
                         Dependencies.INSTANCE.applicationFailures,
                         Dependencies.INSTANCE.objectMapper,
                         Dependencies.INSTANCE.uris
                     ),
                     new DefaultSwitchActivity(
-                        Dependencies.INSTANCE.noTimeoutPolicy,
                         Dependencies.INSTANCE.smartExpressions,
-                        Dependencies.INSTANCE.transformation,
-                        Dependencies.INSTANCE.validation,
-                        Dependencies.INSTANCE.flowDirectives,
-                        Dependencies.INSTANCE.applicationFailures,
-                        Dependencies.INSTANCE.objectMapper
+                        Dependencies.INSTANCE.flowDirectives
                     ),
                     new DefaultRaiseActivity(
-                        Dependencies.INSTANCE.noTimeoutPolicy,
                         Dependencies.INSTANCE.smartExpressions,
-                        Dependencies.INSTANCE.transformation,
-                        Dependencies.INSTANCE.validation,
-                        Dependencies.INSTANCE.flowDirectives,
                         Dependencies.INSTANCE.applicationFailures,
-                        Dependencies.INSTANCE.objectMapper,
                         Dependencies.INSTANCE.uris
                     ),
                     new DefaultEmitActivity(
-                        Dependencies.INSTANCE.noTimeoutPolicy,
                         Dependencies.INSTANCE.smartExpressions,
-                        Dependencies.INSTANCE.transformation,
-                        Dependencies.INSTANCE.validation,
-                        Dependencies.INSTANCE.flowDirectives,
-                        Dependencies.INSTANCE.applicationFailures,
-                        Dependencies.INSTANCE.objectMapper,
                         Dependencies.INSTANCE.uris,
                         cloudEventWorkflowId
                     ),

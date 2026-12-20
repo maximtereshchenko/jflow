@@ -1,6 +1,7 @@
 package com.github.maximtereshchenko.jflow.specifications;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import io.serverlessworkflow.api.types.WaitTask;
 import io.temporal.workflow.WorkflowInterface;
 import io.temporal.workflow.WorkflowMethod;
 
@@ -11,7 +12,9 @@ public interface WaitWorkflow {
         JsonNode context,
         SpecificationWorkflowId specificationWorkflowId,
         ReusableComponents reusableComponents,
-        NotStartedTaskDescriptor notStartedTaskDescriptor,
+        WaitTask taskDefinition,
+        StartedTaskDescriptor startedTaskDescriptor,
+        JsonNode input,
         ExpressionScope expressionScope
     );
 }

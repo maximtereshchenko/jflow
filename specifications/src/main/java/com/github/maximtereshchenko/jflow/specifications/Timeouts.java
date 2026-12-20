@@ -2,7 +2,9 @@ package com.github.maximtereshchenko.jflow.specifications;
 
 import io.serverlessworkflow.api.types.Timeout;
 import io.serverlessworkflow.types.Errors;
-import io.temporal.failure.*;
+import io.temporal.failure.ApplicationFailure;
+import io.temporal.failure.CanceledFailure;
+import io.temporal.failure.TemporalFailure;
 import io.temporal.workflow.Workflow;
 import java.time.Duration;
 import java.util.Optional;

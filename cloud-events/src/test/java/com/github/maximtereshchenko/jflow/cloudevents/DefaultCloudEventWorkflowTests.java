@@ -27,7 +27,7 @@ final class DefaultCloudEventWorkflowTests {
         ArgumentCaptor.captor();
     private final MockedStatic<Workflow> workflow = mockStatic();
     private final MockedStatic<WorkflowStream> workflowStreams = mockStatic();
-    private CloudEventWorkflow cloudEventWorkflow;
+    private final CloudEventWorkflow cloudEventWorkflow = new DefaultCloudEventWorkflow();
 
     @Test
     void givenContinueAsNewNotSuggested_thenWorkflowKeepsWaiting() {
@@ -71,7 +71,6 @@ final class DefaultCloudEventWorkflowTests {
         workflowStreams
             .when(() -> WorkflowStream.newInstance(any(WorkflowStreamState.class)))
             .thenReturn(workflowStream);
-        cloudEventWorkflow = new DefaultCloudEventWorkflow(initialState);
     }
 
     private WorkflowStreamState state(long baseOffset, int size) {

@@ -10,9 +10,8 @@ import java.util.Optional;
 import java.util.Random;
 import java.util.stream.IntStream;
 
-public final class DefaultTryWorkflow implements TaskExecutionStrategy<TryTask>, TryWorkflow {
+public final class DefaultTryWorkflow implements TryWorkflow {
 
-    private final TaskExecution<TryTask> taskExecution;
     private final AggregationPolicy aggregationPolicy;
     private final ApplicationFailures applicationFailures;
     private final Durations durations;
@@ -22,23 +21,10 @@ public final class DefaultTryWorkflow implements TaskExecutionStrategy<TryTask>,
     private final SmartExpressions smartExpressions;
 
     public DefaultTryWorkflow() {
-        this.taskExecution = new TaskExecution<>(
-            TryTask.class,
-            StartedTimestampSource.WORKFLOW,
-            Dependencies.INSTANCE.taskTimeoutPolicy,
-            this,
-            Dependencies.INSTANCE.smartExpressions,
-            Dependencies.INSTANCE.transformation,
-            Dependencies.INSTANCE.validation,
-            Dependencies.INSTANCE.flowDirectives,
-            Dependencies.INSTANCE.applicationFailures,
-            Dependencies.INSTANCE.objectMapper
-        );
         this.multiTaskWorkflow = new MultiTaskWorkflow(
             Dependencies.INSTANCE.synchronousExecutionPolicy,
             Dependencies.INSTANCE.applicationFailures,
-            Dependencies.INSTANCE.objectMapper,
-            Dependencies.INSTANCE.taskScheduler
+            Dependencies.INSTANCE.objectMapper
         );
         this.aggregationPolicy = Dependencies.INSTANCE.lastExecutionResultAggregationPolicy;
         this.flowDirectives = Dependencies.INSTANCE.flowDirectives;
@@ -46,23 +32,6 @@ public final class DefaultTryWorkflow implements TaskExecutionStrategy<TryTask>,
         this.durations = Dependencies.INSTANCE.durations;
         this.applicationFailures = Dependencies.INSTANCE.applicationFailures;
         this.random = Workflow.newRandom();
-    }
-
-    @Override
-    public ExecutionResult executionResult(
-        JsonNode context,
-        SpecificationWorkflowId specificationWorkflowId,
-        ReusableComponents reusableComponents,
-        NotStartedTaskDescriptor notStartedTaskDescriptor,
-        ExpressionScope expressionScope
-    ) {
-        return taskExecution.executionResult(
-            context,
-            specificationWorkflowId,
-            reusableComponents,
-            notStartedTaskDescriptor,
-            expressionScope
-        );
     }
 
     @Override
