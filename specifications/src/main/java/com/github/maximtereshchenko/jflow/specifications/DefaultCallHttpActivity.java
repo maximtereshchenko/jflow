@@ -25,17 +25,20 @@ final class DefaultCallHttpActivity implements CallHttpActivity {
     private final ApplicationFailures applicationFailures;
     private final ObjectMapper objectMapper;
     private final Uris uris;
+    private final Authentication authentication;
 
     DefaultCallHttpActivity(
         SmartExpressions smartExpressions,
         ApplicationFailures applicationFailures,
         ObjectMapper objectMapper,
-        Uris uris
+        Uris uris,
+        Authentication authentication
     ) {
         this.smartExpressions = smartExpressions;
         this.applicationFailures = applicationFailures;
         this.objectMapper = objectMapper;
         this.uris = uris;
+        this.authentication = authentication;
     }
 
     @Override
@@ -50,24 +53,34 @@ final class DefaultCallHttpActivity implements CallHttpActivity {
     ) {
         var httpArguments = taskDefinition.getWith();
         var httpRequest = httpRequest(startedTaskDescriptor, httpArguments, input, expressionScope);
-        var httpResponse = httpResponse(startedTaskDescriptor, httpRequest, httpArguments);
-        if (httpResponse.statusCode() < 200 || httpResponse.statusCode() > 299) {
-            throw applicationFailures.applicationFailure(
-                new ErrorDescriptor(
-                    Errors.COMMUNICATION,
-                    startedTaskDescriptor,
-                    "Request failed",
-                    "Request '%s' failed with response '%s'".formatted(httpRequest, httpResponse)
-                )
+        try (var httpClient = httpClient(httpArguments)) {
+            var httpResponse = httpResponse(
+                startedTaskDescriptor,
+                httpClient,
+                httpRequest,
+                HttpResponse.BodyHandlers.ofByteArray()
+            );
+            if (httpResponse.statusCode() < 200 || httpResponse.statusCode() > 299) {
+                throw applicationFailures.applicationFailure(
+                    new ErrorDescriptor(
+                        Errors.COMMUNICATION,
+                        startedTaskDescriptor,
+                        "Request failed",
+                        "Request '%s' failed with response '%s'".formatted(
+                            httpRequest,
+                            httpResponse
+                        )
+                    )
+                );
+            }
+            return executionResult(
+                startedTaskDescriptor,
+                context,
+                httpArguments,
+                httpResponse,
+                httpRequest
             );
         }
-        return executionResult(
-            startedTaskDescriptor,
-            context,
-            httpArguments,
-            httpResponse,
-            httpRequest
-        );
     }
 
     private JsonNode base64Encoded(HttpResponse<byte[]> httpResponse) {
@@ -151,7 +164,7 @@ final class DefaultCallHttpActivity implements CallHttpActivity {
         }
     }
 
-    private ApplicationFailure connectionFailure(
+    private ApplicationFailure communicationFailure(
         StartedTaskDescriptor startedTaskDescriptor,
         HttpRequest httpRequest,
         Exception cause
@@ -280,17 +293,29 @@ final class DefaultCallHttpActivity implements CallHttpActivity {
         JsonNode input,
         ExpressionScope expressionScope
     ) {
+        var body = body(startedTaskDescriptor, httpArguments.getBody(), input, expressionScope);
         var builder = HttpRequest.newBuilder()
-            .method(
-                httpArguments.getMethod(),
-                HttpRequest.BodyPublishers.ofByteArray(
-                    body(startedTaskDescriptor, httpArguments.getBody(), input, expressionScope)
-                )
-            )
+            .method(httpArguments.getMethod(), HttpRequest.BodyPublishers.ofByteArray(body))
             .uri(uri(startedTaskDescriptor, httpArguments, input, expressionScope));
-        return headers(startedTaskDescriptor, httpArguments.getHeaders(), input, expressionScope)
+        builder = headers(startedTaskDescriptor, httpArguments.getHeaders(), input, expressionScope)
             .map(builder::headers)
-            .orElse(builder)
+            .orElse(builder);
+        var endpoint = httpArguments.getEndpoint();
+        if (endpoint == null) {
+            return builder.build();
+        }
+        var endpointConfiguration = endpoint.getEndpointConfiguration();
+        if (endpointConfiguration == null) {
+            return builder.build();
+        }
+        return authentication
+            .authenticated(
+                startedTaskDescriptor,
+                builder,
+                body,
+                endpointConfiguration.getAuthentication(),
+                input
+            )
             .build();
     }
 
@@ -302,18 +327,19 @@ final class DefaultCallHttpActivity implements CallHttpActivity {
         );
     }
 
-    private HttpResponse<byte[]> httpResponse(
+    private <T> HttpResponse<T> httpResponse(
         StartedTaskDescriptor startedTaskDescriptor,
+        HttpClient httpClient,
         HttpRequest httpRequest,
-        HTTPArguments httpArguments
+        HttpResponse.BodyHandler<T> bodyHandler
     ) {
-        try (var httpClient = httpClient(httpArguments)) {
-            return httpClient.send(httpRequest, HttpResponse.BodyHandlers.ofByteArray());
+        try {
+            return httpClient.send(httpRequest, bodyHandler);
         } catch (IOException e) {
-            throw connectionFailure(startedTaskDescriptor, httpRequest, e);
+            throw communicationFailure(startedTaskDescriptor, httpRequest, e);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw connectionFailure(startedTaskDescriptor, httpRequest, e);
+            throw communicationFailure(startedTaskDescriptor, httpRequest, e);
         }
     }
 

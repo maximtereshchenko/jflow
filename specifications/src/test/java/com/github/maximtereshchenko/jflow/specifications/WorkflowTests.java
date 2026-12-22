@@ -1,5 +1,6 @@
 package com.github.maximtereshchenko.jflow.specifications;
 
+import static com.github.tomakehurst.wiremock.client.WireMock.*;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.InstanceOfAssertFactories.type;
 
@@ -3955,6 +3956,7 @@ final class WorkflowTests {
             Workflows workflows,
             WireMockRuntimeInfo wireMockRuntimeInfo
         ) throws IOException {
+            stubFor(get("/wait").willReturn(aResponse().withFixedDelay(2000)));
             var execution = workflows.execution(
                 """
                 {

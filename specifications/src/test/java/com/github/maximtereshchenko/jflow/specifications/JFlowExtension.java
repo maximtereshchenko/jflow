@@ -4,7 +4,10 @@ import com.github.maximtereshchenko.jflow.cloudevents.CloudEventsPlugin;
 import io.temporal.client.WorkflowClientOptions;
 import io.temporal.testing.TestEnvironmentOptions;
 import io.temporal.testing.TestWorkflowEnvironment;
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.Random;
 import org.junit.jupiter.api.extension.*;
 
 final class JFlowExtension implements ParameterResolver, BeforeEachCallback {
@@ -20,6 +23,7 @@ final class JFlowExtension implements ParameterResolver, BeforeEachCallback {
         );
         var taskQueue = "taskQueue";
         var cloudEventWorkflowId = "cloudEvents";
+        var instant = Instant.parse("2020-01-01T00:00:00Z");
         var testWorkflowEnvironment = TestWorkflowEnvironment.newInstance(
             TestEnvironmentOptions.newBuilder()
                 .setWorkflowClientOptions(
@@ -28,12 +32,14 @@ final class JFlowExtension implements ParameterResolver, BeforeEachCallback {
                             new CloudEventsPlugin(taskQueue, cloudEventWorkflowId),
                             new SpecificationsPlugin(
                                 cloudEventWorkflowId,
-                                inMemoryWorkflowDefinitionsActivity
+                                inMemoryWorkflowDefinitionsActivity,
+                                new Random(0),
+                                Clock.fixed(instant, ZoneOffset.UTC)
                             )
                         )
                         .build()
                 )
-                .setInitialTime(Instant.parse("2020-01-01T00:00:00Z"))
+                .setInitialTime(instant)
                 .build()
         );
         testWorkflowEnvironment.newWorker(taskQueue);

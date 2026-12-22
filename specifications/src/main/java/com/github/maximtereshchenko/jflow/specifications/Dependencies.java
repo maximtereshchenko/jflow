@@ -4,14 +4,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.module.SimpleModule;
 import io.serverlessworkflow.api.WorkflowFormat;
-import io.temporal.activity.ActivityOptions;
-import io.temporal.common.RetryOptions;
-import java.time.Duration;
 
 enum Dependencies {
     INSTANCE;
 
-    final ActivityOptions activityOptions;
     final ApplicationFailures applicationFailures;
     final Durations durations;
     final FlowDirectives flowDirectives;
@@ -19,7 +15,6 @@ enum Dependencies {
     final SmartExpressions smartExpressions;
     final Timeouts timeouts;
     final Transformation transformation;
-    final Uris uris;
     final Validation validation;
     final SequentialTaskListExecution sequentialTaskListExecution;
 
@@ -33,13 +28,8 @@ enum Dependencies {
                     .addSerializer(new JsonPointerSerializer())
                     .addDeserializer(FlowDirective.class, new FlowDirectiveDeserializer())
             );
-        this.activityOptions = ActivityOptions.newBuilder()
-            .setStartToCloseTimeout(Duration.ofSeconds(Integer.MAX_VALUE))
-            .setRetryOptions(RetryOptions.newBuilder().setMaximumAttempts(1).build())
-            .build();
         this.flowDirectives = new FlowDirectives();
         this.applicationFailures = new ApplicationFailures();
-        this.uris = new Uris(applicationFailures);
         this.smartExpressions = new SmartExpressions(
             new JqExpressions(applicationFailures, objectMapper),
             applicationFailures

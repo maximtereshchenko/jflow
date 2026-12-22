@@ -6,20 +6,30 @@ import io.serverlessworkflow.api.types.*;
 import io.temporal.activity.Activity;
 import io.temporal.workflowstreams.WorkflowStreamClient;
 import java.net.URI;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.Map;
-import java.util.UUID;
 import java.util.stream.Collectors;
 
 final class DefaultEmitActivity implements EmitActivity {
 
     private final SmartExpressions smartExpressions;
     private final Uris uris;
+    private final Uuids uuids;
+    private final Clock clock;
     private final String cloudEventWorkflowId;
 
-    DefaultEmitActivity(SmartExpressions smartExpressions, Uris uris, String cloudEventWorkflowId) {
+    DefaultEmitActivity(
+        SmartExpressions smartExpressions,
+        Uris uris,
+        Uuids uuids,
+        Clock clock,
+        String cloudEventWorkflowId
+    ) {
         this.smartExpressions = smartExpressions;
         this.uris = uris;
+        this.uuids = uuids;
+        this.clock = clock;
         this.cloudEventWorkflowId = cloudEventWorkflowId;
     }
 
@@ -141,7 +151,7 @@ final class DefaultEmitActivity implements EmitActivity {
 
     private String id(String id) {
         if (id == null) {
-            return UUID.randomUUID().toString();
+            return uuids.uuidV4().toString();
         }
         return id;
     }
@@ -178,7 +188,7 @@ final class DefaultEmitActivity implements EmitActivity {
         ExpressionScope expressionScope
     ) {
         if (eventTime == null) {
-            return Instant.now();
+            return Instant.now(clock);
         }
         var expression = eventTime.getRuntimeExpression();
         if (expression != null) {

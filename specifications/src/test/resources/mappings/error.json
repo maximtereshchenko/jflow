@@ -1,8 +1,0 @@
-{
-  "request": {
-    "urlPath": "/error"
-  },
-  "response": {
-    "status": 500
-  }
-}

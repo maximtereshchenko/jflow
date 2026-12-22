@@ -1,22 +1,38 @@
 package com.github.maximtereshchenko.jflow.specifications;
 
 import io.serverlessworkflow.types.Errors;
+import io.temporal.activity.ActivityOptions;
 import io.temporal.activity.LocalActivityOptions;
+import io.temporal.common.RetryOptions;
 import io.temporal.common.SimplePlugin;
 import io.temporal.common.converter.DefaultDataConverter;
 import io.temporal.common.converter.JacksonJsonPayloadConverter;
 import io.temporal.worker.WorkflowImplementationOptions;
+import java.net.http.HttpClient;
+import java.time.Clock;
+import java.time.Duration;
+import java.util.Random;
 
 final class SpecificationsPlugin extends SimplePlugin {
 
     SpecificationsPlugin(
         String cloudEventWorkflowId,
-        WorkflowDefinitionActivity workflowDefinitionActivity
+        WorkflowDefinitionActivity workflowDefinitionActivity,
+        Random random,
+        Clock clock
     ) {
         Errors.setBasePattern("https://open-workflow-specification.org/spec/%s/errors/");
+        var startToCloseTimeout = Duration.ofSeconds(Integer.MAX_VALUE);
+        var retryOptions = RetryOptions.newBuilder().setMaximumAttempts(1).build();
         var dataConverter = DefaultDataConverter.newDefaultInstance().withPayloadConverterOverrides(
             new JacksonJsonPayloadConverter(Dependencies.INSTANCE.objectMapper)
         );
+        var uris = new Uris(Dependencies.INSTANCE.applicationFailures);
+        var uuids = new Uuids(random);
+        var activityOptions = ActivityOptions.newBuilder()
+            .setStartToCloseTimeout(startToCloseTimeout)
+            .setRetryOptions(retryOptions)
+            .build();
         super(
             SimplePlugin.newBuilder("jflow-specifications-plugin")
                 .initializeWorker((_, worker) ->
@@ -24,15 +40,11 @@ final class SpecificationsPlugin extends SimplePlugin {
                         WorkflowImplementationOptions.newBuilder()
                             .setDefaultLocalActivityOptions(
                                 LocalActivityOptions.newBuilder()
-                                    .setStartToCloseTimeout(
-                                        Dependencies.INSTANCE.activityOptions.getStartToCloseTimeout()
-                                    )
-                                    .setRetryOptions(
-                                        Dependencies.INSTANCE.activityOptions.getRetryOptions()
-                                    )
+                                    .setStartToCloseTimeout(startToCloseTimeout)
+                                    .setRetryOptions(retryOptions)
                                     .build()
                             )
-                            .setDefaultActivityOptions(Dependencies.INSTANCE.activityOptions)
+                            .setDefaultActivityOptions(activityOptions)
                             .build(),
                         SpecificationWorkflow.class,
                         DefaultTaskBaseWorkflow.class,
@@ -52,7 +64,16 @@ final class SpecificationsPlugin extends SimplePlugin {
                         Dependencies.INSTANCE.smartExpressions,
                         Dependencies.INSTANCE.applicationFailures,
                         Dependencies.INSTANCE.objectMapper,
-                        Dependencies.INSTANCE.uris
+                        uris,
+                        new Authentication(
+                            Dependencies.INSTANCE.applicationFailures,
+                            uris,
+                            uuids,
+                            Dependencies.INSTANCE.objectMapper,
+                            HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build(),
+                            random,
+                            clock
+                        )
                     ),
                     new DefaultSwitchActivity(
                         Dependencies.INSTANCE.smartExpressions,
@@ -61,17 +82,19 @@ final class SpecificationsPlugin extends SimplePlugin {
                     new DefaultRaiseActivity(
                         Dependencies.INSTANCE.smartExpressions,
                         Dependencies.INSTANCE.applicationFailures,
-                        Dependencies.INSTANCE.uris
+                        uris
                     ),
                     new DefaultEmitActivity(
                         Dependencies.INSTANCE.smartExpressions,
-                        Dependencies.INSTANCE.uris,
+                        uris,
+                        uuids,
+                        clock,
                         cloudEventWorkflowId
                     ),
                     new DefaultListenActivity(
                         Dependencies.INSTANCE.smartExpressions,
                         Dependencies.INSTANCE.applicationFailures,
-                        Dependencies.INSTANCE.uris,
+                        uris,
                         dataConverter,
                         cloudEventWorkflowId
                     )

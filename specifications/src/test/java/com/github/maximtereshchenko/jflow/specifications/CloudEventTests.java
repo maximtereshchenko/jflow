@@ -10,7 +10,6 @@ import io.temporal.failure.ApplicationFailure;
 import java.io.IOException;
 import java.net.URI;
 import java.time.Duration;
-import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -443,9 +442,7 @@ final class CloudEventTests {
                         UUID.fromString(cloudEventDescriptor.get("id").toString())
                     ).isNotNull(),
                 cloudEventDescriptor ->
-                    assertThat(
-                        Instant.parse(cloudEventDescriptor.get("time").toString())
-                    ).isNotNull()
+                    assertThat(cloudEventDescriptor).containsEntry("time", "2020-01-01T00:00:00Z")
             );
     }
 

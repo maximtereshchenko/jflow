@@ -1,11 +1,15 @@
 package com.github.maximtereshchenko.jflow.specifications;
 
+import static com.github.tomakehurst.wiremock.client.WireMock.*;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.InstanceOfAssertFactories.type;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import com.fasterxml.jackson.core.JsonPointer;
 import com.github.tomakehurst.wiremock.core.WireMockConfiguration;
 import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
+import com.github.tomakehurst.wiremock.junit5.WireMockRuntimeInfo;
+import com.github.tomakehurst.wiremock.junit5.WireMockTest;
 import io.temporal.client.WorkflowFailedException;
 import io.temporal.failure.ApplicationFailure;
 import java.io.IOException;
@@ -13,15 +17,55 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Base64;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
+import java.util.stream.Collectors;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.extension.RegisterExtension;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 @ExtendWith(JFlowExtension.class)
 final class CallHttpTaskTests {
+
+    private static List<Arguments> algorithms() {
+        return List.of(
+            arguments(
+                List.of(
+                    "MD5-sess",
+                    "MD5",
+                    "SHA-256-sess",
+                    "SHA-256",
+                    "SHA-512-256-sess",
+                    "SHA-512-256"
+                ),
+                "SHA-512-256",
+                "fd20fe11c7ffeaf69766f4f171d8fb1d3114c9565aa98c53ceddf4a27f11fb50"
+            ),
+            arguments(
+                List.of("MD5-sess", "MD5", "SHA-256-sess", "SHA-256", "SHA-512-256-sess"),
+                "SHA-512-256-sess",
+                "f45068dd5d6fc2858a2ddfa0b49b4476304e48363a83d9d6112f1ae3f0078c5f"
+            ),
+            arguments(
+                List.of("MD5-sess", "MD5", "SHA-256-sess", "SHA-256"),
+                "SHA-256",
+                "a13fecff0058798326d43bd0d5f2579373b2e216384eb286aa0e8e4f25711194"
+            ),
+            arguments(
+                List.of("MD5-sess", "MD5", "SHA-256-sess"),
+                "SHA-256-sess",
+                "eae0b83927f4ab9a8d992e0314ebe2e0b9fb4ff09463a900a3f93f655c258b33"
+            ),
+            arguments(List.of("MD5-sess", "MD5"), "MD5", "fc21850fcc7fd82a99d1b02ab7c165f1"),
+            arguments(List.of("MD5-sess"), "MD5-sess", "edcd3d60972ac04a95a7007802f1eba3")
+        );
+    }
 
     @RegisterExtension
     private final WireMockExtension wireMockExtension = WireMockExtension.newInstance()
@@ -33,7 +77,6 @@ final class CallHttpTaskTests {
     @Test
     void givenArrayVariableInUriTemplate_thenFaultsWithExpressionError(Workflows workflows)
         throws IOException {
-        var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
         assertThat(
             workflows.execution(
                 """
@@ -46,17 +89,17 @@ final class CallHttpTaskTests {
                   },
                   "do": [
                     {
-                      "callEcho": {
+                      "callHttp": {
                         "call": "http",
                         "with": {
                           "method": "get",
-                          "endpoint": "%s/echo/{items}"
+                          "endpoint": "https://example.com/{items}"
                         }
                       }
                     }
                   ]
                 }
-                """.formatted(httpBaseUrl),
+                """,
                 Map.of("items", List.of("a", "b"))
             )
         )
@@ -74,20 +117,32 @@ final class CallHttpTaskTests {
                         "https://open-workflow-specification.org/spec/1.0.0/errors/expression"
                     ),
                     400,
-                    JsonPointer.compile("/do/0/callEcho"),
+                    JsonPointer.compile("/do/0/callHttp"),
                     "Invalid URI template",
                     """
-                    Could not template URI '%s/echo/{items}' with input:
+                    Could not template URI 'https://example.com/{items}' with input:
                     {
                       "items" : [ "a", "b" ]
                     }\
-                    """.formatted(httpBaseUrl)
+                    """
                 )
             );
     }
 
     @Test
-    void givenBody_thenBodyEchoed(Workflows workflows) throws IOException {
+    void givenBody_thenBodySent(Workflows workflows) throws IOException {
+        wireMockExtension.stubFor(
+            post("/body").withRequestBody(
+                equalToJson(
+                    """
+                    {
+                      "orderId": "ord-99",
+                      "items": [1, 2, 3]
+                    }
+                    """
+                )
+            )
+        );
         assertThat(
             workflows.execution(
                 """
@@ -105,7 +160,7 @@ final class CallHttpTaskTests {
                         "with": {
                           "method": "post",
                           "endpoint": {
-                            "uri": "%s/echo"
+                            "uri": "%s/body"
                           },
                           "body": {
                             "orderId": "${ .orderId }",
@@ -121,31 +176,31 @@ final class CallHttpTaskTests {
             )
         )
             .succeedsWithin(Duration.ofSeconds(3))
-            .isEqualTo(
-                new Execution(
-                    Map.of(
-                        "method",
-                        "POST",
-                        "url",
-                        "/echo",
-                        "headers",
-                        Map.of(),
-                        "body",
-                        """
-                        {
-                          "orderId" : "ord-99",
-                          "items" : [ 1, 2, 3 ]
-                        }\
-                        """
-                    ),
-                    List.of()
-                )
-            );
+            .isEqualTo(new Execution("", List.of()));
     }
 
     @Test
-    void givenEndpointConfigurationWithExpressionUri_thenUrlEchoed(Workflows workflows)
-        throws IOException {
+    void givenClientSecretBasic_thenAccessesProtectedEndpoint(Workflows workflows)
+        throws Exception {
+        wireMockExtension.stubFor(
+            post("/oauth2/token")
+                .withFormParam("grant_type", equalTo("client_credentials"))
+                .withBasicAuth("client%3Aid", "p%40ss%3Aword")
+                .willReturn(
+                    aResponse().withBody(
+                        """
+                        {
+                          "access_token": "access-token-123",
+                          "token_type": "Bearer"
+                        }
+                        """
+                    )
+                )
+        );
+        wireMockExtension.stubFor(
+            get("/resource").withHeader("Authorization", equalTo("Bearer access-token-123"))
+        );
+        var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
         assertThat(
             workflows.execution(
                 """
@@ -158,12 +213,288 @@ final class CallHttpTaskTests {
                   },
                   "do": [
                     {
-                      "callEcho": {
+                      "callResource": {
                         "call": "http",
                         "with": {
                           "method": "get",
                           "endpoint": {
-                            "uri": "${ .url }"
+                            "uri": "%s/resource",
+                            "authentication": {
+                              "oauth2": {
+                                "authority": "%s",
+                                "grant": "client_credentials",
+                                "client": {
+                                  "id": "client:id",
+                                  "secret": "p@ss:word",
+                                  "authentication": "client_secret_basic"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+                """.formatted(httpBaseUrl, httpBaseUrl)
+            )
+        )
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution("", List.of()));
+    }
+
+    @Test
+    void givenClientSecretJwtWithClientAssertion_thenAccessesProtectedEndpoint(Workflows workflows)
+        throws Exception {
+        wireMockExtension.stubFor(
+            post("/oauth2/token")
+                .withFormParam("grant_type", equalTo("client_credentials"))
+                .withFormParam("client_id", equalTo("workflow-runtime"))
+                .withFormParam(
+                    "client_assertion_type",
+                    equalTo("urn:ietf:params:oauth:client-assertion-type:jwt-bearer")
+                )
+                .withFormParam("client_assertion", equalTo("explicit assertion"))
+                .willReturn(
+                    aResponse().withBody(
+                        """
+                        {
+                          "access_token": "access-token-123",
+                          "token_type": "Bearer"
+                        }
+                        """
+                    )
+                )
+        );
+        wireMockExtension.stubFor(
+            get("/resource").withHeader("Authorization", equalTo("Bearer access-token-123"))
+        );
+        var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "callResource": {
+                        "call": "http",
+                        "with": {
+                          "method": "get",
+                          "endpoint": {
+                            "uri": "%s/resource",
+                            "authentication": {
+                              "oauth2": {
+                                "authority": "%s",
+                                "grant": "client_credentials",
+                                "client": {
+                                  "id": "workflow-runtime",
+                                  "assertion": "explicit assertion",
+                                  "authentication": "client_secret_jwt"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+                """.formatted(httpBaseUrl, httpBaseUrl)
+            )
+        )
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution("", List.of()));
+    }
+
+    @Test
+    void givenClientSecretPost_thenAccessesProtectedEndpoint(Workflows workflows) throws Exception {
+        wireMockExtension.stubFor(
+            post("/oauth2/token")
+                .withFormParam("grant_type", equalTo("client_credentials"))
+                .withFormParam("client_id", equalTo("workflow-runtime"))
+                .withFormParam("client_secret", equalTo("secret-123"))
+                .withFormParam("scope", equalTo("read api"))
+                .withFormParam("audience", havingExactly(equalTo("runtime"), equalTo("orders")))
+                .willReturn(
+                    aResponse().withBody(
+                        """
+                        {
+                          "access_token": "access-token-123",
+                          "token_type": "Bearer"
+                        }
+                        """
+                    )
+                )
+        );
+        wireMockExtension.stubFor(
+            get("/resource").withHeader("Authorization", equalTo("Bearer access-token-123"))
+        );
+        var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "callResource": {
+                        "call": "http",
+                        "with": {
+                          "method": "get",
+                          "endpoint": {
+                            "uri": "%s/resource",
+                            "authentication": {
+                              "oauth2": {
+                                "authority": "%s",
+                                "grant": "client_credentials",
+                                "client": {
+                                  "id": "workflow-runtime",
+                                  "secret": "secret-123",
+                                  "authentication": "client_secret_post"
+                                },
+                                "scopes": ["api", "api", "read"],
+                                "audiences": ["runtime", "orders"]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+                """.formatted(httpBaseUrl, httpBaseUrl)
+            )
+        )
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution("", List.of()));
+    }
+
+    @Test
+    void givenCustomOAuth2Endpoints_thenRequestAuthenticated(Workflows workflows) throws Exception {
+        wireMockExtension.stubFor(
+            post("/token-request")
+                .withFormParam("grant_type", equalTo("client_credentials"))
+                .withFormParam(
+                    "client_assertion_type",
+                    equalTo("urn:ietf:params:oauth:client-assertion-type:jwt-bearer")
+                )
+                .withFormParam("client_assertion", equalTo("jwt token stub"))
+                .willReturn(
+                    aResponse().withBody(
+                        """
+                        {
+                          "access_token": "access-token-123",
+                          "token_type": "Bearer"
+                        }
+                        """
+                    )
+                )
+        );
+        wireMockExtension.stubFor(
+            post("/token-introspection")
+                .withFormParam(
+                    "client_assertion_type",
+                    equalTo("urn:ietf:params:oauth:client-assertion-type:jwt-bearer")
+                )
+                .withFormParam("client_assertion", equalTo("jwt token stub"))
+                .withFormParam("token", equalTo("access-token-123"))
+                .withFormParam("token_type_hint", equalTo("access_token"))
+                .willReturn(
+                    aResponse().withBody(
+                        """
+                        {
+                          "active": true,
+                          "iss": "https://example.com"
+                        }
+                        """
+                    )
+                )
+        );
+        wireMockExtension.stubFor(
+            get("/resource").withHeader("Authorization", equalTo("Bearer access-token-123"))
+        );
+        var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "callResource": {
+                        "call": "http",
+                        "with": {
+                          "method": "get",
+                          "endpoint": {
+                            "uri": "%s/resource",
+                            "authentication": {
+                              "oauth2": {
+                                "authority": "%s",
+                                "endpoints": {
+                                  "token": "/token-request",
+                                  "introspection": "/token-introspection"
+                                },
+                                "grant": "client_credentials",
+                                "client": {
+                                  "assertion": "jwt token stub",
+                                  "authentication": "private_key_jwt"
+                                },
+                                "issuers": [
+                                  "https://example.com"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+                """.formatted(httpBaseUrl, httpBaseUrl)
+            )
+        )
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution("", List.of()));
+    }
+
+    @Test
+    void givenEndpointConfigurationWithExpressionUri_thenUrlEvaluated(Workflows workflows)
+        throws IOException {
+        wireMockExtension.stubFor(get("/endpoint"));
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "callHttp": {
+                        "call": "http",
+                        "with": {
+                          "method": "get",
+                          "endpoint": {
+                            "uri": "${ .url + \\"/endpoint\\" }"
                           }
                         }
                       }
@@ -171,21 +502,16 @@ final class CallHttpTaskTests {
                   ]
                 }
                 """,
-                Map.of("url", wireMockExtension.getRuntimeInfo().getHttpBaseUrl() + "/echo")
+                Map.of("url", wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
             )
         )
             .succeedsWithin(Duration.ofSeconds(3))
-            .isEqualTo(
-                new Execution(
-                    Map.of("method", "GET", "url", "/echo", "headers", Map.of(), "body", ""),
-                    List.of()
-                )
-            );
+            .isEqualTo(new Execution("", List.of()));
     }
 
     @Test
-    void givenEndpointExpressionString_thenUrlEchoed(Workflows workflows) throws IOException {
-        var baseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
+    void givenEndpointExpressionString_thenUrlEvaluated(Workflows workflows) throws IOException {
+        wireMockExtension.stubFor(get("/endpoint"));
         assertThat(
             workflows.execution(
                 """
@@ -198,31 +524,31 @@ final class CallHttpTaskTests {
                   },
                   "do": [
                     {
-                      "callEcho": {
+                      "callHttp": {
                         "call": "http",
                         "with": {
                           "method": "get",
-                          "endpoint": "${ .url }"
+                          "endpoint": "${ .url + \\"/endpoint\\" }"
                         }
                       }
                     }
                   ]
                 }
                 """,
-                Map.of("url", baseUrl + "/echo")
+                Map.of("url", wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
             )
         )
             .succeedsWithin(Duration.ofSeconds(3))
-            .isEqualTo(
-                new Execution(
-                    Map.of("method", "GET", "url", "/echo", "headers", Map.of(), "body", ""),
-                    List.of()
-                )
-            );
+            .isEqualTo(new Execution("", List.of()));
     }
 
     @Test
-    void givenHeadersExpression_thenHeadersEchoed(Workflows workflows) throws IOException {
+    void givenHeadersExpression_thenHeadersEvaluated(Workflows workflows) throws IOException {
+        wireMockExtension.stubFor(
+            get("/headers")
+                .withHeader("x-first", equalTo("firstValue"))
+                .withHeader("x-second", equalTo("secondValue"))
+        );
         assertThat(
             workflows.execution(
                 """
@@ -235,11 +561,11 @@ final class CallHttpTaskTests {
                   },
                   "do": [
                     {
-                      "callEcho": {
+                      "callHttp": {
                         "call": "http",
                         "with": {
                           "method": "get",
-                          "endpoint": "%s/echo",
+                          "endpoint": "%s/headers",
                           "headers": "${ { \\"x-first\\": .first, \\"x-second\\": .second } }"
                         }
                       }
@@ -251,25 +577,14 @@ final class CallHttpTaskTests {
             )
         )
             .succeedsWithin(Duration.ofSeconds(3))
-            .isEqualTo(
-                new Execution(
-                    Map.of(
-                        "method",
-                        "GET",
-                        "url",
-                        "/echo",
-                        "headers",
-                        Map.of("x-first", "firstValue", "x-second", "secondValue"),
-                        "body",
-                        ""
-                    ),
-                    List.of()
-                )
-            );
+            .isEqualTo(new Execution("", List.of()));
     }
 
     @Test
-    void givenHeadersObject_thenHeadersEchoed(Workflows workflows) throws IOException {
+    void givenHeadersObject_thenHeadersEvaluated(Workflows workflows) throws IOException {
+        wireMockExtension.stubFor(
+            get("/headers").withHeader("x-custom-header", equalTo("abc-123"))
+        );
         assertThat(
             workflows.execution(
                 """
@@ -282,11 +597,11 @@ final class CallHttpTaskTests {
                   },
                   "do": [
                     {
-                      "callEcho": {
+                      "callHttp": {
                         "call": "http",
                         "with": {
                           "method": "get",
-                          "endpoint": "%s/echo",
+                          "endpoint": "%s/headers",
                           "headers": {
                             "x-custom-header": "${ .headerValue }"
                           }
@@ -300,26 +615,44 @@ final class CallHttpTaskTests {
             )
         )
             .succeedsWithin(Duration.ofSeconds(3))
-            .isEqualTo(
-                new Execution(
-                    Map.of(
-                        "method",
-                        "GET",
-                        "url",
-                        "/echo",
-                        "headers",
-                        Map.of("x-custom-header", "abc-123"),
-                        "body",
-                        ""
-                    ),
-                    List.of()
-                )
-            );
+            .isEqualTo(new Execution("", List.of()));
     }
 
     @Test
-    void givenMissingUriTemplateVariable_thenSubstitutesEmptyString(Workflows workflows)
-        throws IOException {
+    void givenInactiveToken_thenFaultsWithAuthenticationError(Workflows workflows)
+        throws Exception {
+        wireMockExtension.stubFor(
+            post("/oauth2/token")
+                .withFormParam("grant_type", equalTo("client_credentials"))
+                .withBasicAuth("client%3Aid", "p%40ss%3Aword")
+                .willReturn(
+                    aResponse().withBody(
+                        """
+                        {
+                          "access_token": "access-token-123",
+                          "token_type": "Bearer"
+                        }
+                        """
+                    )
+                )
+        );
+        wireMockExtension.stubFor(
+            post("/oauth2/introspect")
+                .withBasicAuth("client%3Aid", "p%40ss%3Aword")
+                .withFormParam("token", equalTo("access-token-123"))
+                .withFormParam("token_type_hint", equalTo("access_token"))
+                .willReturn(
+                    aResponse().withBody(
+                        """
+                        {
+                          "active": false,
+                          "iss": "https://example.com"
+                        }
+                        """
+                    )
+                )
+        );
+        var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
         assertThat(
             workflows.execution(
                 """
@@ -332,32 +665,60 @@ final class CallHttpTaskTests {
                   },
                   "do": [
                     {
-                      "callEcho": {
+                      "callResource": {
                         "call": "http",
                         "with": {
                           "method": "get",
-                          "endpoint": "%s/echo/{missing}"
+                          "endpoint": {
+                            "uri": "%s/resource",
+                            "authentication": {
+                              "oauth2": {
+                                "authority": "%s",
+                                "grant": "client_credentials",
+                                "client": {
+                                  "id": "client:id",
+                                  "secret": "p@ss:word",
+                                  "authentication": "client_secret_basic"
+                                },
+                                "issuers": [
+                                  "https://example.com"
+                                ]
+                              }
+                            }
+                          }
                         }
                       }
                     }
                   ]
                 }
-                """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl()),
-                Map.of()
+                """.formatted(httpBaseUrl, httpBaseUrl)
             )
         )
-            .succeedsWithin(Duration.ofSeconds(3))
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
+            .isInstanceOf(WorkflowFailedException.class)
+            .havingCause()
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
             .isEqualTo(
-                new Execution(
-                    Map.of("method", "GET", "url", "/echo/", "headers", Map.of(), "body", ""),
-                    List.of()
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/authentication"
+                    ),
+                    401,
+                    JsonPointer.compile("/do/0/callResource"),
+                    "Authentication failed",
+                    "Authority issued inactive token"
                 )
             );
     }
 
     @Test
-    void givenNestedPropertyNameInUriTemplate_thenTreatsIdentifierVerbatim(Workflows workflows)
+    void givenInlinedBasicAuthenticationPolicy_thenRequestAuthenticated(Workflows workflows)
         throws IOException {
+        wireMockExtension.stubFor(get("/auth/basic").withBasicAuth("username", "password"));
         assertThat(
             workflows.execution(
                 """
@@ -370,11 +731,882 @@ final class CallHttpTaskTests {
                   },
                   "do": [
                     {
-                      "callEcho": {
+                      "callHttp": {
                         "call": "http",
                         "with": {
                           "method": "get",
-                          "endpoint": "%s/echo/{pet.id}"
+                          "endpoint": {
+                            "uri": "%s/auth/basic",
+                            "authentication": {
+                              "basic": {
+                                "username": "username",
+                                "password": "password"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+                """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
+            )
+        )
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution("", List.of()));
+    }
+
+    @Test
+    void givenInlinedBearerAuthenticationPolicy_thenRequestAuthenticated(Workflows workflows)
+        throws IOException {
+        wireMockExtension.stubFor(
+            get("/auth/bearer").withHeader("Authorization", equalTo("Bearer token"))
+        );
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "callHttp": {
+                        "call": "http",
+                        "with": {
+                          "method": "get",
+                          "endpoint": {
+                            "uri": "%s/auth/bearer",
+                            "authentication": {
+                              "bearer": {
+                                "token": "token"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+                """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
+            )
+        )
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution("", List.of()));
+    }
+
+    @ParameterizedTest
+    @MethodSource("algorithms")
+    void givenInlinedDigestAuthenticationPolicy_thenRequestAuthenticated(
+        List<String> algorithms,
+        String expectedAlgorithm,
+        String expectedResponse,
+        Workflows workflows
+    ) throws IOException {
+        var headers = algorithms
+            .stream()
+            .map(
+                """
+                Digest realm="realm", qop=auth, algorithm=%s, nonce="dcd98b7102dd2f0e8b11d0f600bfb0c093"\
+                """::formatted
+            )
+            .collect(Collectors.toList());
+        Collections.shuffle(headers);
+        wireMockExtension.stubFor(
+            get("/auth/digest").willReturn(
+                aResponse()
+                    .withStatus(401)
+                    .withHeader("WWW-Authenticate", headers.toArray(String[]::new))
+            )
+        );
+        wireMockExtension.stubFor(
+            get("/auth/digest").withHeader(
+                "Authorization",
+                equalTo(
+                    """
+                    Digest username="username", realm="realm", uri="/auth/digest", algorithm=%s, nonce="dcd98b7102dd2f0e8b11d0f600bfb0c093", nc=00000001, cnonce="60b420bb3851d9d4", qop=auth, response="%s", userhash=false\
+                    """.formatted(expectedAlgorithm, expectedResponse)
+                )
+            )
+        );
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "callDigest": {
+                        "call": "http",
+                        "with": {
+                          "method": "get",
+                          "endpoint": {
+                            "uri": "%s/auth/digest",
+                            "authentication": {
+                              "digest": {
+                                "username": "username",
+                                "password": "password"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+                """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
+            )
+        )
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution("", List.of()));
+    }
+
+    @Test
+    void givenInlinedDigestAuthenticationPolicyAndNoDigestChallenge_thenFaultsWithAuthenticationError(
+        Workflows workflows
+    ) throws IOException {
+        wireMockExtension.stubFor(get("/auth/digest").willReturn(aResponse().withStatus(401)));
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "callDigest": {
+                        "call": "http",
+                        "with": {
+                          "method": "get",
+                          "endpoint": {
+                            "uri": "%s/auth/digest",
+                            "authentication": {
+                              "digest": {
+                                "username": "username",
+                                "password": "password"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+                """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
+            )
+        )
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
+            .isInstanceOf(WorkflowFailedException.class)
+            .havingCause()
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/authentication"
+                    ),
+                    401,
+                    JsonPointer.compile("/do/0/callDigest"),
+                    "Authentication failed",
+                    "Endpoint did not issue a Digest challenge"
+                )
+            );
+    }
+
+    @Test
+    void givenInlinedDigestAuthenticationPolicyAndNonUnauthorizedResponse_thenFaultsWithAuthenticationError(
+        Workflows workflows
+    ) throws IOException {
+        wireMockExtension.stubFor(get("/public"));
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "callDigest": {
+                        "call": "http",
+                        "with": {
+                          "method": "get",
+                          "endpoint": {
+                            "uri": "%s/public",
+                            "authentication": {
+                              "digest": {
+                                "username": "username",
+                                "password": "password"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+                """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
+            )
+        )
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
+            .isInstanceOf(WorkflowFailedException.class)
+            .havingCause()
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/authentication"
+                    ),
+                    401,
+                    JsonPointer.compile("/do/0/callDigest"),
+                    "Authentication failed",
+                    "Endpoint did not issue a Digest challenge"
+                )
+            );
+    }
+
+    @Test
+    void givenInlinedDigestAuthenticationPolicyAndUnreachableEndpoint_thenFaultsWithAuthenticationError(
+        Workflows workflows
+    ) throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "callDigest": {
+                        "call": "http",
+                        "with": {
+                          "method": "get",
+                          "endpoint": {
+                            "uri": "https://unreachable.com",
+                            "authentication": {
+                              "digest": {
+                                "username": "username",
+                                "password": "password"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+                """
+            )
+        )
+            .completesExceptionallyWithin(Duration.ofSeconds(10))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
+            .isInstanceOf(WorkflowFailedException.class)
+            .havingCause()
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/authentication"
+                    ),
+                    401,
+                    JsonPointer.compile("/do/0/callDigest"),
+                    "Authentication failed",
+                    "Request 'https://unreachable.com get' failed"
+                )
+            );
+    }
+
+    @Test
+    void givenInlinedDigestAuthenticationPolicyWithAuthIntQop_thenRequestAuthenticated(
+        Workflows workflows
+    ) throws IOException {
+        wireMockExtension.stubFor(
+            get("/auth/digest").willReturn(
+                aResponse()
+                    .withStatus(401)
+                    .withHeader(
+                        "WWW-Authenticate",
+                        """
+                        Digest realm="realm", qop=auth-int, algorithm=MD5, nonce="dcd98b7102dd2f0e8b11d0f600bfb0c093"\
+                        """
+                    )
+            )
+        );
+        wireMockExtension.stubFor(
+            get("/auth/digest").withHeader(
+                "Authorization",
+                equalTo(
+                    """
+                    Digest username="username", realm="realm", uri="/auth/digest", algorithm=MD5, nonce="dcd98b7102dd2f0e8b11d0f600bfb0c093", nc=00000001, cnonce="60b420bb3851d9d4", qop=auth-int, response="20d01fa7be4e629a6421a2541c271bba", userhash=false\
+                    """
+                )
+            )
+        );
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "callDigest": {
+                        "call": "http",
+                        "with": {
+                          "method": "get",
+                          "endpoint": {
+                            "uri": "%s/auth/digest",
+                            "authentication": {
+                              "digest": {
+                                "username": "username",
+                                "password": "password"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+                """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
+            )
+        )
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution("", List.of()));
+    }
+
+    @Test
+    void givenInlinedDigestAuthenticationPolicyWithoutOpaque_thenRequestAuthenticated(
+        Workflows workflows
+    ) throws IOException {
+        wireMockExtension.stubFor(
+            get("/auth/digest").willReturn(
+                aResponse()
+                    .withStatus(401)
+                    .withHeader(
+                        "WWW-Authenticate",
+                        """
+                        Digest realm="realm", qop=auth, algorithm=MD5, nonce="dcd98b7102dd2f0e8b11d0f600bfb0c093", userhash=false\
+                        """
+                    )
+            )
+        );
+        wireMockExtension.stubFor(
+            get("/auth/digest").withHeader(
+                "Authorization",
+                equalTo(
+                    """
+                    Digest username="username", realm="realm", uri="/auth/digest", algorithm=MD5, nonce="dcd98b7102dd2f0e8b11d0f600bfb0c093", nc=00000001, cnonce="60b420bb3851d9d4", qop=auth, response="fc21850fcc7fd82a99d1b02ab7c165f1", userhash=false\
+                    """
+                )
+            )
+        );
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "callDigest": {
+                        "call": "http",
+                        "with": {
+                          "method": "get",
+                          "endpoint": {
+                            "uri": "%s/auth/digest",
+                            "authentication": {
+                              "digest": {
+                                "username": "username",
+                                "password": "password"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+                """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
+            )
+        )
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution("", List.of()));
+    }
+
+    @Test
+    void givenInlinedDigestAuthenticationPolicyWithoutQop_thenRequestAuthenticated(
+        Workflows workflows
+    ) throws IOException {
+        wireMockExtension.stubFor(
+            get("/auth/digest").willReturn(
+                aResponse()
+                    .withStatus(401)
+                    .withHeader(
+                        "WWW-Authenticate",
+                        """
+                        Digest realm="realm", algorithm=MD5, nonce="dcd98b7102dd2f0e8b11d0f600bfb0c093"\
+                        """
+                    )
+            )
+        );
+        wireMockExtension.stubFor(
+            get("/auth/digest").withHeader(
+                "Authorization",
+                equalTo(
+                    """
+                    Digest username="username", realm="realm", uri="/auth/digest", algorithm=MD5, nonce="dcd98b7102dd2f0e8b11d0f600bfb0c093", response="9802ba6dc4b43b1d62d7dac6ab8695b9", userhash=false\
+                    """
+                )
+            )
+        );
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "callDigest": {
+                        "call": "http",
+                        "with": {
+                          "method": "get",
+                          "endpoint": {
+                            "uri": "%s/auth/digest",
+                            "authentication": {
+                              "digest": {
+                                "username": "username",
+                                "password": "password"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+                """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
+            )
+        )
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution("", List.of()));
+    }
+
+    @Test
+    void givenInlinedDigestAuthenticationPolicyWithoutUserhash_thenRequestAuthenticated(
+        Workflows workflows
+    ) throws IOException {
+        wireMockExtension.stubFor(
+            get("/auth/digest").willReturn(
+                aResponse()
+                    .withStatus(401)
+                    .withHeader(
+                        "WWW-Authenticate",
+                        """
+                        Digest realm="realm", qop=auth, algorithm=MD5, nonce="dcd98b7102dd2f0e8b11d0f600bfb0c093", opaque="opaque"\
+                        """
+                    )
+            )
+        );
+        wireMockExtension.stubFor(
+            get("/auth/digest").withHeader(
+                "Authorization",
+                equalTo(
+                    """
+                    Digest username="username", realm="realm", uri="/auth/digest", algorithm=MD5, nonce="dcd98b7102dd2f0e8b11d0f600bfb0c093", nc=00000001, cnonce="60b420bb3851d9d4", qop=auth, response="fc21850fcc7fd82a99d1b02ab7c165f1", opaque="opaque", userhash=false\
+                    """
+                )
+            )
+        );
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "callDigest": {
+                        "call": "http",
+                        "with": {
+                          "method": "get",
+                          "endpoint": {
+                            "uri": "%s/auth/digest",
+                            "authentication": {
+                              "digest": {
+                                "username": "username",
+                                "password": "password"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+                """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
+            )
+        )
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution("", List.of()));
+    }
+
+    @Test
+    void givenInlinedDigestAuthenticationPolicyWithRequestedUserhash_thenRequestAuthenticated(
+        Workflows workflows
+    ) throws IOException {
+        wireMockExtension.stubFor(
+            get("/auth/digest").willReturn(
+                aResponse()
+                    .withStatus(401)
+                    .withHeader(
+                        "WWW-Authenticate",
+                        """
+                        Digest realm="realm", qop=auth, algorithm=MD5, nonce="dcd98b7102dd2f0e8b11d0f600bfb0c093", userhash=true\
+                        """
+                    )
+            )
+        );
+        wireMockExtension.stubFor(
+            get("/auth/digest").withHeader(
+                "Authorization",
+                equalTo(
+                    """
+                    Digest username="23d42d7ffbc0175cf11abe2d99aaf998", realm="realm", uri="/auth/digest", algorithm=MD5, nonce="dcd98b7102dd2f0e8b11d0f600bfb0c093", nc=00000001, cnonce="60b420bb3851d9d4", qop=auth, response="fc21850fcc7fd82a99d1b02ab7c165f1", userhash=true\
+                    """
+                )
+            )
+        );
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "callDigest": {
+                        "call": "http",
+                        "with": {
+                          "method": "get",
+                          "endpoint": {
+                            "uri": "%s/auth/digest",
+                            "authentication": {
+                              "digest": {
+                                "username": "username",
+                                "password": "password"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+                """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
+            )
+        )
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution("", List.of()));
+    }
+
+    @Test
+    void givenIssuerMismatch_thenFaultsWithAuthenticationError(Workflows workflows)
+        throws Exception {
+        wireMockExtension.stubFor(
+            post("/oauth2/token")
+                .withFormParam("grant_type", equalTo("client_credentials"))
+                .withFormParam("client_id", equalTo("workflow-runtime"))
+                .withFormParam("client_secret", equalTo("secret-123"))
+                .willReturn(
+                    aResponse().withBody(
+                        """
+                        {
+                          "access_token": "access-token-123",
+                          "token_type": "Bearer"
+                        }
+                        """
+                    )
+                )
+        );
+        wireMockExtension.stubFor(
+            post("/oauth2/introspect")
+                .withFormParam("client_id", equalTo("workflow-runtime"))
+                .withFormParam("client_secret", equalTo("secret-123"))
+                .withFormParam("token", equalTo("access-token-123"))
+                .withFormParam("token_type_hint", equalTo("access_token"))
+                .willReturn(
+                    aResponse().withBody(
+                        """
+                        {
+                          "active": true,
+                          "iss": "https://wrong.example.com"
+                        }
+                        """
+                    )
+                )
+        );
+        var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "callResource": {
+                        "call": "http",
+                        "with": {
+                          "method": "get",
+                          "endpoint": {
+                            "uri": "%s/resource",
+                            "authentication": {
+                              "oauth2": {
+                                "authority": "%s",
+                                "grant": "client_credentials",
+                                "client": {
+                                  "id": "workflow-runtime",
+                                  "secret": "secret-123"
+                                },
+                                "issuers": [
+                                  "https://first.example.com",
+                                  "https://second.example.com"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+                """.formatted(httpBaseUrl, httpBaseUrl)
+            )
+        )
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
+            .isInstanceOf(WorkflowFailedException.class)
+            .havingCause()
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/authentication"
+                    ),
+                    401,
+                    JsonPointer.compile("/do/0/callResource"),
+                    "Authentication failed",
+                    "Issuer 'https://wrong.example.com' is not in " +
+                        "[https://first.example.com, https://second.example.com]"
+                )
+            );
+    }
+
+    @Test
+    void givenMatchingIssuer_thenRequestAuthenticated(Workflows workflows) throws Exception {
+        wireMockExtension.stubFor(
+            post("/oauth2/token")
+                .withFormParam("grant_type", equalTo("client_credentials"))
+                .withFormParam("client_id", equalTo("workflow-runtime"))
+                .withFormParam(
+                    "client_assertion_type",
+                    equalTo("urn:ietf:params:oauth:client-assertion-type:jwt-bearer")
+                )
+                .withFormParam("client_assertion", equalTo("explicit assertion"))
+                .willReturn(
+                    aResponse().withBody(
+                        """
+                        {
+                          "access_token": "access-token-123",
+                          "token_type": "Bearer"
+                        }
+                        """
+                    )
+                )
+        );
+        wireMockExtension.stubFor(
+            post("/oauth2/introspect")
+                .withFormParam("client_id", equalTo("workflow-runtime"))
+                .withFormParam(
+                    "client_assertion_type",
+                    equalTo("urn:ietf:params:oauth:client-assertion-type:jwt-bearer")
+                )
+                .withFormParam("client_assertion", equalTo("explicit assertion"))
+                .withFormParam("token", equalTo("access-token-123"))
+                .withFormParam("token_type_hint", equalTo("access_token"))
+                .willReturn(
+                    aResponse().withBody(
+                        """
+                        {
+                          "active": true,
+                          "iss": "https://second.example.com"
+                        }
+                        """
+                    )
+                )
+        );
+        wireMockExtension.stubFor(
+            get("/resource").withHeader("Authorization", equalTo("Bearer access-token-123"))
+        );
+        var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "callResource": {
+                        "call": "http",
+                        "with": {
+                          "method": "get",
+                          "endpoint": {
+                            "uri": "%s/resource",
+                            "authentication": {
+                              "oauth2": {
+                                "authority": "%s",
+                                "grant": "client_credentials",
+                                "client": {
+                                  "id": "workflow-runtime",
+                                  "assertion": "explicit assertion",
+                                  "authentication": "client_secret_jwt"
+                                },
+                                "issuers": [
+                                  "https://first.example.com",
+                                  "https://second.example.com"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+                """.formatted(httpBaseUrl, httpBaseUrl)
+            )
+        )
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution("", List.of()));
+    }
+
+    @Test
+    void givenMissingUriTemplateVariable_thenSubstitutesEmptyString(Workflows workflows)
+        throws IOException {
+        wireMockExtension.stubFor(get("/"));
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "callHttp": {
+                        "call": "http",
+                        "with": {
+                          "method": "get",
+                          "endpoint": "%s/{missing}"
+                        }
+                      }
+                    }
+                  ]
+                }
+                """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
+            )
+        )
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution("", List.of()));
+    }
+
+    @Test
+    void givenNestedPropertyNameInUriTemplate_thenTreatsIdentifierVerbatim(Workflows workflows)
+        throws IOException {
+        wireMockExtension.stubFor(get("/literal-dot-id"));
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "callHttp": {
+                        "call": "http",
+                        "with": {
+                          "method": "get",
+                          "endpoint": "%s/{pet.id}"
                         }
                       }
                     }
@@ -385,25 +1617,12 @@ final class CallHttpTaskTests {
             )
         )
             .succeedsWithin(Duration.ofSeconds(3))
-            .isEqualTo(
-                new Execution(
-                    Map.of(
-                        "method",
-                        "GET",
-                        "url",
-                        "/echo/literal-dot-id",
-                        "headers",
-                        Map.of(),
-                        "body",
-                        ""
-                    ),
-                    List.of()
-                )
-            );
+            .isEqualTo(new Execution("", List.of()));
     }
 
     @Test
     void givenNonJsonResponse_thenBase64EncodedContent(Workflows workflows) throws IOException {
+        wireMockExtension.stubFor(get("/text").willReturn(aResponse().withBody("body")));
         assertThat(
             workflows.execution(
                 """
@@ -441,6 +1660,7 @@ final class CallHttpTaskTests {
     @Test
     void givenNonJsonResponseWithContentOutput_thenBase64EncodedContent(Workflows workflows)
         throws IOException {
+        wireMockExtension.stubFor(get("/text").willReturn(aResponse().withBody("body")));
         assertThat(
             workflows.execution(
                 """
@@ -478,6 +1698,7 @@ final class CallHttpTaskTests {
 
     @Test
     void givenNonSuccessStatus_thenWorkflowFaults(Workflows workflows) throws IOException {
+        wireMockExtension.stubFor(get("/error").willReturn(aResponse().withStatus(500)));
         var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
         assertThat(
             workflows.execution(
@@ -529,9 +1750,8 @@ final class CallHttpTaskTests {
     }
 
     @Test
-    void givenObjectVariableInUriTemplate_thenFaultsWithExpressionError(Workflows workflows)
+    void givenOAuth2ErrorResponse_thenFaultsWithAuthenticationError(Workflows workflows)
         throws IOException {
-        var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
         assertThat(
             workflows.execution(
                 """
@@ -544,17 +1764,78 @@ final class CallHttpTaskTests {
                   },
                   "do": [
                     {
-                      "callEcho": {
+                      "callResource": {
                         "call": "http",
                         "with": {
                           "method": "get",
-                          "endpoint": "%s/echo/{payload}"
+                          "endpoint": {
+                            "uri": "https://example.com",
+                            "authentication": {
+                              "oauth2": {
+                                "authority": "https://wrong",
+                                "grant": "client_credentials",
+                                "client": {
+                                  "id": "workflow-runtime",
+                                  "secret": "secret"
+                                }
+                              }
+                            }
+                          }
                         }
                       }
                     }
                   ]
                 }
-                """.formatted(httpBaseUrl),
+                """
+            )
+        )
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
+            .isInstanceOf(WorkflowFailedException.class)
+            .havingCause()
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/authentication"
+                    ),
+                    401,
+                    JsonPointer.compile("/do/0/callResource"),
+                    "Authentication failed",
+                    "Request 'https://wrong/oauth2/token POST' failed"
+                )
+            );
+    }
+
+    @Test
+    void givenObjectVariableInUriTemplate_thenFaultsWithExpressionError(Workflows workflows)
+        throws IOException {
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "callHttp": {
+                        "call": "http",
+                        "with": {
+                          "method": "get",
+                          "endpoint": "https://example.com/{payload}"
+                        }
+                      }
+                    }
+                  ]
+                }
+                """,
                 Map.of("payload", Map.of("nested", "value"))
             )
         )
@@ -572,22 +1853,133 @@ final class CallHttpTaskTests {
                         "https://open-workflow-specification.org/spec/1.0.0/errors/expression"
                     ),
                     400,
-                    JsonPointer.compile("/do/0/callEcho"),
+                    JsonPointer.compile("/do/0/callHttp"),
                     "Invalid URI template",
                     """
-                    Could not template URI '%s/echo/{payload}' with input:
+                    Could not template URI 'https://example.com/{payload}' with input:
                     {
                       "payload" : {
                         "nested" : "value"
                       }
                     }\
-                    """.formatted(httpBaseUrl)
+                    """
                 )
             );
     }
 
     @Test
+    void givenOidcAuthentication_thenAccessesProtectedEndpoint(Workflows workflows)
+        throws Exception {
+        var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
+        wireMockExtension.stubFor(
+            get("/.well-known/openid-configuration").willReturn(
+                aResponse().withBody(
+                    """
+                    {
+                      "token_endpoint": "%s/oidc/token",
+                      "introspection_endpoint": "%s/oidc/introspect"
+                    }
+                    """.formatted(httpBaseUrl, httpBaseUrl)
+                )
+            )
+        );
+        wireMockExtension.stubFor(
+            post("/oidc/token")
+                .withFormParam("grant_type", equalTo("client_credentials"))
+                .withFormParam("client_id", equalTo("workflow-runtime"))
+                .withFormParam("client_secret", equalTo("secret-123"))
+                .withFormParam("scope", equalTo("read api"))
+                .withFormParam("audience", havingExactly(equalTo("runtime"), equalTo("orders")))
+                .willReturn(
+                    aResponse().withBody(
+                        """
+                        {
+                          "access_token": "access-token-123",
+                          "token_type": "Bearer"
+                        }
+                        """
+                    )
+                )
+        );
+        wireMockExtension.stubFor(
+            post("/oidc/introspect")
+                .withFormParam("client_id", equalTo("workflow-runtime"))
+                .withFormParam("client_secret", equalTo("secret-123"))
+                .withFormParam("token", equalTo("access-token-123"))
+                .withFormParam("token_type_hint", equalTo("access_token"))
+                .willReturn(
+                    aResponse().withBody(
+                        """
+                        {
+                          "active": true,
+                          "iss": "https://example.com"
+                        }
+                        """
+                    )
+                )
+        );
+        wireMockExtension.stubFor(
+            get("/resource").withHeader("Authorization", equalTo("Bearer access-token-123"))
+        );
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "callResource": {
+                        "call": "http",
+                        "with": {
+                          "method": "get",
+                          "endpoint": {
+                            "uri": "%s/resource",
+                            "authentication": {
+                              "oidc": {
+                                "authority": "%s",
+                                "grant": "client_credentials",
+                                "client": {
+                                  "id": "workflow-runtime",
+                                  "secret": "secret-123",
+                                  "authentication": "client_secret_post"
+                                },
+                                "scopes": ["api", "api", "read"],
+                                "audiences": ["runtime", "orders"],
+                                "issuers": [
+                                  "https://example.com"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+                """.formatted(httpBaseUrl, httpBaseUrl)
+            )
+        )
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution("", List.of()));
+    }
+
+    @Test
     void givenOutputRaw_thenBase64EncodedContent(Workflows workflows) throws IOException {
+        var body = """
+        {
+          "key": "value
+        }
+        """;
+        wireMockExtension.stubFor(
+            get("/endpoint").willReturn(
+                aResponse().withHeader("Content-Type", "application/json").withBody(body)
+            )
+        );
         assertThat(
             workflows.execution(
                 """
@@ -604,7 +1996,7 @@ final class CallHttpTaskTests {
                         "call": "http",
                         "with": {
                           "method": "get",
-                          "endpoint": "%s/echo",
+                          "endpoint": "%s/endpoint",
                           "output": "raw"
                         }
                       }
@@ -617,16 +2009,7 @@ final class CallHttpTaskTests {
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
-                    Base64.getEncoder().encodeToString(
-                        """
-                        {
-                          "method" : "GET",
-                          "url" : "/echo",
-                          "headers" : { },
-                          "body" : ""
-                        }\
-                        """.getBytes(StandardCharsets.UTF_8)
-                    ),
+                    Base64.getEncoder().encodeToString(body.getBytes(StandardCharsets.UTF_8)),
                     List.of()
                 )
             );
@@ -635,6 +2018,15 @@ final class CallHttpTaskTests {
     @Test
     void givenOutputResponse_thenReturnsStatusCodeHeadersAndContent(Workflows workflows)
         throws IOException {
+        var id = wireMockExtension
+            .stubFor(
+                get("/endpoint")
+                    .withHeader("key", equalTo("value"))
+                    .willReturn(
+                        aResponse().withHeader("Content-Type", "application/json").withBody("{}")
+                    )
+            )
+            .getId();
         var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
         assertThat(
             workflows.execution(
@@ -652,7 +2044,10 @@ final class CallHttpTaskTests {
                         "call": "http",
                         "with": {
                           "method": "get",
-                          "endpoint": "%s/echo",
+                          "endpoint": "%s/endpoint",
+                          "headers": {
+                            "key": "value"
+                          },
                           "output": "response"
                         }
                       }
@@ -667,20 +2062,27 @@ final class CallHttpTaskTests {
                 new Execution(
                     Map.of(
                         "request",
-                        Map.of("method", "get", "uri", httpBaseUrl + "/echo", "headers", Map.of()),
+                        Map.of(
+                            "method",
+                            "get",
+                            "uri",
+                            httpBaseUrl + "/endpoint",
+                            "headers",
+                            Map.of("key", "value")
+                        ),
                         "statusCode",
                         200,
                         "headers",
                         Map.of(
                             "matched-stub-id",
-                            "00000000-0000-0000-0000-000000000001",
+                            id.toString(),
                             "content-type",
-                            "application/json; charset=utf-8",
+                            "application/json",
                             ":status",
                             "200"
                         ),
                         "content",
-                        Map.of("method", "GET", "url", "/echo", "headers", Map.of(), "body", "")
+                        Map.of()
                     ),
                     List.of()
                 )
@@ -688,7 +2090,28 @@ final class CallHttpTaskTests {
     }
 
     @Test
-    void givenQueryExpression_thenUrlEchoed(Workflows workflows) throws IOException {
+    void givenPasswordGrant_thenAccessesProtectedEndpoint(Workflows workflows) throws Exception {
+        wireMockExtension.stubFor(
+            post("/oauth2/token")
+                .withFormParam("grant_type", equalTo("password"))
+                .withFormParam("username", equalTo("alice"))
+                .withFormParam("password", equalTo("pw"))
+                .withFormParam("client_id", equalTo("workflow-runtime"))
+                .willReturn(
+                    aResponse().withBody(
+                        """
+                        {
+                          "access_token": "access-token-123",
+                          "token_type": "Bearer"
+                        }
+                        """
+                    )
+                )
+        );
+        wireMockExtension.stubFor(
+            get("/resource").withHeader("Authorization", equalTo("Bearer access-token-123"))
+        );
+        var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
         assertThat(
             workflows.execution(
                 """
@@ -701,11 +2124,128 @@ final class CallHttpTaskTests {
                   },
                   "do": [
                     {
-                      "callEcho": {
+                      "callResource": {
                         "call": "http",
                         "with": {
                           "method": "get",
-                          "endpoint": "%s/echo",
+                          "endpoint": {
+                            "uri": "%s/resource",
+                            "authentication": {
+                              "oauth2": {
+                                "authority": "%s",
+                                "grant": "password",
+                                "client": {
+                                  "id": "workflow-runtime",
+                                  "authentication": "none"
+                                },
+                                "username": "alice",
+                                "password": "pw"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+                """.formatted(httpBaseUrl, httpBaseUrl)
+            )
+        )
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution("", List.of()));
+    }
+
+    @Test
+    void givenPrivateKeyJwt_thenAccessesProtectedEndpoint(Workflows workflows) throws Exception {
+        wireMockExtension.stubFor(
+            post("/oauth2/token")
+                .withFormParam("grant_type", equalTo("client_credentials"))
+                .withFormParam(
+                    "client_assertion_type",
+                    equalTo("urn:ietf:params:oauth:client-assertion-type:jwt-bearer")
+                )
+                .withFormParam("client_assertion", equalTo("jwt token stub"))
+                .willReturn(
+                    aResponse().withBody(
+                        """
+                        {
+                          "access_token": "access-token-123",
+                          "token_type": "Bearer"
+                        }
+                        """
+                    )
+                )
+        );
+        wireMockExtension.stubFor(
+            get("/resource").withHeader("Authorization", equalTo("Bearer access-token-123"))
+        );
+        var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "callResource": {
+                        "call": "http",
+                        "with": {
+                          "method": "get",
+                          "endpoint": {
+                            "uri": "%s/resource",
+                            "authentication": {
+                              "oauth2": {
+                                "authority": "%s",
+                                "grant": "client_credentials",
+                                "client": {
+                                  "assertion": "jwt token stub",
+                                  "authentication": "private_key_jwt"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+                """.formatted(httpBaseUrl, httpBaseUrl)
+            )
+        )
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution("", List.of()));
+    }
+
+    @Test
+    void givenQueryExpression_thenUrlContainsQuery(Workflows workflows) throws IOException {
+        wireMockExtension.stubFor(
+            get(urlPathEqualTo("/query"))
+                .withQueryParam("filter", equalTo("active"))
+                .withQueryParam("page", equalTo("2"))
+                .withQueryParam("search", equalTo("first second"))
+        );
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "callHttp": {
+                        "call": "http",
+                        "with": {
+                          "method": "get",
+                          "endpoint": "%s/query",
                           "query": "${ .query }"
                         }
                       }
@@ -717,25 +2257,17 @@ final class CallHttpTaskTests {
             )
         )
             .succeedsWithin(Duration.ofSeconds(3))
-            .isEqualTo(
-                new Execution(
-                    Map.of(
-                        "method",
-                        "GET",
-                        "url",
-                        "/echo?filter=active&page=2&search=first+second",
-                        "headers",
-                        Map.of(),
-                        "body",
-                        ""
-                    ),
-                    List.of()
-                )
-            );
+            .isEqualTo(new Execution("", List.of()));
     }
 
     @Test
-    void givenQueryParameters_thenUrlEchoed(Workflows workflows) throws IOException {
+    void givenQueryParameters_thenUrlContainsQuery(Workflows workflows) throws IOException {
+        wireMockExtension.stubFor(
+            get(urlPathEqualTo("/query"))
+                .withQueryParam("filter", equalTo("active"))
+                .withQueryParam("page", equalTo("2"))
+                .withQueryParam("search", equalTo("first second"))
+        );
         assertThat(
             workflows.execution(
                 """
@@ -748,11 +2280,11 @@ final class CallHttpTaskTests {
                   },
                   "do": [
                     {
-                      "callEcho": {
+                      "callHttp": {
                         "call": "http",
                         "with": {
                           "method": "get",
-                          "endpoint": "%s/echo",
+                          "endpoint": "%s/query",
                           "query": {
                             "filter": "${ .filter }",
                             "page": "2",
@@ -768,26 +2300,17 @@ final class CallHttpTaskTests {
             )
         )
             .succeedsWithin(Duration.ofSeconds(3))
-            .isEqualTo(
-                new Execution(
-                    Map.of(
-                        "method",
-                        "GET",
-                        "url",
-                        "/echo?filter=active&page=2&search=first+second",
-                        "headers",
-                        Map.of(),
-                        "body",
-                        ""
-                    ),
-                    List.of()
-                )
-            );
+            .isEqualTo(new Execution("", List.of()));
     }
 
     @Test
     void givenRedirectFalse_thenRedirectFaultsWorkflow(Workflows workflows) throws IOException {
         var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
+        wireMockExtension.stubFor(
+            get("/redirect").willReturn(
+                aResponse().withStatus(302).withHeader("Location", httpBaseUrl)
+            )
+        );
         assertThat(
             workflows.execution(
                 """
@@ -805,16 +2328,13 @@ final class CallHttpTaskTests {
                         "with": {
                           "method": "get",
                           "endpoint": "%s/redirect",
-                          "redirect": false,
-                          "body": {
-                            "url": "%s/echo"
-                          }
+                          "redirect": false
                         }
                       }
                     }
                   ]
                 }
-                """.formatted(httpBaseUrl, httpBaseUrl)
+                """.formatted(httpBaseUrl)
             )
         )
             .completesExceptionallyWithin(Duration.ofSeconds(3))
@@ -844,6 +2364,14 @@ final class CallHttpTaskTests {
     @Test
     void givenRedirectTrue_thenRequestRedirected(Workflows workflows) throws IOException {
         var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
+        wireMockExtension.stubFor(
+            get("/redirect").willReturn(
+                aResponse()
+                    .withStatus(302)
+                    .withHeader("Location", httpBaseUrl + "/target")
+            )
+        );
+        wireMockExtension.stubFor(get("/target"));
         assertThat(
             workflows.execution(
                 """
@@ -861,9 +2389,88 @@ final class CallHttpTaskTests {
                         "with": {
                           "method": "get",
                           "endpoint": "%s/redirect",
-                          "redirect": true,
-                          "body": {
-                            "url": "%s/echo"
+                          "redirect": true
+                        }
+                      }
+                    }
+                  ]
+                }
+                """.formatted(httpBaseUrl)
+            )
+        )
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution("", List.of()));
+    }
+
+    @Test
+    void givenTokenExchangeWithoutClientAuth_thenAccessesProtectedEndpoint(Workflows workflows)
+        throws Exception {
+        wireMockExtension.stubFor(
+            post("/oauth2/token")
+                .withFormParam(
+                    "grant_type",
+                    equalTo("urn:ietf:params:oauth:grant-type:token-exchange")
+                )
+                .withFormParam("subject_token", equalTo("subj-tok"))
+                .withFormParam(
+                    "subject_token_type",
+                    equalTo("urn:ietf:params:oauth:token-type:access_token")
+                )
+                .withFormParam("actor_token", equalTo("act-tok"))
+                .withFormParam("actor_token_type", equalTo("urn:ietf:params:oauth:token-type:jwt"))
+                .willReturn(
+                    aResponse().withBody(
+                        """
+                        {
+                          "access_token": "exchanged-access-token-123",
+                          "token_type": "Bearer"
+                        }
+                        """
+                    )
+                )
+        );
+        wireMockExtension.stubFor(
+            get("/resource").withHeader(
+                "Authorization",
+                equalTo("Bearer exchanged-access-token-123")
+            )
+        );
+        var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
+                    {
+                      "callResource": {
+                        "call": "http",
+                        "with": {
+                          "method": "get",
+                          "endpoint": {
+                            "uri": "%s/resource",
+                            "authentication": {
+                              "oauth2": {
+                                "authority": "%s",
+                                "grant": "urn:ietf:params:oauth:grant-type:token-exchange",
+                                "client": {
+                                  "authentication": "none"
+                                },
+                                "subject": {
+                                  "token": "subj-tok",
+                                  "type": "urn:ietf:params:oauth:token-type:access_token"
+                                },
+                                "actor": {
+                                  "token": "act-tok",
+                                  "type": "urn:ietf:params:oauth:token-type:jwt"
+                                }
+                              }
+                            }
                           }
                         }
                       }
@@ -874,25 +2481,7 @@ final class CallHttpTaskTests {
             )
         )
             .succeedsWithin(Duration.ofSeconds(3))
-            .isEqualTo(
-                new Execution(
-                    Map.of(
-                        "method",
-                        "GET",
-                        "url",
-                        "/echo",
-                        "headers",
-                        Map.of(),
-                        "body",
-                        """
-                        {
-                          "url" : "%s/echo"
-                        }\
-                        """.formatted(httpBaseUrl)
-                    ),
-                    List.of()
-                )
-            );
+            .isEqualTo(new Execution("", List.of()));
     }
 
     @Test
@@ -910,7 +2499,7 @@ final class CallHttpTaskTests {
                   },
                   "do": [
                     {
-                      "callEcho": {
+                      "callHttp": {
                         "call": "http",
                         "with": {
                           "method": "get",
@@ -937,7 +2526,7 @@ final class CallHttpTaskTests {
                         "https://open-workflow-specification.org/spec/1.0.0/errors/communication"
                     ),
                     500,
-                    JsonPointer.compile("/do/0/callEcho"),
+                    JsonPointer.compile("/do/0/callHttp"),
                     "Connection failed",
                     "Request 'https://unreachanble.com get' failed"
                 )
@@ -945,7 +2534,8 @@ final class CallHttpTaskTests {
     }
 
     @Test
-    void givenUriTemplateVariables_thenUrlEchoed(Workflows workflows) throws IOException {
+    void givenUriTemplateVariables_thenUrlEvaluated(Workflows workflows) throws IOException {
+        wireMockExtension.stubFor(get("/orders/7/true"));
         assertThat(
             workflows.execution(
                 """
@@ -958,11 +2548,11 @@ final class CallHttpTaskTests {
                   },
                   "do": [
                     {
-                      "callEcho": {
+                      "callHttp": {
                         "call": "http",
                         "with": {
                           "method": "get",
-                          "endpoint": "%s/echo/{segment}/{count}/{active}"
+                          "endpoint": "%s/{segment}/{count}/{active}"
                         }
                       }
                     }
@@ -973,26 +2563,13 @@ final class CallHttpTaskTests {
             )
         )
             .succeedsWithin(Duration.ofSeconds(3))
-            .isEqualTo(
-                new Execution(
-                    Map.of(
-                        "method",
-                        "GET",
-                        "url",
-                        "/echo/orders/7/true",
-                        "headers",
-                        Map.of(),
-                        "body",
-                        ""
-                    ),
-                    List.of()
-                )
-            );
+            .isEqualTo(new Execution("", List.of()));
     }
 
     @Test
-    void givenUriTemplateVariablesInEndpointUri_thenUrlEchoed(Workflows workflows)
+    void givenUriTemplateVariablesInEndpointUri_thenUrlEvaluated(Workflows workflows)
         throws IOException {
+        wireMockExtension.stubFor(get("/orders/7/true"));
         assertThat(
             workflows.execution(
                 """
@@ -1005,12 +2582,12 @@ final class CallHttpTaskTests {
                   },
                   "do": [
                     {
-                      "callEcho": {
+                      "callHttp": {
                         "call": "http",
                         "with": {
                           "method": "get",
                           "endpoint": {
-                            "uri": "%s/echo/{segment}/{count}/{active}"
+                            "uri": "%s/{segment}/{count}/{active}"
                           }
                         }
                       }
@@ -1022,20 +2599,89 @@ final class CallHttpTaskTests {
             )
         )
             .succeedsWithin(Duration.ofSeconds(3))
-            .isEqualTo(
-                new Execution(
-                    Map.of(
-                        "method",
-                        "GET",
-                        "url",
-                        "/echo/orders/7/true",
-                        "headers",
-                        Map.of(),
-                        "body",
-                        ""
-                    ),
-                    List.of()
-                )
+            .isEqualTo(new Execution("", List.of()));
+    }
+
+    @Nested
+    @WireMockTest(httpPort = 12345)
+    class FixedWireMockPort {
+
+        @Test
+        void givenClientSecretJwt_thenAccessesProtectedEndpoint(
+            WireMockRuntimeInfo wireMockRuntimeInfo,
+            Workflows workflows
+        ) throws Exception {
+            stubFor(
+                post("/oauth2/token")
+                    .withFormParam("grant_type", equalTo("client_credentials"))
+                    .withFormParam("client_id", equalTo("workflow-runtime"))
+                    .withFormParam(
+                        "client_assertion_type",
+                        equalTo("urn:ietf:params:oauth:client-assertion-type:jwt-bearer")
+                    )
+                    .withFormParam(
+                        "client_assertion",
+                        equalTo(
+                            """
+                            eyJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJ3b3JrZmxvdy1ydW50aW1lIiwic3ViIjoid29ya2Zsb3ctcnVudGltZSIsImF1ZCI6Imh0dHA6Ly9sb2NhbGhvc3Q6MTIzNDUvb2F1dGgyL3Rva2VuIiwiZXhwIjoxNTc3ODM2ODYwLCJpYXQiOjE1Nzc4MzY4MDAsImp0aSI6ImJiMjBiNDVmLWQ0ZDktNDEzOC1iZDkzLWNiNzk5YjM5NzBiZSJ9._kb9X3-90QjZPVXO7gRxASp1wbHvnSNNUG1SSEasZs8\
+                            """
+                        )
+                    )
+                    .willReturn(
+                        aResponse().withBody(
+                            """
+                            {
+                              "access_token": "access-token-123",
+                              "token_type": "Bearer"
+                            }
+                            """
+                        )
+                    )
             );
+            stubFor(
+                get("/resource").withHeader("Authorization", equalTo("Bearer access-token-123"))
+            );
+            var httpBaseUrl = wireMockRuntimeInfo.getHttpBaseUrl();
+            assertThat(
+                workflows.execution(
+                    """
+                    {
+                      "document": {
+                        "dsl": "1.1.0",
+                        "namespace": "namespace",
+                        "name": "workflow",
+                        "version": "1.0.0"
+                      },
+                      "do": [
+                        {
+                          "callResource": {
+                            "call": "http",
+                            "with": {
+                              "method": "get",
+                              "endpoint": {
+                                "uri": "%s/resource",
+                                "authentication": {
+                                  "oauth2": {
+                                    "authority": "%s",
+                                    "grant": "client_credentials",
+                                    "client": {
+                                      "id": "workflow-runtime",
+                                      "secret": "at-least-256-bits-secret-required-for-signing",
+                                      "authentication": "client_secret_jwt"
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                    """.formatted(httpBaseUrl, httpBaseUrl)
+                )
+            )
+                .succeedsWithin(Duration.ofSeconds(3))
+                .isEqualTo(new Execution("", List.of()));
+        }
     }
 }
