@@ -52,7 +52,13 @@ final class DefaultCallHttpActivity implements CallHttpActivity {
         ExpressionScope expressionScope
     ) {
         var httpArguments = taskDefinition.getWith();
-        var httpRequest = httpRequest(startedTaskDescriptor, httpArguments, input, expressionScope);
+        var httpRequest = httpRequest(
+            startedTaskDescriptor,
+            reusableComponents,
+            httpArguments,
+            input,
+            expressionScope
+        );
         try (var httpClient = httpClient(httpArguments)) {
             var httpResponse = httpResponse(
                 startedTaskDescriptor,
@@ -289,6 +295,7 @@ final class DefaultCallHttpActivity implements CallHttpActivity {
 
     private HttpRequest httpRequest(
         StartedTaskDescriptor startedTaskDescriptor,
+        ReusableComponents reusableComponents,
         HTTPArguments httpArguments,
         JsonNode input,
         ExpressionScope expressionScope
@@ -311,6 +318,7 @@ final class DefaultCallHttpActivity implements CallHttpActivity {
         return authentication
             .authenticated(
                 startedTaskDescriptor,
+                reusableComponents,
                 builder,
                 body,
                 endpointConfiguration.getAuthentication(),

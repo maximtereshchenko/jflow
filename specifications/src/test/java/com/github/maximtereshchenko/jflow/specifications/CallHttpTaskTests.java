@@ -2403,6 +2403,54 @@ final class CallHttpTaskTests {
     }
 
     @Test
+    void givenReferencedBasicAuthenticationPolicy_thenRequestAuthenticated(Workflows workflows)
+        throws IOException {
+        wireMockExtension.stubFor(get("/auth/basic").withBasicAuth("username", "password"));
+        assertThat(
+            workflows.execution(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "use": {
+                    "authentications": {
+                      "basicAuth": {
+                        "basic": {
+                          "username": "username",
+                          "password": "password"
+                        }
+                      }
+                    }
+                  },
+                  "do": [
+                    {
+                      "callHttp": {
+                        "call": "http",
+                        "with": {
+                          "method": "get",
+                          "endpoint": {
+                            "uri": "%s/auth/basic",
+                            "authentication": {
+                              "use": "basicAuth"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+                """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
+            )
+        )
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution("", List.of()));
+    }
+
+    @Test
     void givenTokenExchangeWithoutClientAuth_thenAccessesProtectedEndpoint(Workflows workflows)
         throws Exception {
         wireMockExtension.stubFor(

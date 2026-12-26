@@ -12,23 +12,28 @@ public record ReusableComponents(
     Map<String, RetryPolicy> retryPolicies,
     Map<String, Timeout> timeouts,
     Map<String, Task> tasks,
-    Map<String, Extension> extensions
+    Map<String, Extension> extensions,
+    Map<String, AuthenticationPolicyUnion> authenticationPolicies
 ) {
     static ReusableComponents from(Use use) {
         if (use == null) {
-            return new ReusableComponents(Map.of(), Map.of(), Map.of(), Map.of(), Map.of());
+            return new ReusableComponents(
+                Map.of(),
+                Map.of(),
+                Map.of(),
+                Map.of(),
+                Map.of(),
+                Map.of()
+            );
         }
         return new ReusableComponents(
             errors(use),
             retryPolicies(use),
             timeouts(use),
             tasks(use),
-            extensions(use)
+            extensions(use),
+            authenticationPolicies(use)
         );
-    }
-
-    ReusableComponents withNoExtensions() {
-        return new ReusableComponents(errors, retryPolicies, timeouts, tasks, Map.of());
     }
 
     private static Map<String, Error> errors(Use use) {
@@ -75,5 +80,24 @@ public record ReusableComponents(
                     LinkedHashMap::new
                 )
             );
+    }
+
+    private static Map<String, AuthenticationPolicyUnion> authenticationPolicies(Use use) {
+        var authentications = use.getAuthentications();
+        if (authentications == null) {
+            return Map.of();
+        }
+        return authentications.getAdditionalProperties();
+    }
+
+    ReusableComponents withNoExtensions() {
+        return new ReusableComponents(
+            errors,
+            retryPolicies,
+            timeouts,
+            tasks,
+            Map.of(),
+            authenticationPolicies
+        );
     }
 }

@@ -58,6 +58,7 @@ final class Authentication {
 
     HttpRequest.Builder authenticated(
         StartedTaskDescriptor startedTaskDescriptor,
+        ReusableComponents reusableComponents,
         HttpRequest.Builder httpRequestBuilder,
         byte[] body,
         ReferenceableAuthenticationPolicy referenceableAuthenticationPolicy,
@@ -66,38 +67,12 @@ final class Authentication {
         if (referenceableAuthenticationPolicy == null) {
             return httpRequestBuilder;
         }
-        var authenticationPolicy = referenceableAuthenticationPolicy.getAuthenticationPolicy();
-        var basicAuthenticationPolicy = authenticationPolicy.getBasicAuthenticationPolicy();
-        if (basicAuthenticationPolicy != null) {
-            return authenticated(httpRequestBuilder, basicAuthenticationPolicy);
-        }
-        var bearerAuthenticationPolicy = authenticationPolicy.getBearerAuthenticationPolicy();
-        if (bearerAuthenticationPolicy != null) {
-            return authenticated(httpRequestBuilder, bearerAuthenticationPolicy);
-        }
-        var digestAuthenticationPolicy = authenticationPolicy.getDigestAuthenticationPolicy();
-        if (digestAuthenticationPolicy != null) {
-            return authenticated(
-                startedTaskDescriptor,
-                httpRequestBuilder,
-                body,
-                digestAuthenticationPolicy
-            );
-        }
-        var oAuth2AuthenticationPolicy = authenticationPolicy.getOAuth2AuthenticationPolicy();
-        if (oAuth2AuthenticationPolicy != null) {
-            return authenticated(
-                startedTaskDescriptor,
-                httpRequestBuilder,
-                input,
-                oAuth2AuthenticationPolicy
-            );
-        }
         return authenticated(
             startedTaskDescriptor,
             httpRequestBuilder,
-            input,
-            authenticationPolicy.getOpenIdConnectAuthenticationPolicy()
+            body,
+            authenticationPolicyUnion(reusableComponents, referenceableAuthenticationPolicy),
+            input
         );
     }
 
@@ -167,6 +142,47 @@ final class Authentication {
         String value
     ) {
         return httpRequestBuilder.header("authorization", "%s %s".formatted(type, value));
+    }
+
+    private HttpRequest.Builder authenticated(
+        StartedTaskDescriptor startedTaskDescriptor,
+        HttpRequest.Builder httpRequestBuilder,
+        byte[] body,
+        AuthenticationPolicyUnion authenticationPolicyUnion,
+        JsonNode input
+    ) {
+        var basicAuthenticationPolicy = authenticationPolicyUnion.getBasicAuthenticationPolicy();
+        if (basicAuthenticationPolicy != null) {
+            return authenticated(httpRequestBuilder, basicAuthenticationPolicy);
+        }
+        var bearerAuthenticationPolicy = authenticationPolicyUnion.getBearerAuthenticationPolicy();
+        if (bearerAuthenticationPolicy != null) {
+            return authenticated(httpRequestBuilder, bearerAuthenticationPolicy);
+        }
+        var digestAuthenticationPolicy = authenticationPolicyUnion.getDigestAuthenticationPolicy();
+        if (digestAuthenticationPolicy != null) {
+            return authenticated(
+                startedTaskDescriptor,
+                httpRequestBuilder,
+                body,
+                digestAuthenticationPolicy
+            );
+        }
+        var oAuth2AuthenticationPolicy = authenticationPolicyUnion.getOAuth2AuthenticationPolicy();
+        if (oAuth2AuthenticationPolicy != null) {
+            return authenticated(
+                startedTaskDescriptor,
+                httpRequestBuilder,
+                input,
+                oAuth2AuthenticationPolicy
+            );
+        }
+        return authenticated(
+            startedTaskDescriptor,
+            httpRequestBuilder,
+            input,
+            authenticationPolicyUnion.getOpenIdConnectAuthenticationPolicy()
+        );
     }
 
     private HttpRequest.Builder authenticated(
@@ -390,6 +406,20 @@ final class Authentication {
             ),
             cause
         );
+    }
+
+    private AuthenticationPolicyUnion authenticationPolicyUnion(
+        ReusableComponents reusableComponents,
+        ReferenceableAuthenticationPolicy referenceableAuthenticationPolicy
+    ) {
+        var authenticationPolicyReference =
+            referenceableAuthenticationPolicy.getAuthenticationPolicyReference();
+        if (authenticationPolicyReference != null) {
+            return reusableComponents
+                .authenticationPolicies()
+                .get(authenticationPolicyReference.getUse());
+        }
+        return referenceableAuthenticationPolicy.getAuthenticationPolicy();
     }
 
     private URI authorityUri(
