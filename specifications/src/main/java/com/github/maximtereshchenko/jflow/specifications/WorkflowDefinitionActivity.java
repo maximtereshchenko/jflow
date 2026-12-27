@@ -5,5 +5,5 @@ import io.temporal.activity.ActivityInterface;
 
 @ActivityInterface
 public interface WorkflowDefinitionActivity {
-    JsonNode workflowDefinition(String namespace, String name, String version);
+    JsonNode workflowDefinition(WorkflowDefinitionId workflowDefinitionId);
 }

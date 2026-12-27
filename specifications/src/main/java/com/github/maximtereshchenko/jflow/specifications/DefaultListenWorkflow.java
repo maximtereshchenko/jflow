@@ -24,7 +24,7 @@ public final class DefaultListenWorkflow implements ListenWorkflow {
     @Override
     public ExecutionResult executionResult(
         JsonNode context,
-        SpecificationWorkflowId specificationWorkflowId,
+        WorkflowDefinitionId workflowDefinitionId,
         ReusableComponents reusableComponents,
         ListenTask taskDefinition,
         StartedTaskDescriptor startedTaskDescriptor,
@@ -56,7 +56,7 @@ public final class DefaultListenWorkflow implements ListenWorkflow {
             var executionResult = sequentialTaskListExecution.executionResult(
                 currentContext,
                 startedTaskDescriptor.reference().appendProperty("foreach").appendProperty("do"),
-                specificationWorkflowId,
+                workflowDefinitionId,
                 reusableComponents,
                 subscriptionIterator.getDo(),
                 cloudEvent,
@@ -109,7 +109,12 @@ public final class DefaultListenWorkflow implements ListenWorkflow {
         ExpressionScope expressionScope
     ) {
         return Workflow.newActivityStub(ListenActivity.class)
-            .cloudEventDescriptors(taskDefinition, startedTaskDescriptor, input, expressionScope)
+            .cloudEventDescriptors(
+                startedTaskDescriptor,
+                taskDefinition.getListen().getTo(),
+                input,
+                expressionScope
+            )
             .stream()
             .map(
                 cloudEventDescriptor ->

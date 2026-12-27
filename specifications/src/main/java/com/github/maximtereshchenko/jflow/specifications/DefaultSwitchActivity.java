@@ -16,7 +16,7 @@ final class DefaultSwitchActivity implements SwitchActivity {
     @Override
     public ExecutionResult executionResult(
         JsonNode context,
-        SpecificationWorkflowId specificationWorkflowId,
+        WorkflowDefinitionId workflowDefinitionId,
         ReusableComponents reusableComponents,
         SwitchTask taskDefinition,
         StartedTaskDescriptor startedTaskDescriptor,

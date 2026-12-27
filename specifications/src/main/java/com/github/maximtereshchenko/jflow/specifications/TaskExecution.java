@@ -7,7 +7,7 @@ import io.serverlessworkflow.api.types.TaskBase;
 interface TaskExecution<T extends TaskBase> {
     ExecutionResult executionResult(
         JsonNode context,
-        SpecificationWorkflowId specificationWorkflowId,
+        WorkflowDefinitionId workflowDefinitionId,
         ReusableComponents reusableComponents,
         T taskDefinition,
         StartedTaskDescriptor startedTaskDescriptor,

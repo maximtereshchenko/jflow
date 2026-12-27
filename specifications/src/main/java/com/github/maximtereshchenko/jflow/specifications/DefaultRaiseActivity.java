@@ -25,7 +25,7 @@ final class DefaultRaiseActivity implements RaiseActivity {
     @Override
     public ExecutionResult executionResult(
         JsonNode context,
-        SpecificationWorkflowId specificationWorkflowId,
+        WorkflowDefinitionId workflowDefinitionId,
         ReusableComponents reusableComponents,
         RaiseTask taskDefinition,
         StartedTaskDescriptor startedTaskDescriptor,

@@ -33,23 +33,17 @@ final class DefaultListenActivity implements ListenActivity {
 
     @Override
     public List<CloudEventDescriptor> cloudEventDescriptors(
-        ListenTask taskDefinition,
-        StartedTaskDescriptor startedTaskDescriptor,
+        ReferencedDescriptor referencedDescriptor,
+        ListenTo listenTo,
         JsonNode input,
         ExpressionScope expressionScope
     ) {
-        var listenTaskConfiguration = taskDefinition.getListen();
-        var listenTo = listenTaskConfiguration.getTo();
         var eventFilters = eventFilters(
             listenTo.getOneEventConsumptionStrategy(),
             listenTo.getAnyEventConsumptionStrategy(),
             listenTo.getAllEventConsumptionStrategy()
         );
-        var cloudEventMatcher = new CloudEventMatcher(
-            smartExpressions,
-            uris,
-            startedTaskDescriptor
-        );
+        var cloudEventMatcher = new CloudEventMatcher(smartExpressions, uris, referencedDescriptor);
         var cloudEventConsumption = new CloudEventConsumption(
             eventFilters,
             cloudEventMatcher,
@@ -58,7 +52,7 @@ final class DefaultListenActivity implements ListenActivity {
                 listenTo.getAnyEventConsumptionStrategy(),
                 cloudEventMatcher,
                 eventFilters,
-                startedTaskDescriptor,
+                referencedDescriptor,
                 input,
                 expressionScope
             ),
@@ -91,7 +85,7 @@ final class DefaultListenActivity implements ListenActivity {
             throw applicationFailures.applicationFailure(
                 new ErrorDescriptor(
                     Errors.RUNTIME,
-                    startedTaskDescriptor,
+                    referencedDescriptor,
                     "Subscription closed",
                     "Expected to listen to more cloud events, but subscription was closed"
                 )
@@ -104,7 +98,7 @@ final class DefaultListenActivity implements ListenActivity {
         AnyEventConsumptionStrategy anyEventConsumptionStrategy,
         CloudEventMatcher eventMatcher,
         List<EventFilter> eventFilters,
-        StartedTaskDescriptor startedTaskDescriptor,
+        ReferencedDescriptor referencedDescriptor,
         JsonNode input,
         ExpressionScope expressionScope
     ) {
@@ -122,7 +116,7 @@ final class DefaultListenActivity implements ListenActivity {
                     expression,
                     smartExpressions,
                     expressionScope,
-                    startedTaskDescriptor
+                    referencedDescriptor
                 );
             }
             var eventConsumptionStrategy = until.getAnyEventUntilConsumed();
@@ -140,7 +134,7 @@ final class DefaultListenActivity implements ListenActivity {
                         eventConsumptionStrategy.getAnyEventConsumptionStrategy(),
                         eventMatcher,
                         eventFilters,
-                        startedTaskDescriptor,
+                        referencedDescriptor,
                         input,
                         expressionScope
                     ),

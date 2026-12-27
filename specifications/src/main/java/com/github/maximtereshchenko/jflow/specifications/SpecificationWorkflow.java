@@ -2,8 +2,7 @@ package com.github.maximtereshchenko.jflow.specifications;
 
 import com.fasterxml.jackson.core.JsonPointer;
 import com.fasterxml.jackson.databind.JsonNode;
-import io.serverlessworkflow.api.WorkflowFormat;
-import io.serverlessworkflow.api.WorkflowReader;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.temporal.common.converter.EncodedValues;
 import io.temporal.workflow.DynamicWorkflow;
 import io.temporal.workflow.Workflow;
@@ -13,6 +12,7 @@ import java.util.UUID;
 public final class SpecificationWorkflow implements DynamicWorkflow {
 
     private final SequentialTaskListExecution sequentialTaskListExecution;
+    private final ObjectMapper objectMapper;
     private final ApplicationFailures applicationFailures;
     private final Timeouts timeouts;
     private final Transformation transformation;
@@ -20,6 +20,7 @@ public final class SpecificationWorkflow implements DynamicWorkflow {
 
     public SpecificationWorkflow() {
         this.sequentialTaskListExecution = Dependencies.INSTANCE.sequentialTaskListExecution;
+        this.objectMapper = Dependencies.INSTANCE.objectMapper;
         this.applicationFailures = Dependencies.INSTANCE.applicationFailures;
         this.timeouts = Dependencies.INSTANCE.timeouts;
         this.transformation = Dependencies.INSTANCE.transformation;
@@ -63,7 +64,7 @@ public final class SpecificationWorkflow implements DynamicWorkflow {
         var executionResult = sequentialTaskListExecution.executionResult(
             transformedInput,
             JsonPointer.empty().appendProperty("do"),
-            new SpecificationWorkflowId(workflow.getDocument()),
+            new WorkflowDefinitionId(workflow.getDocument()),
             reusableComponents,
             workflow.getDo(),
             transformedInput,
@@ -83,9 +84,9 @@ public final class SpecificationWorkflow implements DynamicWorkflow {
         WorkflowDescriptor workflowDescriptor
     ) {
         try {
-            return WorkflowReader.readWorkflowFromString(
+            return objectMapper.readValue(
                 workflowDescriptor.definition().toString(),
-                WorkflowFormat.JSON
+                io.serverlessworkflow.api.types.Workflow.class
             );
         } catch (IOException e) {
             throw applicationFailures.applicationFailure(
@@ -104,13 +105,10 @@ public final class SpecificationWorkflow implements DynamicWorkflow {
 
     private WorkflowDescriptor workflowDescriptor(EncodedValues args) {
         var workflowInfo = Workflow.getInfo();
-        var chunks = workflowInfo.getWorkflowType().split(":");
         return new WorkflowDescriptor(
             UUID.fromString(workflowInfo.getRunId()),
             Workflow.newLocalActivityStub(WorkflowDefinitionActivity.class).workflowDefinition(
-                chunks[0],
-                chunks[1],
-                chunks[2]
+                new WorkflowDefinitionId(workflowInfo.getWorkflowType())
             ),
             args.get(JsonNode.class),
             new DateTimeDescriptor(workflowInfo.getRunStartedTimestampMillis())

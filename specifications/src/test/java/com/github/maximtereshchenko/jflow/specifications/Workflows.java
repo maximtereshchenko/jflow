@@ -1,7 +1,6 @@
 package com.github.maximtereshchenko.jflow.specifications;
 
-import io.serverlessworkflow.api.WorkflowFormat;
-import io.serverlessworkflow.api.WorkflowReader;
+import io.serverlessworkflow.api.types.Workflow;
 import io.temporal.client.WorkflowClient;
 import io.temporal.client.WorkflowOptions;
 import io.temporal.testing.TestWorkflowEnvironment;
@@ -32,23 +31,25 @@ final class Workflows {
         this.workflowDefinitionRegistry = workflowDefinitionRegistry;
     }
 
-    CompletableFuture<Execution> execution(String specification) throws IOException {
-        return execution(specification, Map.of());
+    void add(String workflowDefinition) throws IOException {
+        workflowDefinitionRegistry.add(
+            Dependencies.INSTANCE.objectMapper.readValue(workflowDefinition, Workflow.class)
+        );
     }
 
-    CompletableFuture<Execution> execution(String specification, Object input) throws IOException {
-        var workflowSpecification = WorkflowReader.readWorkflowFromString(
-            specification,
-            WorkflowFormat.JSON
+    CompletableFuture<Execution> execution(String workflowDefinition) throws IOException {
+        return execution(workflowDefinition, Map.of());
+    }
+
+    CompletableFuture<Execution> execution(String workflowDefinition, Object input)
+        throws IOException {
+        var specificationWorkflowDefinition = Dependencies.INSTANCE.objectMapper.readValue(
+            workflowDefinition,
+            Workflow.class
         );
-        workflowDefinitionRegistry.add(workflowSpecification);
-        var document = workflowSpecification.getDocument();
+        workflowDefinitionRegistry.add(specificationWorkflowDefinition);
         var workflow = workflowClient.newUntypedWorkflowStub(
-            "%s:%s:%s".formatted(
-                document.getNamespace(),
-                document.getName(),
-                document.getVersion()
-            ),
+            new WorkflowDefinitionId(specificationWorkflowDefinition.getDocument()).toString(),
             WorkflowOptions.newBuilder().setTaskQueue(worker.getTaskQueue()).build()
         );
         var workflowExecution = workflow.start(input);

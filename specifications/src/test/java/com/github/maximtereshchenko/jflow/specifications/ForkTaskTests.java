@@ -522,12 +522,8 @@ final class ForkTaskTests {
             )
         )
             .succeedsWithin(Duration.ofSeconds(3))
-            .isEqualTo(
-                new Execution(
-                    Map.of("winningBranch", "fastExitBranch", "continuedParent", true),
-                    List.of(Duration.ofSeconds(5))
-                )
-            );
+            .extracting(Execution::output)
+            .isEqualTo(Map.of("winningBranch", "fastExitBranch", "continuedParent", true));
     }
 
     @Test

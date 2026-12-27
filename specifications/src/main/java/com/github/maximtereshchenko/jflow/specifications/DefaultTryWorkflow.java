@@ -28,7 +28,7 @@ public final class DefaultTryWorkflow implements TryWorkflow {
     @Override
     public ExecutionResult executionResult(
         JsonNode context,
-        SpecificationWorkflowId specificationWorkflowId,
+        WorkflowDefinitionId workflowDefinitionId,
         ReusableComponents reusableComponents,
         TryTask taskDefinition,
         StartedTaskDescriptor startedTaskDescriptor,
@@ -43,7 +43,7 @@ public final class DefaultTryWorkflow implements TryWorkflow {
                     .executionResult(
                         context,
                         startedTaskDescriptor.reference().appendProperty("try"),
-                        specificationWorkflowId,
+                        workflowDefinitionId,
                         reusableComponents,
                         taskDefinition.getTry(),
                         input,
@@ -108,7 +108,7 @@ public final class DefaultTryWorkflow implements TryWorkflow {
                                 .reference()
                                 .appendProperty("catch")
                                 .appendProperty("do"),
-                            specificationWorkflowId,
+                            workflowDefinitionId,
                             reusableComponents,
                             taskItems,
                             input,

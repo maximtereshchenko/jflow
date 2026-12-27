@@ -10,7 +10,7 @@ public interface TaskBaseWorkflow {
     @WorkflowMethod
     ExecutionResult executionResult(
         JsonNode context,
-        SpecificationWorkflowId specificationWorkflowId,
+        WorkflowDefinitionId workflowDefinitionId,
         ReusableComponents reusableComponents,
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         Task task,

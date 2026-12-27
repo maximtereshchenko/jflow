@@ -10,7 +10,7 @@ public interface CallHttpActivity {
     @ActivityMethod(name = "CallHttp")
     ExecutionResult executionResult(
         JsonNode context,
-        SpecificationWorkflowId specificationWorkflowId,
+        WorkflowDefinitionId workflowDefinitionId,
         ReusableComponents reusableComponents,
         CallHTTP taskDefinition,
         StartedTaskDescriptor startedTaskDescriptor,

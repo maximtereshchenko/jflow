@@ -10,7 +10,7 @@ public interface CallFunctionWorkflow {
     @WorkflowMethod
     ExecutionResult executionResult(
         JsonNode context,
-        SpecificationWorkflowId specificationWorkflowId,
+        WorkflowDefinitionId workflowDefinitionId,
         ReusableComponents reusableComponents,
         CallFunction taskDefinition,
         StartedTaskDescriptor startedTaskDescriptor,

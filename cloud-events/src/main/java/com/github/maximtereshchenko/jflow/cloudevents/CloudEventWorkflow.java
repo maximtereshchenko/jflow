@@ -7,5 +7,5 @@ import io.temporal.workflowstreams.WorkflowStreamState;
 @WorkflowInterface
 public interface CloudEventWorkflow {
     @WorkflowMethod
-    void start(WorkflowStreamState workflowStreamState);
+    void run(WorkflowStreamState workflowStreamState);
 }

@@ -8,18 +8,18 @@ final class UntilExpressionSatisfied implements CloudEventConsumptionCondition {
     private final String expression;
     private final SmartExpressions smartExpressions;
     private final ExpressionScope expressionScope;
-    private final StartedTaskDescriptor startedTaskDescriptor;
+    private final ReferencedDescriptor referencedDescriptor;
 
     UntilExpressionSatisfied(
         String expression,
         SmartExpressions smartExpressions,
         ExpressionScope expressionScope,
-        StartedTaskDescriptor startedTaskDescriptor
+        ReferencedDescriptor referencedDescriptor
     ) {
         this.expression = expression;
         this.smartExpressions = smartExpressions;
         this.expressionScope = expressionScope;
-        this.startedTaskDescriptor = startedTaskDescriptor;
+        this.referencedDescriptor = referencedDescriptor;
     }
 
     @Override
@@ -30,7 +30,7 @@ final class UntilExpressionSatisfied implements CloudEventConsumptionCondition {
     @Override
     public boolean shouldStop(List<CloudEventDescriptor> consumed, CloudEventDescriptor latest) {
         return smartExpressions.asBoolean(
-            startedTaskDescriptor,
+            referencedDescriptor,
             expression,
             consumed,
             expressionScope

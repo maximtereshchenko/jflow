@@ -10,7 +10,7 @@ public interface DoWorkflow {
     @WorkflowMethod
     ExecutionResult executionResult(
         JsonNode context,
-        SpecificationWorkflowId specificationWorkflowId,
+        WorkflowDefinitionId workflowDefinitionId,
         ReusableComponents reusableComponents,
         DoTask taskDefinition,
         StartedTaskDescriptor startedTaskDescriptor,

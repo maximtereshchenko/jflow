@@ -8,7 +8,7 @@ import java.time.Duration;
 public final class DefaultCloudEventWorkflow implements CloudEventWorkflow {
 
     @Override
-    public void start(WorkflowStreamState workflowStreamState) {
+    public void run(WorkflowStreamState workflowStreamState) {
         var workflowStream = WorkflowStream.newInstance(workflowStreamState);
         Workflow.await(() -> Workflow.getInfo().isContinueAsNewSuggested());
         var current = workflowStream.getState(Duration.ofMinutes(15));

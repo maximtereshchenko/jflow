@@ -10,7 +10,7 @@ public interface WaitWorkflow {
     @WorkflowMethod
     ExecutionResult executionResult(
         JsonNode context,
-        SpecificationWorkflowId specificationWorkflowId,
+        WorkflowDefinitionId workflowDefinitionId,
         ReusableComponents reusableComponents,
         WaitTask taskDefinition,
         StartedTaskDescriptor startedTaskDescriptor,

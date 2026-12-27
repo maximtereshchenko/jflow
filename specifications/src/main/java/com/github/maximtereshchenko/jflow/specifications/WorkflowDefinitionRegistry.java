@@ -9,7 +9,7 @@ import java.util.concurrent.ConcurrentHashMap;
 final class WorkflowDefinitionRegistry implements WorkflowDefinitionActivity {
 
     private final ObjectMapper objectMapper;
-    private final Map<SpecificationWorkflowId, Workflow> workflowDefinitions;
+    private final Map<WorkflowDefinitionId, Workflow> workflowDefinitions;
 
     WorkflowDefinitionRegistry(ObjectMapper objectMapper) {
         this.workflowDefinitions = new ConcurrentHashMap<>();
@@ -17,13 +17,11 @@ final class WorkflowDefinitionRegistry implements WorkflowDefinitionActivity {
     }
 
     @Override
-    public JsonNode workflowDefinition(String namespace, String name, String version) {
-        return objectMapper.valueToTree(
-            workflowDefinitions.get(new SpecificationWorkflowId(namespace, name, version))
-        );
+    public JsonNode workflowDefinition(WorkflowDefinitionId workflowDefinitionId) {
+        return objectMapper.valueToTree(workflowDefinitions.get(workflowDefinitionId));
     }
 
     void add(Workflow workflow) {
-        workflowDefinitions.put(new SpecificationWorkflowId(workflow.getDocument()), workflow);
+        workflowDefinitions.put(new WorkflowDefinitionId(workflow.getDocument()), workflow);
     }
 }

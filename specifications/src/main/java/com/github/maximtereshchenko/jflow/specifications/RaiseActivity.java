@@ -10,7 +10,7 @@ public interface RaiseActivity {
     @ActivityMethod(name = "Raise")
     ExecutionResult executionResult(
         JsonNode context,
-        SpecificationWorkflowId specificationWorkflowId,
+        WorkflowDefinitionId workflowDefinitionId,
         ReusableComponents reusableComponents,
         RaiseTask taskDefinition,
         StartedTaskDescriptor startedTaskDescriptor,

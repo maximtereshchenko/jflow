@@ -29,10 +29,6 @@ final class SpecificationsPlugin extends SimplePlugin {
         );
         var uris = new Uris(Dependencies.INSTANCE.applicationFailures);
         var uuids = new Uuids(random);
-        var activityOptions = ActivityOptions.newBuilder()
-            .setStartToCloseTimeout(startToCloseTimeout)
-            .setRetryOptions(retryOptions)
-            .build();
         super(
             SimplePlugin.newBuilder("jflow-specifications-plugin")
                 .initializeWorker((_, worker) ->
@@ -44,7 +40,12 @@ final class SpecificationsPlugin extends SimplePlugin {
                                     .setRetryOptions(retryOptions)
                                     .build()
                             )
-                            .setDefaultActivityOptions(activityOptions)
+                            .setDefaultActivityOptions(
+                                ActivityOptions.newBuilder()
+                                    .setStartToCloseTimeout(startToCloseTimeout)
+                                    .setRetryOptions(retryOptions)
+                                    .build()
+                            )
                             .build(),
                         SpecificationWorkflow.class,
                         DefaultTaskBaseWorkflow.class,
@@ -54,7 +55,9 @@ final class SpecificationsPlugin extends SimplePlugin {
                         DefaultForkWorkflow.class,
                         DefaultTryWorkflow.class,
                         DefaultListenWorkflow.class,
-                        DefaultCallFunctionWorkflow.class
+                        DefaultCallFunctionWorkflow.class,
+                        DefaultScheduleAfterWorkflow.class,
+                        DefaultScheduleOnWorkflow.class
                     )
                 )
                 .registerActivitiesImplementations(

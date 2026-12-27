@@ -25,7 +25,7 @@ public final class DefaultForkWorkflow implements ForkWorkflow {
     @Override
     public ExecutionResult executionResult(
         JsonNode context,
-        SpecificationWorkflowId specificationWorkflowId,
+        WorkflowDefinitionId workflowDefinitionId,
         ReusableComponents reusableComponents,
         ForkTask taskDefinition,
         StartedTaskDescriptor startedTaskDescriptor,
@@ -38,7 +38,7 @@ public final class DefaultForkWorkflow implements ForkWorkflow {
             collectPromises(
                 promises,
                 context,
-                specificationWorkflowId,
+                workflowDefinitionId,
                 reusableComponents,
                 startedTaskDescriptor,
                 forkTaskConfiguration.getBranches(),
@@ -69,7 +69,7 @@ public final class DefaultForkWorkflow implements ForkWorkflow {
     private void collectPromises(
         List<Promise<ExecutionResult>> promises,
         JsonNode context,
-        SpecificationWorkflowId specificationWorkflowId,
+        WorkflowDefinitionId workflowDefinitionId,
         ReusableComponents reusableComponents,
         StartedTaskDescriptor startedTaskDescriptor,
         List<TaskItem> taskItems,
@@ -94,7 +94,7 @@ public final class DefaultForkWorkflow implements ForkWorkflow {
                     applicationFailures.unwrappingApplicationFailure(() ->
                         Workflow.newChildWorkflowStub(TaskBaseWorkflow.class).executionResult(
                             context,
-                            specificationWorkflowId,
+                            workflowDefinitionId,
                             reusableComponents,
                             notStartedTaskDescriptor,
                             taskItem.getTask(),

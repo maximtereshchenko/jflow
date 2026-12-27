@@ -21,7 +21,7 @@ public final class DefaultForWorkflow implements ForWorkflow {
     @Override
     public ExecutionResult executionResult(
         JsonNode context,
-        SpecificationWorkflowId specificationWorkflowId,
+        WorkflowDefinitionId workflowDefinitionId,
         ReusableComponents reusableComponents,
         ForTask taskDefinition,
         StartedTaskDescriptor startedTaskDescriptor,
@@ -49,7 +49,7 @@ public final class DefaultForWorkflow implements ForWorkflow {
             executionResult = sequentialTaskListExecution.executionResult(
                 executionResult.context(),
                 startedTaskDescriptor.reference().appendProperty("do"),
-                specificationWorkflowId,
+                workflowDefinitionId,
                 reusableComponents,
                 taskDefinition.getDo(),
                 executionResult.output(),

@@ -10,17 +10,17 @@ final class CloudEventMatcher {
 
     private final SmartExpressions smartExpressions;
     private final Uris uris;
-    private final StartedTaskDescriptor startedTaskDescriptor;
+    private final ReferencedDescriptor referencedDescriptor;
     private final Map<String, JsonNode> correlations;
 
     CloudEventMatcher(
         SmartExpressions smartExpressions,
         Uris uris,
-        StartedTaskDescriptor startedTaskDescriptor
+        ReferencedDescriptor referencedDescriptor
     ) {
         this.smartExpressions = smartExpressions;
         this.uris = uris;
-        this.startedTaskDescriptor = startedTaskDescriptor;
+        this.referencedDescriptor = referencedDescriptor;
         this.correlations = new HashMap<>();
     }
 
@@ -70,7 +70,7 @@ final class CloudEventMatcher {
         if (expect == null) {
             return correlations.computeIfAbsent(name, _ -> jsonNode);
         }
-        return smartExpressions.evaluated(startedTaskDescriptor, expect, input, expressionScope);
+        return smartExpressions.evaluated(referencedDescriptor, expect, input, expressionScope);
     }
 
     private boolean matches(JsonNode evaluated, JsonNode jsonNode) {
@@ -85,7 +85,7 @@ final class CloudEventMatcher {
             return BooleanNode.valueOf(booleanValue).equals(jsonNode);
         }
         return matches(
-            smartExpressions.evaluated(startedTaskDescriptor, value, jsonNode, expressionScope),
+            smartExpressions.evaluated(referencedDescriptor, value, jsonNode, expressionScope),
             jsonNode
         );
     }
@@ -102,7 +102,7 @@ final class CloudEventMatcher {
         ExpressionScope expressionScope
     ) {
         var jsonNode = smartExpressions.evaluated(
-            startedTaskDescriptor,
+            referencedDescriptor,
             correlateProperty.getFrom(),
             cloudEventDescriptor,
             expressionScope
@@ -121,7 +121,7 @@ final class CloudEventMatcher {
             return true;
         }
         var jsonNode = smartExpressions.evaluated(
-            startedTaskDescriptor,
+            referencedDescriptor,
             eventData.get(),
             cloudEventDescriptor.data(),
             expressionScope
@@ -144,14 +144,14 @@ final class CloudEventMatcher {
         var expression = eventDataschema.getExpressionDataSchema();
         if (expression != null) {
             return smartExpressions.asBoolean(
-                startedTaskDescriptor,
+                referencedDescriptor,
                 expression,
                 cloudEventDescriptor.dataschema(),
                 expressionScope
             );
         }
         return uris
-            .uri(startedTaskDescriptor, eventDataschema.getLiteralDataSchema(), input)
+            .uri(referencedDescriptor, eventDataschema.getLiteralDataSchema(), input)
             .equals(cloudEventDescriptor.dataschema());
     }
 
@@ -241,14 +241,14 @@ final class CloudEventMatcher {
         var expression = eventSource.getRuntimeExpression();
         if (expression != null) {
             return smartExpressions.asBoolean(
-                startedTaskDescriptor,
+                referencedDescriptor,
                 expression,
                 cloudEventDescriptor.source(),
                 expressionScope
             );
         }
         return uris
-            .uri(startedTaskDescriptor, eventSource.getUriTemplate(), input)
+            .uri(referencedDescriptor, eventSource.getUriTemplate(), input)
             .equals(cloudEventDescriptor.source());
     }
 
@@ -263,7 +263,7 @@ final class CloudEventMatcher {
         var expression = eventTime.getRuntimeExpression();
         if (expression != null) {
             return smartExpressions.asBoolean(
-                startedTaskDescriptor,
+                referencedDescriptor,
                 expression,
                 cloudEventDescriptor.time(),
                 expressionScope

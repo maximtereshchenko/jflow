@@ -10,7 +10,7 @@ public interface SwitchActivity {
     @ActivityMethod(name = "Switch")
     ExecutionResult executionResult(
         JsonNode context,
-        SpecificationWorkflowId specificationWorkflowId,
+        WorkflowDefinitionId workflowDefinitionId,
         ReusableComponents reusableComponents,
         SwitchTask taskDefinition,
         StartedTaskDescriptor startedTaskDescriptor,

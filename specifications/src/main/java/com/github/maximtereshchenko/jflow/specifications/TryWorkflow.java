@@ -10,7 +10,7 @@ public interface TryWorkflow {
     @WorkflowMethod
     ExecutionResult executionResult(
         JsonNode context,
-        SpecificationWorkflowId specificationWorkflowId,
+        WorkflowDefinitionId workflowDefinitionId,
         ReusableComponents reusableComponents,
         TryTask taskDefinition,
         StartedTaskDescriptor startedTaskDescriptor,

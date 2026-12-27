@@ -14,7 +14,7 @@ public final class DefaultDoWorkflow implements DoWorkflow {
     @Override
     public ExecutionResult executionResult(
         JsonNode context,
-        SpecificationWorkflowId specificationWorkflowId,
+        WorkflowDefinitionId workflowDefinitionId,
         ReusableComponents reusableComponents,
         DoTask taskDefinition,
         StartedTaskDescriptor startedTaskDescriptor,
@@ -25,7 +25,7 @@ public final class DefaultDoWorkflow implements DoWorkflow {
             .executionResult(
                 context,
                 startedTaskDescriptor.reference().appendProperty("do"),
-                specificationWorkflowId,
+                workflowDefinitionId,
                 reusableComponents,
                 taskDefinition.getDo(),
                 input,

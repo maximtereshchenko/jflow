@@ -10,7 +10,7 @@ public interface ListenWorkflow {
     @WorkflowMethod
     ExecutionResult executionResult(
         JsonNode context,
-        SpecificationWorkflowId specificationWorkflowId,
+        WorkflowDefinitionId workflowDefinitionId,
         ReusableComponents reusableComponents,
         ListenTask taskDefinition,
         StartedTaskDescriptor startedTaskDescriptor,

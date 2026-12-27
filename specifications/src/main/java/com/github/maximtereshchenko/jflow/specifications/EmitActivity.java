@@ -10,7 +10,7 @@ public interface EmitActivity {
     @ActivityMethod(name = "Emit")
     ExecutionResult executionResult(
         JsonNode context,
-        SpecificationWorkflowId specificationWorkflowId,
+        WorkflowDefinitionId workflowDefinitionId,
         ReusableComponents reusableComponents,
         EmitTask taskDefinition,
         StartedTaskDescriptor startedTaskDescriptor,

@@ -33,7 +33,7 @@ final class DefaultCloudEventWorkflowTests {
     void givenContinueAsNewNotSuggested_thenWorkflowKeepsWaiting() {
         when(workflowStream.getState(Duration.ofMinutes(15))).thenReturn(state(0, 0));
         when(workflowInfo.isContinueAsNewSuggested()).thenReturn(false);
-        cloudEventWorkflow.start(initialState);
+        cloudEventWorkflow.run(initialState);
         workflow.verify(() -> Workflow.await(unblockCondition.capture()));
         assertThat(unblockCondition.getValue().get()).isFalse();
     }
@@ -42,7 +42,7 @@ final class DefaultCloudEventWorkflowTests {
     void givenContinueAsNewSuggested_thenWorkflowStopsWaiting() {
         when(workflowStream.getState(Duration.ofMinutes(15))).thenReturn(state(0, 0));
         when(workflowInfo.isContinueAsNewSuggested()).thenReturn(true);
-        cloudEventWorkflow.start(initialState);
+        cloudEventWorkflow.run(initialState);
         workflow.verify(() -> Workflow.await(unblockCondition.capture()));
         assertThat(unblockCondition.getValue().get()).isTrue();
     }
@@ -50,7 +50,7 @@ final class DefaultCloudEventWorkflowTests {
     @Test
     void givenLogLongerThanRetentionLimit_thenOldestEventsAreTruncated() {
         when(workflowStream.getState(Duration.ofMinutes(15))).thenReturn(state(10, 1500));
-        cloudEventWorkflow.start(initialState);
+        cloudEventWorkflow.run(initialState);
         verify(workflowStream).truncate(510);
     }
 
@@ -58,7 +58,7 @@ final class DefaultCloudEventWorkflowTests {
     void givenTruncatedState_thenWorkflowContinuesAsNewWithIt() {
         when(workflowStream.getState(Duration.ofMinutes(15))).thenReturn(state(0, 0));
         var truncatedState = state(5, 1);
-        cloudEventWorkflow.start(initialState);
+        cloudEventWorkflow.run(initialState);
         verify(workflowStream).continueAsNew(continueAsNewArguments.capture());
         assertThat(continueAsNewArguments.getValue().apply(truncatedState)).containsExactly(
             truncatedState

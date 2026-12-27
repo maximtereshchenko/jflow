@@ -10,7 +10,7 @@ public interface ForWorkflow {
     @WorkflowMethod
     ExecutionResult executionResult(
         JsonNode context,
-        SpecificationWorkflowId specificationWorkflowId,
+        WorkflowDefinitionId workflowDefinitionId,
         ReusableComponents reusableComponents,
         ForTask taskDefinition,
         StartedTaskDescriptor startedTaskDescriptor,

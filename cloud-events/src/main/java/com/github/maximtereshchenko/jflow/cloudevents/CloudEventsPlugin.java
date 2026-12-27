@@ -29,7 +29,7 @@ public final class CloudEventsPlugin extends SimplePlugin {
                                         Duration.ofSeconds(Integer.MAX_VALUE)
                                     )
                                     .build()
-                            )::start,
+                            )::run,
                         new WorkflowStreamState()
                     )
                 )

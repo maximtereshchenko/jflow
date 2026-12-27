@@ -10,7 +10,7 @@ public interface SetActivity {
     @ActivityMethod(name = "Set")
     ExecutionResult executionResult(
         JsonNode context,
-        SpecificationWorkflowId specificationWorkflowId,
+        WorkflowDefinitionId workflowDefinitionId,
         ReusableComponents reusableComponents,
         SetTask taskDefinition,
         StartedTaskDescriptor startedTaskDescriptor,

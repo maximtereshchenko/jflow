@@ -25,7 +25,7 @@ final class SequentialTaskListExecution {
     ExecutionResult executionResult(
         JsonNode context,
         JsonPointer jsonPointer,
-        SpecificationWorkflowId specificationWorkflowId,
+        WorkflowDefinitionId workflowDefinitionId,
         ReusableComponents reusableComponents,
         List<TaskItem> taskItems,
         JsonNode input,
@@ -42,7 +42,7 @@ final class SequentialTaskListExecution {
                 executionResult.output()
             );
             executionResult = executionResult(
-                specificationWorkflowId,
+                workflowDefinitionId,
                 reusableComponents,
                 executionResult,
                 notStartedTaskDescriptor,
@@ -64,7 +64,7 @@ final class SequentialTaskListExecution {
     }
 
     private ExecutionResult executionResult(
-        SpecificationWorkflowId specificationWorkflowId,
+        WorkflowDefinitionId workflowDefinitionId,
         ReusableComponents reusableComponents,
         ExecutionResult executionResult,
         NotStartedTaskDescriptor notStartedTaskDescriptor,
@@ -74,7 +74,7 @@ final class SequentialTaskListExecution {
         return applicationFailures.unwrappingApplicationFailure(() ->
             Workflow.newChildWorkflowStub(TaskBaseWorkflow.class).executionResult(
                 executionResult.context(),
-                specificationWorkflowId,
+                workflowDefinitionId,
                 reusableComponents,
                 notStartedTaskDescriptor,
                 task,

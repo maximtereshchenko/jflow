@@ -15,7 +15,7 @@ final class Uris {
         this.applicationFailures = applicationFailures;
     }
 
-    URI uri(StartedTaskDescriptor startedTaskDescriptor, UriTemplate uriTemplate, JsonNode input) {
+    URI uri(ReferencedDescriptor referencedDescriptor, UriTemplate uriTemplate, JsonNode input) {
         var literalUri = uriTemplate.getLiteralUri();
         if (literalUri != null) {
             return literalUri;
@@ -25,13 +25,13 @@ final class Uris {
             pattern
                 .matcher(literalUriTemplate)
                 .replaceAll(matchResult ->
-                    value(startedTaskDescriptor, literalUriTemplate, matchResult, input)
+                    value(referencedDescriptor, literalUriTemplate, matchResult, input)
                 )
         );
     }
 
     private String value(
-        StartedTaskDescriptor startedTaskDescriptor,
+        ReferencedDescriptor referencedDescriptor,
         String template,
         MatchResult matchResult,
         JsonNode input
@@ -46,7 +46,7 @@ final class Uris {
         throw applicationFailures.applicationFailure(
             new ErrorDescriptor(
                 ErrorDescriptor.Standard.EXPRESSION,
-                startedTaskDescriptor,
+                referencedDescriptor,
                 "Invalid URI template",
                 "Could not template URI '%s' with input:%n%s".formatted(
                     template,

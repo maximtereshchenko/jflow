@@ -19,7 +19,7 @@ public final class DefaultCallFunctionWorkflow implements CallFunctionWorkflow {
     @Override
     public ExecutionResult executionResult(
         JsonNode context,
-        SpecificationWorkflowId specificationWorkflowId,
+        WorkflowDefinitionId workflowDefinitionId,
         ReusableComponents reusableComponents,
         CallFunction taskDefinition,
         StartedTaskDescriptor startedTaskDescriptor,
@@ -29,7 +29,7 @@ public final class DefaultCallFunctionWorkflow implements CallFunctionWorkflow {
         var task = reusableComponents.tasks().get(taskDefinition.getCall());
         return Workflow.newChildWorkflowStub(TaskBaseWorkflow.class).executionResult(
             context,
-            specificationWorkflowId,
+            workflowDefinitionId,
             reusableComponents,
             new NotStartedTaskDescriptor(
                 taskDefinition.getCall(),

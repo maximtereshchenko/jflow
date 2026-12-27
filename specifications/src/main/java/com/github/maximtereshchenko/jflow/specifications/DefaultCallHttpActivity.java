@@ -44,7 +44,7 @@ final class DefaultCallHttpActivity implements CallHttpActivity {
     @Override
     public ExecutionResult executionResult(
         JsonNode context,
-        SpecificationWorkflowId specificationWorkflowId,
+        WorkflowDefinitionId workflowDefinitionId,
         ReusableComponents reusableComponents,
         CallHTTP taskDefinition,
         StartedTaskDescriptor startedTaskDescriptor,

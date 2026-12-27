@@ -36,7 +36,7 @@ final class DefaultEmitActivity implements EmitActivity {
     @Override
     public ExecutionResult executionResult(
         JsonNode context,
-        SpecificationWorkflowId specificationWorkflowId,
+        WorkflowDefinitionId workflowDefinitionId,
         ReusableComponents reusableComponents,
         EmitTask taskDefinition,
         StartedTaskDescriptor startedTaskDescriptor,
@@ -58,7 +58,7 @@ final class DefaultEmitActivity implements EmitActivity {
                 id(eventProperties.getId()),
                 source(
                     eventProperties.getSource(),
-                    specificationWorkflowId,
+                    workflowDefinitionId,
                     startedTaskDescriptor,
                     input,
                     expressionScope
@@ -158,7 +158,7 @@ final class DefaultEmitActivity implements EmitActivity {
 
     private URI source(
         EventSource eventSource,
-        SpecificationWorkflowId specificationWorkflowId,
+        WorkflowDefinitionId workflowDefinitionId,
         StartedTaskDescriptor startedTaskDescriptor,
         JsonNode input,
         ExpressionScope expressionScope
@@ -166,9 +166,9 @@ final class DefaultEmitActivity implements EmitActivity {
         if (eventSource == null) {
             return URI.create(
                 "/%s/%s/%s".formatted(
-                    specificationWorkflowId.namespace(),
-                    specificationWorkflowId.name(),
-                    specificationWorkflowId.version()
+                    workflowDefinitionId.namespace(),
+                    workflowDefinitionId.name(),
+                    workflowDefinitionId.version()
                 )
             );
         }

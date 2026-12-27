@@ -32,7 +32,7 @@ public final class DefaultTaskBaseWorkflow implements TaskBaseWorkflow {
     @Override
     public ExecutionResult executionResult(
         JsonNode context,
-        SpecificationWorkflowId specificationWorkflowId,
+        WorkflowDefinitionId workflowDefinitionId,
         ReusableComponents reusableComponents,
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         Task task,
@@ -42,7 +42,7 @@ public final class DefaultTaskBaseWorkflow implements TaskBaseWorkflow {
         if (setTask != null) {
             return executionResult(
                 context,
-                specificationWorkflowId,
+                workflowDefinitionId,
                 reusableComponents,
                 notStartedTaskDescriptor,
                 setTask,
@@ -54,7 +54,7 @@ public final class DefaultTaskBaseWorkflow implements TaskBaseWorkflow {
         if (callTask != null) {
             return executionResult(
                 context,
-                specificationWorkflowId,
+                workflowDefinitionId,
                 reusableComponents,
                 notStartedTaskDescriptor,
                 callTask,
@@ -65,7 +65,7 @@ public final class DefaultTaskBaseWorkflow implements TaskBaseWorkflow {
         if (waitTask != null) {
             return executionResult(
                 context,
-                specificationWorkflowId,
+                workflowDefinitionId,
                 reusableComponents,
                 notStartedTaskDescriptor,
                 waitTask,
@@ -77,7 +77,7 @@ public final class DefaultTaskBaseWorkflow implements TaskBaseWorkflow {
         if (doTask != null) {
             return executionResult(
                 context,
-                specificationWorkflowId,
+                workflowDefinitionId,
                 reusableComponents,
                 notStartedTaskDescriptor,
                 doTask,
@@ -89,7 +89,7 @@ public final class DefaultTaskBaseWorkflow implements TaskBaseWorkflow {
         if (forTask != null) {
             return executionResult(
                 context,
-                specificationWorkflowId,
+                workflowDefinitionId,
                 reusableComponents,
                 notStartedTaskDescriptor,
                 forTask,
@@ -101,7 +101,7 @@ public final class DefaultTaskBaseWorkflow implements TaskBaseWorkflow {
         if (forkTask != null) {
             return executionResult(
                 context,
-                specificationWorkflowId,
+                workflowDefinitionId,
                 reusableComponents,
                 notStartedTaskDescriptor,
                 forkTask,
@@ -113,7 +113,7 @@ public final class DefaultTaskBaseWorkflow implements TaskBaseWorkflow {
         if (switchTask != null) {
             return executionResult(
                 context,
-                specificationWorkflowId,
+                workflowDefinitionId,
                 reusableComponents,
                 notStartedTaskDescriptor,
                 switchTask,
@@ -125,7 +125,7 @@ public final class DefaultTaskBaseWorkflow implements TaskBaseWorkflow {
         if (raiseTask != null) {
             return executionResult(
                 context,
-                specificationWorkflowId,
+                workflowDefinitionId,
                 reusableComponents,
                 notStartedTaskDescriptor,
                 raiseTask,
@@ -137,7 +137,7 @@ public final class DefaultTaskBaseWorkflow implements TaskBaseWorkflow {
         if (tryTask != null) {
             return executionResult(
                 context,
-                specificationWorkflowId,
+                workflowDefinitionId,
                 reusableComponents,
                 notStartedTaskDescriptor,
                 tryTask,
@@ -149,7 +149,7 @@ public final class DefaultTaskBaseWorkflow implements TaskBaseWorkflow {
         if (emitTask != null) {
             return executionResult(
                 context,
-                specificationWorkflowId,
+                workflowDefinitionId,
                 reusableComponents,
                 notStartedTaskDescriptor,
                 emitTask,
@@ -159,7 +159,7 @@ public final class DefaultTaskBaseWorkflow implements TaskBaseWorkflow {
         }
         return executionResult(
             context,
-            specificationWorkflowId,
+            workflowDefinitionId,
             reusableComponents,
             notStartedTaskDescriptor,
             task.getListenTask(),
@@ -195,7 +195,7 @@ public final class DefaultTaskBaseWorkflow implements TaskBaseWorkflow {
 
     private AfterExtensionsResult afterExtensionsResult(
         JsonNode context,
-        SpecificationWorkflowId specificationWorkflowId,
+        WorkflowDefinitionId workflowDefinitionId,
         ReusableComponents reusableComponents,
         CompletedTaskDescriptor completedTaskDescriptor,
         SequencedMap<String, Extension> afterExtensions,
@@ -213,7 +213,7 @@ public final class DefaultTaskBaseWorkflow implements TaskBaseWorkflow {
                     .reference()
                     .appendProperty(entry.getKey())
                     .appendProperty("after"),
-                specificationWorkflowId,
+                workflowDefinitionId,
                 reusableComponents.withNoExtensions(),
                 entry.getValue().getAfter(),
                 objectMapper.valueToTree(
@@ -233,7 +233,7 @@ public final class DefaultTaskBaseWorkflow implements TaskBaseWorkflow {
 
     private <T extends TaskBase> BeforeExtensionsResult beforeExtensionsResult(
         JsonNode context,
-        SpecificationWorkflowId specificationWorkflowId,
+        WorkflowDefinitionId workflowDefinitionId,
         ReusableComponents reusableComponents,
         StartedTaskDescriptor startedTaskDescriptor,
         T taskDefinition,
@@ -259,7 +259,7 @@ public final class DefaultTaskBaseWorkflow implements TaskBaseWorkflow {
                     .reference()
                     .appendProperty(entry.getKey())
                     .appendProperty("before"),
-                specificationWorkflowId,
+                workflowDefinitionId,
                 reusableComponents.withNoExtensions(),
                 entry.getValue().getBefore(),
                 beforeExtensionInput,
@@ -293,7 +293,7 @@ public final class DefaultTaskBaseWorkflow implements TaskBaseWorkflow {
 
     private <T extends TaskBase> ExecutionResult executionResult(
         BeforeExtensionsResult beforeExtensionsResult,
-        SpecificationWorkflowId specificationWorkflowId,
+        WorkflowDefinitionId workflowDefinitionId,
         ReusableComponents reusableComponents,
         StartedTaskDescriptor startedTaskDescriptor,
         T taskDefinition,
@@ -306,7 +306,7 @@ public final class DefaultTaskBaseWorkflow implements TaskBaseWorkflow {
         }
         return executionResult(
             extensionExecutionResult.context(),
-            specificationWorkflowId,
+            workflowDefinitionId,
             reusableComponents,
             startedTaskDescriptor,
             taskDefinition,
@@ -318,7 +318,7 @@ public final class DefaultTaskBaseWorkflow implements TaskBaseWorkflow {
 
     private ExecutionResult executionResult(
         JsonNode context,
-        SpecificationWorkflowId specificationWorkflowId,
+        WorkflowDefinitionId workflowDefinitionId,
         ReusableComponents reusableComponents,
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         CallTask callTask,
@@ -328,7 +328,7 @@ public final class DefaultTaskBaseWorkflow implements TaskBaseWorkflow {
         if (callHTTP != null) {
             return executionResult(
                 context,
-                specificationWorkflowId,
+                workflowDefinitionId,
                 reusableComponents,
                 notStartedTaskDescriptor,
                 callHTTP,
@@ -338,7 +338,7 @@ public final class DefaultTaskBaseWorkflow implements TaskBaseWorkflow {
         }
         return executionResult(
             context,
-            specificationWorkflowId,
+            workflowDefinitionId,
             reusableComponents,
             notStartedTaskDescriptor,
             callTask.getCallFunction(),
@@ -349,7 +349,7 @@ public final class DefaultTaskBaseWorkflow implements TaskBaseWorkflow {
 
     private <T extends TaskBase> ExecutionResult executionResult(
         JsonNode context,
-        SpecificationWorkflowId specificationWorkflowId,
+        WorkflowDefinitionId workflowDefinitionId,
         ReusableComponents reusableComponents,
         NotStartedTaskDescriptor notStartedTaskDescriptor,
         T taskDefinition,
@@ -377,7 +377,7 @@ public final class DefaultTaskBaseWorkflow implements TaskBaseWorkflow {
         taskScope = taskScope.withInput(transformedInput);
         var beforeExtensionsResult = beforeExtensionsResult(
             context,
-            specificationWorkflowId,
+            workflowDefinitionId,
             reusableComponents,
             startedTaskDescriptor,
             taskDefinition,
@@ -387,7 +387,7 @@ public final class DefaultTaskBaseWorkflow implements TaskBaseWorkflow {
         taskScope = beforeExtensionsResult.expressionScope();
         var executionResult = executionResult(
             beforeExtensionsResult,
-            specificationWorkflowId,
+            workflowDefinitionId,
             reusableComponents,
             startedTaskDescriptor,
             taskDefinition,
@@ -408,7 +408,7 @@ public final class DefaultTaskBaseWorkflow implements TaskBaseWorkflow {
         taskScope = taskScope.withOutput(transformedOutput);
         var afterExtensionsResult = afterExtensionsResult(
             executionResult.context(),
-            specificationWorkflowId,
+            workflowDefinitionId,
             reusableComponents,
             completedTaskDescriptor,
             beforeExtensionsResult.afterExtensions(),
@@ -441,7 +441,7 @@ public final class DefaultTaskBaseWorkflow implements TaskBaseWorkflow {
 
     private <T extends TaskBase> ExecutionResult executionResult(
         JsonNode context,
-        SpecificationWorkflowId specificationWorkflowId,
+        WorkflowDefinitionId workflowDefinitionId,
         ReusableComponents reusableComponents,
         StartedTaskDescriptor startedTaskDescriptor,
         T taskDefinition,
@@ -453,7 +453,7 @@ public final class DefaultTaskBaseWorkflow implements TaskBaseWorkflow {
         if (taskTimeout == null) {
             return taskExecution.executionResult(
                 context,
-                specificationWorkflowId,
+                workflowDefinitionId,
                 reusableComponents,
                 taskDefinition,
                 startedTaskDescriptor,
@@ -470,7 +470,7 @@ public final class DefaultTaskBaseWorkflow implements TaskBaseWorkflow {
             () ->
                 taskExecution.executionResult(
                     context,
-                    specificationWorkflowId,
+                    workflowDefinitionId,
                     reusableComponents,
                     taskDefinition,
                     startedTaskDescriptor,

@@ -14,7 +14,7 @@ final class DefaultSetActivity implements SetActivity {
     @Override
     public ExecutionResult executionResult(
         JsonNode context,
-        SpecificationWorkflowId specificationWorkflowId,
+        WorkflowDefinitionId workflowDefinitionId,
         ReusableComponents reusableComponents,
         SetTask taskDefinition,
         StartedTaskDescriptor startedTaskDescriptor,
