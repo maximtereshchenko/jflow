@@ -18,7 +18,7 @@ final class JFlowExtension implements ParameterResolver, BeforeEachCallback {
 
     @Override
     public void beforeEach(ExtensionContext context) {
-        var inMemoryWorkflowDefinitionsActivity = new InMemoryWorkflowDefinitionsActivity(
+        var workflowDefinitionRegistry = new WorkflowDefinitionRegistry(
             Dependencies.INSTANCE.objectMapper
         );
         var taskQueue = "taskQueue";
@@ -32,7 +32,7 @@ final class JFlowExtension implements ParameterResolver, BeforeEachCallback {
                             new CloudEventsPlugin(taskQueue, cloudEventWorkflowId),
                             new SpecificationsPlugin(
                                 cloudEventWorkflowId,
-                                inMemoryWorkflowDefinitionsActivity,
+                                workflowDefinitionRegistry,
                                 new Random(0),
                                 Clock.fixed(instant, ZoneOffset.UTC)
                             )
@@ -51,7 +51,7 @@ final class JFlowExtension implements ParameterResolver, BeforeEachCallback {
                 testWorkflowEnvironment,
                 testWorkflowEnvironment.newWorker("task-queue"),
                 testWorkflowEnvironment.getWorkflowClient(),
-                inMemoryWorkflowDefinitionsActivity
+                workflowDefinitionRegistry
             )
         );
         testWorkflowEnvironment.start();

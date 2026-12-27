@@ -18,18 +18,18 @@ final class Workflows {
     private final TestWorkflowEnvironment testWorkflowEnvironment;
     private final Worker worker;
     private final WorkflowClient workflowClient;
-    private final InMemoryWorkflowDefinitionsActivity inMemorySpecificationActivity;
+    private final WorkflowDefinitionRegistry workflowDefinitionRegistry;
 
     Workflows(
         TestWorkflowEnvironment testWorkflowEnvironment,
         Worker worker,
         WorkflowClient workflowClient,
-        InMemoryWorkflowDefinitionsActivity inMemorySpecificationActivity
+        WorkflowDefinitionRegistry workflowDefinitionRegistry
     ) {
         this.testWorkflowEnvironment = testWorkflowEnvironment;
         this.worker = worker;
         this.workflowClient = workflowClient;
-        this.inMemorySpecificationActivity = inMemorySpecificationActivity;
+        this.workflowDefinitionRegistry = workflowDefinitionRegistry;
     }
 
     CompletableFuture<Execution> execution(String specification) throws IOException {
@@ -41,7 +41,7 @@ final class Workflows {
             specification,
             WorkflowFormat.JSON
         );
-        inMemorySpecificationActivity.register(workflowSpecification);
+        workflowDefinitionRegistry.add(workflowSpecification);
         var document = workflowSpecification.getDocument();
         var workflow = workflowClient.newUntypedWorkflowStub(
             "%s:%s:%s".formatted(
