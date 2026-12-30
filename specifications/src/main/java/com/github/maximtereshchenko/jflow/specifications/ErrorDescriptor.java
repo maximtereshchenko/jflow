@@ -24,6 +24,10 @@ record ErrorDescriptor(URI type, int status, JsonPointer instance, String title,
         this(standard.uri(), 400, referencedDescriptor.reference(), title, detail);
     }
 
+    ErrorDescriptor withInstance(JsonPointer instance) {
+        return new ErrorDescriptor(type, status, instance, title, detail);
+    }
+
     enum Standard {
         CONFIGURATION,
         EXPRESSION;

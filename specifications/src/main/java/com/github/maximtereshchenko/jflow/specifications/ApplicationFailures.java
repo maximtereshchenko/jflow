@@ -28,7 +28,7 @@ final class ApplicationFailures {
             for (var cause = e.getCause(); cause != null; cause = cause.getCause()) {
                 if (
                     cause instanceof ApplicationFailure applicationFailure &&
-                    applicationFailure.getType().equals(ApplicationFailures.TYPE)
+                    applicationFailure.getType().equals(TYPE)
                 ) {
                     throw applicationFailure;
                 }

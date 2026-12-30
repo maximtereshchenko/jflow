@@ -27,6 +27,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.semver4j.Semver;
 
 @ExtendWith(JFlowExtension.class)
 final class ScheduleOnWorkflowTests {
@@ -202,7 +203,7 @@ final class ScheduleOnWorkflowTests {
                 ScheduleOnWorkflow.class,
                 WorkflowOptions.newBuilder().setTaskQueue(worker.getTaskQueue()).build()
             )::run,
-            new WorkflowDefinitionId("namespace", "workflow", "1.0.0"),
+            new WorkflowDefinitionId("namespace", "workflow", new Semver("1.0.0")),
             schedule.getOn(),
             schedule.getRead()
         );
@@ -328,7 +329,7 @@ final class ScheduleOnWorkflowTests {
                 ScheduleOnWorkflow.class,
                 WorkflowOptions.newBuilder().setTaskQueue(worker.getTaskQueue()).build()
             )::run,
-            new WorkflowDefinitionId("namespace", "workflow", "1.0.0"),
+            new WorkflowDefinitionId("namespace", "workflow", new Semver("1.0.0")),
             schedule.getOn(),
             schedule.getRead()
         );
@@ -462,7 +463,7 @@ final class ScheduleOnWorkflowTests {
                 ScheduleOnWorkflow.class,
                 WorkflowOptions.newBuilder().setTaskQueue(worker.getTaskQueue()).build()
             )::run,
-            new WorkflowDefinitionId("namespace", "workflow", "1.0.0"),
+            new WorkflowDefinitionId("namespace", "workflow", new Semver("1.0.0")),
             schedule.getOn(),
             schedule.getRead()
         );

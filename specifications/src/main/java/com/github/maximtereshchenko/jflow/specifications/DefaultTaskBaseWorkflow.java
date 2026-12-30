@@ -157,15 +157,30 @@ public final class DefaultTaskBaseWorkflow implements TaskBaseWorkflow {
                 Workflow.newActivityStub(EmitActivity.class)::executionResult
             );
         }
-        return executionResult(
-            context,
-            workflowDefinitionId,
-            reusableComponents,
-            notStartedTaskDescriptor,
-            task.getListenTask(),
-            expressionScope,
-            Workflow.newChildWorkflowStub(ListenWorkflow.class)::executionResult
-        );
+        var listenTask = task.getListenTask();
+        if (listenTask != null) {
+            return executionResult(
+                context,
+                workflowDefinitionId,
+                reusableComponents,
+                notStartedTaskDescriptor,
+                listenTask,
+                expressionScope,
+                Workflow.newChildWorkflowStub(ListenWorkflow.class)::executionResult
+            );
+        }
+        var runTask = task.getRunTask();
+        if (runTask != null) {
+            return executionResult(
+                context,
+                workflowDefinitionId,
+                reusableComponents,
+                notStartedTaskDescriptor,
+                runTask,
+                expressionScope
+            );
+        }
+        throw new UnsupportedOperationException();
     }
 
     private <T extends TaskBase> LinkedHashMap<String, Extension> activeExtensions(
@@ -336,15 +351,42 @@ public final class DefaultTaskBaseWorkflow implements TaskBaseWorkflow {
                 Workflow.newActivityStub(CallHttpActivity.class)::executionResult
             );
         }
-        return executionResult(
-            context,
-            workflowDefinitionId,
-            reusableComponents,
-            notStartedTaskDescriptor,
-            callTask.getCallFunction(),
-            expressionScope,
-            Workflow.newChildWorkflowStub(CallFunctionWorkflow.class)::executionResult
-        );
+        var callFunction = callTask.getCallFunction();
+        if (callFunction != null) {
+            return executionResult(
+                context,
+                workflowDefinitionId,
+                reusableComponents,
+                notStartedTaskDescriptor,
+                callFunction,
+                expressionScope,
+                Workflow.newChildWorkflowStub(CallFunctionWorkflow.class)::executionResult
+            );
+        }
+        throw new UnsupportedOperationException();
+    }
+
+    private ExecutionResult executionResult(
+        JsonNode context,
+        WorkflowDefinitionId workflowDefinitionId,
+        ReusableComponents reusableComponents,
+        NotStartedTaskDescriptor notStartedTaskDescriptor,
+        RunTask runTask,
+        ExpressionScope expressionScope
+    ) {
+        var runTaskConfigurationUnion = runTask.getRun();
+        if (runTaskConfigurationUnion.getRunWorkflow() != null) {
+            return executionResult(
+                context,
+                workflowDefinitionId,
+                reusableComponents,
+                notStartedTaskDescriptor,
+                runTask,
+                expressionScope,
+                Workflow.newChildWorkflowStub(RunSpecificationWorkflow.class)::executionResult
+            );
+        }
+        throw new UnsupportedOperationException();
     }
 
     private <T extends TaskBase> ExecutionResult executionResult(

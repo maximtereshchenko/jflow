@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.node.NullNode;
 import io.serverlessworkflow.api.types.ListenTo;
 import io.serverlessworkflow.api.types.Schedule;
 import io.temporal.api.enums.v1.ParentClosePolicy;
+import io.temporal.workflow.ChildWorkflowCancellationType;
 import io.temporal.workflow.ChildWorkflowOptions;
 import io.temporal.workflow.Workflow;
 
@@ -26,6 +27,7 @@ public final class DefaultScheduleOnWorkflow implements ScheduleOnWorkflow {
             workflowDefinitionId.toString(),
             ChildWorkflowOptions.newBuilder()
                 .setParentClosePolicy(ParentClosePolicy.PARENT_CLOSE_POLICY_ABANDON)
+                .setCancellationType(ChildWorkflowCancellationType.ABANDON)
                 .build()
         );
         childWorkflowStub.executeAsync(

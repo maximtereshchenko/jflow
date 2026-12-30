@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.databind.module.SimpleModule;
 import io.serverlessworkflow.api.WorkflowFormat;
+import org.semver4j.Semver;
 
 enum Dependencies {
     INSTANCE;
@@ -26,7 +27,9 @@ enum Dependencies {
             .registerModule(
                 new SimpleModule()
                     .addSerializer(new JsonPointerSerializer())
+                    .addSerializer(new SemverSerializer())
                     .addDeserializer(FlowDirective.class, new FlowDirectiveDeserializer())
+                    .addDeserializer(Semver.class, new SemverDeserializer())
             );
         this.flowDirectives = new FlowDirectives();
         this.applicationFailures = new ApplicationFailures();

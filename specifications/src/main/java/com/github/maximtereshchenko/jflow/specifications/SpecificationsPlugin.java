@@ -56,6 +56,7 @@ final class SpecificationsPlugin extends SimplePlugin {
                         DefaultTryWorkflow.class,
                         DefaultListenWorkflow.class,
                         DefaultCallFunctionWorkflow.class,
+                        DefaultRunSpecificationWorkflow.class,
                         DefaultScheduleAfterWorkflow.class,
                         DefaultScheduleOnWorkflow.class
                     )

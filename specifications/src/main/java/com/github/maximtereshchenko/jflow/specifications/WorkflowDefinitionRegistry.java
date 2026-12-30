@@ -3,7 +3,9 @@ package com.github.maximtereshchenko.jflow.specifications;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.serverlessworkflow.api.types.Workflow;
+import java.util.Comparator;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 final class WorkflowDefinitionRegistry implements WorkflowDefinitionActivity {
@@ -14,6 +16,16 @@ final class WorkflowDefinitionRegistry implements WorkflowDefinitionActivity {
     WorkflowDefinitionRegistry(ObjectMapper objectMapper) {
         this.workflowDefinitions = new ConcurrentHashMap<>();
         this.objectMapper = objectMapper;
+    }
+
+    @Override
+    public Optional<WorkflowDefinitionId> latest(String namespace, String name) {
+        return workflowDefinitions
+            .keySet()
+            .stream()
+            .filter(workflowDefinitionId -> workflowDefinitionId.namespace().equals(namespace))
+            .filter(workflowDefinitionId -> workflowDefinitionId.name().equals(name))
+            .max(Comparator.comparing(WorkflowDefinitionId::version));
     }
 
     @Override
