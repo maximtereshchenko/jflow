@@ -126,7 +126,7 @@ final class RegisteredWorkflowsTests {
             verify(workflowDefinitionRegistry).add(workflow);
             verifyNoInteractions(scheduleClient);
             verify(scheduleAfterWorkflow).run(
-                new WorkflowDefinitionId("namespace", "workflow", new Semver("1.0.0")),
+                new WorkflowDefinitionId("namespace", "workflow", Semver.create(1, 0, 0)),
                 Duration.ofSeconds(10)
             );
         }
@@ -336,7 +336,7 @@ final class RegisteredWorkflowsTests {
             verifyNoInteractions(scheduleClient);
             var schedule = workflow.getSchedule();
             verify(scheduleOnWorkflow).run(
-                new WorkflowDefinitionId("namespace", "workflow", new Semver("1.0.0")),
+                new WorkflowDefinitionId("namespace", "workflow", Semver.create(1, 0, 0)),
                 schedule.getOn(),
                 schedule.getRead()
             );

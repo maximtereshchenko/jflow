@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.concurrent.ExecutionException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.semver4j.Semver;
 
 @ExtendWith(JFlowExtension.class)
 final class TryTaskTests {
@@ -21,52 +22,51 @@ final class TryTaskTests {
     @Test
     void givenCatchDoTasks_thenExecutesRecoveryAndContinues(Workflows workflows)
         throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "tryTask": {
-                        "try": [
-                          {
-                            "failStep": {
-                              "raise": {
-                                "error": {
-                                  "type": "https://example.com/errors/failure",
-                                  "status": 500,
-                                  "detail": "Something went wrong"
-                                }
-                              }
+                  "tryTask": {
+                    "try": [
+                      {
+                        "failStep": {
+                          "raise": {
+                            "error": {
+                              "type": "https://example.com/errors/failure",
+                              "status": 500,
+                              "detail": "Something went wrong"
                             }
                           }
-                        ],
-                        "catch": {
-                          "do": [
-                            {
-                              "recoverStep": {
-                                "set": {
-                                  "recovered": true,
-                                  "caughtMessage": "${ $error.detail }",
-                                  "caughtStatus": "${ $error.status }"
-                                }
-                              }
-                            }
-                          ]
                         }
                       }
+                    ],
+                    "catch": {
+                      "do": [
+                        {
+                          "recoverStep": {
+                            "set": {
+                              "recovered": true,
+                              "caughtMessage": "${ $error.detail }",
+                              "caughtStatus": "${ $error.status }"
+                            }
+                          }
+                        }
+                      ]
                     }
-                  ]
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
@@ -86,69 +86,68 @@ final class TryTaskTests {
     @Test
     void givenCatchNotMatchedByFilter_thenDoesNotRetryAndWorkflowFaults(Workflows workflows)
         throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "tryTask": {
-                        "try": [
-                          {
-                            "failStep": {
-                              "raise": {
-                                "error": {
-                                  "type": "https://open-workflow-specification.org/spec/1.0.0/errors/authentication",
-                                  "status": 401,
-                                  "instance": "/failStep"
-                                }
-                              }
+                  "tryTask": {
+                    "try": [
+                      {
+                        "failStep": {
+                          "raise": {
+                            "error": {
+                              "type": "https://open-workflow-specification.org/spec/1.0.0/errors/authentication",
+                              "status": 401,
+                              "instance": "/failStep"
                             }
                           }
-                        ],
-                        "catch": {
-                          "errors": {
-                            "with": {
-                              "status": 503
-                            }
-                          },
-                          "retry": {
-                            "when": "${ true }",
-                            "delay": {
-                              "seconds": 2
-                            },
-                            "backoff": {
-                              "constant": {}
-                            },
-                            "limit": {
-                              "attempt": {
-                                "count": 3
-                              }
-                            }
-                          },
-                          "do": [
-                            {
-                              "shouldNotRun": {
-                                "set": {
-                                  "reached": true
-                                }
-                              }
-                            }
-                          ]
                         }
                       }
+                    ],
+                    "catch": {
+                      "errors": {
+                        "with": {
+                          "status": 503
+                        }
+                      },
+                      "retry": {
+                        "when": "${ true }",
+                        "delay": {
+                          "seconds": 2
+                        },
+                        "backoff": {
+                          "constant": {}
+                        },
+                        "limit": {
+                          "attempt": {
+                            "count": 3
+                          }
+                        }
+                      },
+                      "do": [
+                        {
+                          "shouldNotRun": {
+                            "set": {
+                              "reached": true
+                            }
+                          }
+                        }
+                      ]
                     }
-                  ]
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
@@ -172,65 +171,64 @@ final class TryTaskTests {
 
     @Test
     void givenCatchThenDirective_thenOverridesNormalFlow(Workflows workflows) throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "tryTask": {
-                        "try": [
-                          {
-                            "failStep": {
-                              "raise": {
-                                "error": {
-                                  "type": "https://example.com/errors/failure",
-                                  "status": 500
-                                }
-                              }
+                  "tryTask": {
+                    "try": [
+                      {
+                        "failStep": {
+                          "raise": {
+                            "error": {
+                              "type": "https://example.com/errors/failure",
+                              "status": 500
                             }
                           }
-                        ],
-                        "catch": {
-                          "do": [
-                            {
-                              "setErrorFallback": {
-                                "set": {
-                                  "path": "catch"
-                                }
-                              }
+                        }
+                      }
+                    ],
+                    "catch": {
+                      "do": [
+                        {
+                          "setErrorFallback": {
+                            "set": {
+                              "path": "catch"
                             }
-                          ],
-                          "then": "finalStep"
+                          }
                         }
-                      }
-                    },
-                    {
-                      "skippedStep": {
-                        "set": {
-                          "path": "normal"
-                        }
-                      }
-                    },
-                    {
-                      "finalStep": {
-                        "set": {
-                          "completed": true,
-                          "fromPath": "${ .path }"
-                        }
-                      }
+                      ],
+                      "then": "finalStep"
                     }
-                  ]
+                  }
+                },
+                {
+                  "skippedStep": {
+                    "set": {
+                      "path": "normal"
+                    }
+                  }
+                },
+                {
+                  "finalStep": {
+                    "set": {
+                      "completed": true,
+                      "fromPath": "${ .path }"
+                    }
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("completed", true, "fromPath", "catch"), List.of()));
     }
@@ -239,67 +237,72 @@ final class TryTaskTests {
     void givenCatchWhenAndExceptWhenExpressions_thenExpressionsHaveArgumentsAndError(
         Workflows workflows
     ) throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "seedContext": {
-                        "set": {
-                          "seed": "init"
-                        },
-                        "export": {
-                          "as": "${ . }"
-                        }
+                  "seedContext": {
+                    "set": {
+                      "seed": "init"
+                    },
+                    "export": {
+                      "as": "${ . }"
+                    }
+                  }
+                },
+                {
+                  "tryTask": {
+                    "input": {
+                      "from": {
+                        "seed": "init",
+                        "tag": "task-in"
                       }
                     },
-                    {
-                      "tryTask": {
-                        "input": {
-                          "from": {
-                            "seed": "init",
-                            "tag": "task-in"
-                          }
-                        },
-                        "try": [
-                          {
-                            "failStep": {
-                              "raise": {
-                                "error": {
-                                  "type": "https://example.com/errors/boom",
-                                  "status": 502,
-                                  "title": "Bad Gateway",
-                                  "detail": "Upstream failed"
-                                }
-                              }
+                    "try": [
+                      {
+                        "failStep": {
+                          "raise": {
+                            "error": {
+                              "type": "https://example.com/errors/boom",
+                              "status": 502,
+                              "title": "Bad Gateway",
+                              "detail": "Upstream failed"
                             }
                           }
-                        ],
-                        "catch": {
-                          "when": "${ ($context.seed == \\"init\\") and ($input.tag == \\"task-in\\") and ($workflow.id | type == \\"string\\") and ($workflow.definition.document.name == \\"workflow\\") and ($workflow.input.seed == \\"init\\") and ($workflow.startedAt.iso8601 | type == \\"string\\") and ($workflow.startedAt.epoch.seconds | type == \\"number\\") and ($workflow.startedAt.epoch.milliseconds | type == \\"number\\") and ($task.name == \\"tryTask\\") and ($task.reference == \\"/do/1/tryTask\\") and ($task.definition | type == \\"object\\") and ($task.input.seed == \\"init\\") and ($task.startedAt.iso8601 | type == \\"string\\") and ($task.startedAt.epoch.seconds | type == \\"number\\") and ($task.startedAt.epoch.milliseconds | type == \\"number\\") and ($error.type == \\"https://example.com/errors/boom\\") and ($error.status == 502) and ($error.title == \\"Bad Gateway\\") and ($error.detail == \\"Upstream failed\\") }",
-                          "exceptWhen": "${ ($context.seed == \\"init\\") and ($input.tag == \\"task-in\\") and ($workflow.id | type == \\"string\\") and ($workflow.definition.document.name == \\"workflow\\") and ($workflow.input.seed == \\"init\\") and ($workflow.startedAt.iso8601 | type == \\"string\\") and ($workflow.startedAt.epoch.seconds | type == \\"number\\") and ($workflow.startedAt.epoch.milliseconds | type == \\"number\\") and ($task.name == \\"tryTask\\") and ($task.reference == \\"/do/1/tryTask\\") and ($task.definition | type == \\"object\\") and ($task.input.seed == \\"init\\") and ($task.startedAt.iso8601 | type == \\"string\\") and ($task.startedAt.epoch.seconds | type == \\"number\\") and ($task.startedAt.epoch.milliseconds | type == \\"number\\") and ($error.type == \\"https://example.com/errors/boom\\") and ($error.status == 502) and ($error.title == \\"Bad Gateway\\") and ($error.detail == \\"Upstream failed\\") | not }",
-                          "do": [
-                            {
-                              "recordChecks": {
-                                "set": {
-                                  "whenPassed": "${ ($context.seed == \\"init\\") and ($input.tag == \\"task-in\\") and ($workflow.id | type == \\"string\\") and ($workflow.definition.document.name == \\"workflow\\") and ($workflow.input.seed == \\"init\\") and ($workflow.startedAt.iso8601 | type == \\"string\\") and ($workflow.startedAt.epoch.seconds | type == \\"number\\") and ($workflow.startedAt.epoch.milliseconds | type == \\"number\\") and ($task.name == \\"recordChecks\\") and ($task.reference == \\"/do/1/tryTask/catch/do/0/recordChecks\\") and ($task.definition | type == \\"object\\") and ($task.input.seed == \\"init\\") and ($task.startedAt.iso8601 | type == \\"string\\") and ($task.startedAt.epoch.seconds | type == \\"number\\") and ($task.startedAt.epoch.milliseconds | type == \\"number\\") and ($error.type == \\"https://example.com/errors/boom\\") and ($error.status == 502) and ($error.title == \\"Bad Gateway\\") and ($error.detail == \\"Upstream failed\\") }"
-                                }
-                              }
-                            }
-                          ]
                         }
                       }
+                    ],
+                    "catch": {
+                      "when": "${ ($context.seed == \\"init\\") and ($input.tag == \\"task-in\\") and ($workflow.id | type == \\"string\\") and ($workflow.definition.document.name == \\"workflow\\") and ($workflow.input.seed == \\"init\\") and ($workflow.startedAt.iso8601 | type == \\"string\\") and ($workflow.startedAt.epoch.seconds | type == \\"number\\") and ($workflow.startedAt.epoch.milliseconds | type == \\"number\\") and ($task.name == \\"tryTask\\") and ($task.reference == \\"/do/1/tryTask\\") and ($task.definition | type == \\"object\\") and ($task.input.seed == \\"init\\") and ($task.startedAt.iso8601 | type == \\"string\\") and ($task.startedAt.epoch.seconds | type == \\"number\\") and ($task.startedAt.epoch.milliseconds | type == \\"number\\") and ($error.type == \\"https://example.com/errors/boom\\") and ($error.status == 502) and ($error.title == \\"Bad Gateway\\") and ($error.detail == \\"Upstream failed\\") }",
+                      "exceptWhen": "${ ($context.seed == \\"init\\") and ($input.tag == \\"task-in\\") and ($workflow.id | type == \\"string\\") and ($workflow.definition.document.name == \\"workflow\\") and ($workflow.input.seed == \\"init\\") and ($workflow.startedAt.iso8601 | type == \\"string\\") and ($workflow.startedAt.epoch.seconds | type == \\"number\\") and ($workflow.startedAt.epoch.milliseconds | type == \\"number\\") and ($task.name == \\"tryTask\\") and ($task.reference == \\"/do/1/tryTask\\") and ($task.definition | type == \\"object\\") and ($task.input.seed == \\"init\\") and ($task.startedAt.iso8601 | type == \\"string\\") and ($task.startedAt.epoch.seconds | type == \\"number\\") and ($task.startedAt.epoch.milliseconds | type == \\"number\\") and ($error.type == \\"https://example.com/errors/boom\\") and ($error.status == 502) and ($error.title == \\"Bad Gateway\\") and ($error.detail == \\"Upstream failed\\") | not }",
+                      "do": [
+                        {
+                          "recordChecks": {
+                            "set": {
+                              "whenPassed": "${ ($context.seed == \\"init\\") and ($input.tag == \\"task-in\\") and ($workflow.id | type == \\"string\\") and ($workflow.definition.document.name == \\"workflow\\") and ($workflow.input.seed == \\"init\\") and ($workflow.startedAt.iso8601 | type == \\"string\\") and ($workflow.startedAt.epoch.seconds | type == \\"number\\") and ($workflow.startedAt.epoch.milliseconds | type == \\"number\\") and ($task.name == \\"recordChecks\\") and ($task.reference == \\"/do/1/tryTask/catch/do/0/recordChecks\\") and ($task.definition | type == \\"object\\") and ($task.input.seed == \\"init\\") and ($task.startedAt.iso8601 | type == \\"string\\") and ($task.startedAt.epoch.seconds | type == \\"number\\") and ($task.startedAt.epoch.milliseconds | type == \\"number\\") and ($error.type == \\"https://example.com/errors/boom\\") and ($error.status == 502) and ($error.title == \\"Bad Gateway\\") and ($error.detail == \\"Upstream failed\\") }"
+                            }
+                          }
+                        }
+                      ]
                     }
-                  ]
+                  }
                 }
-                """,
+              ]
+            }
+            """
+        );
+        assertThat(
+            workflows.execution(
+                "namespace",
+                "workflow",
+                Semver.create(1, 0, 0),
                 Map.of("seed", "init")
             )
         )
@@ -310,51 +313,50 @@ final class TryTaskTests {
     @Test
     void givenCatchWithCustomAsVariable_thenSavesErrorUnderCustomName(Workflows workflows)
         throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "tryTask": {
-                        "try": [
-                          {
-                            "failStep": {
-                              "raise": {
-                                "error": {
-                                  "type": "https://example.com/errors/custom",
-                                  "status": 422,
-                                  "title": "Unprocessable"
-                                }
-                              }
+                  "tryTask": {
+                    "try": [
+                      {
+                        "failStep": {
+                          "raise": {
+                            "error": {
+                              "type": "https://example.com/errors/custom",
+                              "status": 422,
+                              "title": "Unprocessable"
                             }
                           }
-                        ],
-                        "catch": {
-                          "as": "customErr",
-                          "do": [
-                            {
-                              "extractError": {
-                                "set": {
-                                  "title": "${ $customErr.title }"
-                                }
-                              }
-                            }
-                          ]
                         }
                       }
+                    ],
+                    "catch": {
+                      "as": "customErr",
+                      "do": [
+                        {
+                          "extractError": {
+                            "set": {
+                              "title": "${ $customErr.title }"
+                            }
+                          }
+                        }
+                      ]
                     }
-                  ]
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("title", "Unprocessable"), List.of()));
     }
@@ -362,51 +364,50 @@ final class TryTaskTests {
     @Test
     void givenCatchWithExceptWhenEvaluatingToTrue_thenErrorIsNotCaught(Workflows workflows)
         throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "tryTask": {
-                        "try": [
-                          {
-                            "failStep": {
-                              "raise": {
-                                "error": {
-                                  "type": "https://example.com/errors/fatal",
-                                  "status": 500,
-                                  "instance": "/failStep"
-                                }
-                              }
+                  "tryTask": {
+                    "try": [
+                      {
+                        "failStep": {
+                          "raise": {
+                            "error": {
+                              "type": "https://example.com/errors/fatal",
+                              "status": 500,
+                              "instance": "/failStep"
                             }
                           }
-                        ],
-                        "catch": {
-                          "exceptWhen": "${ $error.status == 500 }",
-                          "do": [
-                            {
-                              "recover": {
-                                "set": {
-                                  "recovered": true
-                                }
-                              }
-                            }
-                          ]
                         }
                       }
+                    ],
+                    "catch": {
+                      "exceptWhen": "${ $error.status == 500 }",
+                      "do": [
+                        {
+                          "recover": {
+                            "set": {
+                              "recovered": true
+                            }
+                          }
+                        }
+                      ]
                     }
-                  ]
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
@@ -429,37 +430,42 @@ final class TryTaskTests {
     @Test
     void givenCatchWithoutDo_thenSwallowsErrorAndContinuesWithInput(Workflows workflows)
         throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "tryTask": {
-                        "try": [
-                          {
-                            "failStep": {
-                              "raise": {
-                                "error": {
-                                  "type": "https://example.com/errors/ignored",
-                                  "status": 400
-                                }
-                              }
+                  "tryTask": {
+                    "try": [
+                      {
+                        "failStep": {
+                          "raise": {
+                            "error": {
+                              "type": "https://example.com/errors/ignored",
+                              "status": 400
                             }
                           }
-                        ],
-                        "catch": {}
+                        }
                       }
-                    }
-                  ]
+                    ],
+                    "catch": {}
+                  }
                 }
-                """,
+              ]
+            }
+            """
+        );
+        assertThat(
+            workflows.execution(
+                "namespace",
+                "workflow",
+                Semver.create(1, 0, 0),
                 Map.of("initial", "data")
             )
         )
@@ -470,51 +476,50 @@ final class TryTaskTests {
     @Test
     void givenCatchWithWhenEvaluatingToFalse_thenErrorIsNotCaught(Workflows workflows)
         throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "tryTask": {
-                        "try": [
-                          {
-                            "failStep": {
-                              "raise": {
-                                "error": {
-                                  "type": "https://example.com/errors/validation",
-                                  "status": 400,
-                                  "instance": "/failStep"
-                                }
-                              }
+                  "tryTask": {
+                    "try": [
+                      {
+                        "failStep": {
+                          "raise": {
+                            "error": {
+                              "type": "https://example.com/errors/validation",
+                              "status": 400,
+                              "instance": "/failStep"
                             }
                           }
-                        ],
-                        "catch": {
-                          "when": "${ $error.status == 503 }",
-                          "do": [
-                            {
-                              "recover": {
-                                "set": {
-                                  "recovered": true
-                                }
-                              }
-                            }
-                          ]
                         }
                       }
+                    ],
+                    "catch": {
+                      "when": "${ $error.status == 503 }",
+                      "do": [
+                        {
+                          "recover": {
+                            "set": {
+                              "recovered": true
+                            }
+                          }
+                        }
+                      ]
                     }
-                  ]
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
@@ -538,7 +543,7 @@ final class TryTaskTests {
     void givenConstantBackoffAndAttemptCountLimit_thenRetriesExactCountAndRunsCatchDo(
         Workflows workflows
     ) throws IOException {
-        var execution = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -597,6 +602,7 @@ final class TryTaskTests {
             }
             """
         );
+        var execution = workflows.execution("namespace", "workflow", Semver.create(1, 0, 0));
         workflows.wait(Duration.ofSeconds(4));
         assertThat(execution)
             .succeedsWithin(Duration.ofSeconds(3))
@@ -611,7 +617,7 @@ final class TryTaskTests {
     @Test
     void givenExponentialBackoff_thenCalculatesDelayUsingPowersOfTwo(Workflows workflows)
         throws IOException {
-        var execution = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -665,6 +671,7 @@ final class TryTaskTests {
             }
             """
         );
+        var execution = workflows.execution("namespace", "workflow", Semver.create(1, 0, 0));
         workflows.wait(Duration.ofSeconds(7));
         assertThat(execution)
             .succeedsWithin(Duration.ofSeconds(3))
@@ -679,7 +686,7 @@ final class TryTaskTests {
     @Test
     void givenJitterRange_thenAppliesDelayWithinJitterBounds(Workflows workflows)
         throws IOException {
-        var executionFuture = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -741,6 +748,7 @@ final class TryTaskTests {
             }
             """
         );
+        var executionFuture = workflows.execution("namespace", "workflow", Semver.create(1, 0, 0));
         workflows.wait(Duration.ofSeconds(10));
         assertThat(executionFuture)
             .succeedsWithin(Duration.ofSeconds(3))
@@ -762,61 +770,60 @@ final class TryTaskTests {
     @Test
     void givenJitterToLessThanFrom_thenWorkflowFaultsWithConfigurationError(Workflows workflows)
         throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "tryTask": {
-                        "try": [
-                          {
-                            "failStep": {
-                              "raise": {
-                                "error": {
-                                  "type": "https://open-workflow-specification.org/spec/1.0.0/errors/communication",
-                                  "status": 503
-                                }
-                              }
-                            }
-                          }
-                        ],
-                        "catch": {
-                          "retry": {
-                            "delay": {
-                              "seconds": 2
-                            },
-                            "backoff": {
-                              "constant": {}
-                            },
-                            "jitter": {
-                              "from": {
-                                "seconds": 3
-                              },
-                              "to": {
-                                "seconds": 1
-                              }
-                            },
-                            "limit": {
-                              "attempt": {
-                                "count": 3
-                              }
+                  "tryTask": {
+                    "try": [
+                      {
+                        "failStep": {
+                          "raise": {
+                            "error": {
+                              "type": "https://open-workflow-specification.org/spec/1.0.0/errors/communication",
+                              "status": 503
                             }
                           }
                         }
                       }
+                    ],
+                    "catch": {
+                      "retry": {
+                        "delay": {
+                          "seconds": 2
+                        },
+                        "backoff": {
+                          "constant": {}
+                        },
+                        "jitter": {
+                          "from": {
+                            "seconds": 3
+                          },
+                          "to": {
+                            "seconds": 1
+                          }
+                        },
+                        "limit": {
+                          "attempt": {
+                            "count": 3
+                          }
+                        }
+                      }
                     }
-                  ]
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
@@ -841,7 +848,7 @@ final class TryTaskTests {
     @Test
     void givenLimitAttemptDuration_thenFailsOnAttemptTimeLimit(Workflows workflows)
         throws IOException {
-        var execution = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -901,6 +908,7 @@ final class TryTaskTests {
             }
             """
         );
+        var execution = workflows.execution("namespace", "workflow", Semver.create(1, 0, 0));
         workflows.wait(Duration.ofSeconds(5));
         assertThat(execution)
             .succeedsWithin(Duration.ofSeconds(3))
@@ -921,7 +929,7 @@ final class TryTaskTests {
 
     @Test
     void givenLimitTotalDuration_thenFailsOnTotalLimit(Workflows workflows) throws IOException {
-        var execution = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -981,6 +989,7 @@ final class TryTaskTests {
             }
             """
         );
+        var execution = workflows.execution("namespace", "workflow", Semver.create(1, 0, 0));
         workflows.wait(Duration.ofSeconds(30));
         assertThat(execution)
             .succeedsWithin(Duration.ofSeconds(3))
@@ -1007,7 +1016,7 @@ final class TryTaskTests {
     @Test
     void givenLinearBackoff_thenCalculatesDelayUsingZeroBasedAttemptIndex(Workflows workflows)
         throws IOException {
-        var execution = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -1061,6 +1070,7 @@ final class TryTaskTests {
             }
             """
         );
+        var execution = workflows.execution("namespace", "workflow", Semver.create(1, 0, 0));
         workflows.wait(Duration.ofSeconds(12));
         assertThat(execution)
             .succeedsWithin(Duration.ofSeconds(3))
@@ -1074,61 +1084,60 @@ final class TryTaskTests {
 
     @Test
     void givenMatchingStaticErrorFilter_thenCatchesError(Workflows workflows) throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "tryTask": {
-                        "try": [
-                          {
-                            "failStep": {
-                              "raise": {
-                                "error": {
-                                  "type": "https://example.com/errors/full-match",
-                                  "status": 422,
-                                  "instance": "/tryTask/try/0/failStep",
-                                  "title": "Exact Title",
-                                  "detail": "Exact Detail"
-                                }
-                              }
-                            }
-                          }
-                        ],
-                        "catch": {
-                          "errors": {
-                            "with": {
+                  "tryTask": {
+                    "try": [
+                      {
+                        "failStep": {
+                          "raise": {
+                            "error": {
                               "type": "https://example.com/errors/full-match",
                               "status": 422,
                               "instance": "/tryTask/try/0/failStep",
                               "title": "Exact Title",
                               "detail": "Exact Detail"
                             }
-                          },
-                          "do": [
-                            {
-                              "handleMatched": {
-                                "set": {
-                                  "matchedAll": true
-                                }
-                              }
-                            }
-                          ]
+                          }
                         }
                       }
+                    ],
+                    "catch": {
+                      "errors": {
+                        "with": {
+                          "type": "https://example.com/errors/full-match",
+                          "status": 422,
+                          "instance": "/tryTask/try/0/failStep",
+                          "title": "Exact Title",
+                          "detail": "Exact Detail"
+                        }
+                      },
+                      "do": [
+                        {
+                          "handleMatched": {
+                            "set": {
+                              "matchedAll": true
+                            }
+                          }
+                        }
+                      ]
                     }
-                  ]
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("matchedAll", true), List.of()));
     }
@@ -1136,55 +1145,54 @@ final class TryTaskTests {
     @Test
     void givenNonMatchingStaticErrorFilter_thenWorkflowFaults(Workflows workflows)
         throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "tryTask": {
-                        "try": [
-                          {
-                            "failStep": {
-                              "raise": {
-                                "error": {
-                                  "type": "https://open-workflow-specification.org/spec/1.0.0/errors/validation",
-                                  "status": 400,
-                                  "instance": "/failStep"
-                                }
-                              }
+                  "tryTask": {
+                    "try": [
+                      {
+                        "failStep": {
+                          "raise": {
+                            "error": {
+                              "type": "https://open-workflow-specification.org/spec/1.0.0/errors/validation",
+                              "status": 400,
+                              "instance": "/failStep"
                             }
                           }
-                        ],
-                        "catch": {
-                          "errors": {
-                            "with": {
-                              "status": 503
-                            }
-                          },
-                          "do": [
-                            {
-                              "fallback": {
-                                "set": {
-                                  "status": "fallback"
-                                }
-                              }
-                            }
-                          ]
                         }
                       }
+                    ],
+                    "catch": {
+                      "errors": {
+                        "with": {
+                          "status": 503
+                        }
+                      },
+                      "do": [
+                        {
+                          "fallback": {
+                            "set": {
+                              "status": "fallback"
+                            }
+                          }
+                        }
+                      ]
                     }
-                  ]
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
@@ -1209,66 +1217,65 @@ final class TryTaskTests {
     @Test
     void givenRetryExceptWhenEvaluatingToTrue_thenSkipsRetryAndRunsCatchDo(Workflows workflows)
         throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "tryTask": {
-                        "try": [
-                          {
-                            "failStep": {
-                              "raise": {
-                                "error": {
-                                  "type": "https://example.com/errors/rate-limit",
-                                  "status": 429,
-                                  "title": "Too Many Requests"
-                                }
-                              }
+                  "tryTask": {
+                    "try": [
+                      {
+                        "failStep": {
+                          "raise": {
+                            "error": {
+                              "type": "https://example.com/errors/rate-limit",
+                              "status": 429,
+                              "title": "Too Many Requests"
                             }
                           }
-                        ],
-                        "catch": {
-                          "retry": {
-                            "when": "${ $error.status >= 400 }",
-                            "exceptWhen": "${ $error.status == 429 }",
-                            "delay": {
-                              "seconds": 3
-                            },
-                            "backoff": {
-                              "constant": {}
-                            },
-                            "limit": {
-                              "attempt": {
-                                "count": 3
-                              }
-                            }
-                          },
-                          "do": [
-                            {
-                              "handleRateLimit": {
-                                "set": {
-                                  "skippedRetry": true,
-                                  "status": "${ $error.status }"
-                                }
-                              }
-                            }
-                          ]
                         }
                       }
+                    ],
+                    "catch": {
+                      "retry": {
+                        "when": "${ $error.status >= 400 }",
+                        "exceptWhen": "${ $error.status == 429 }",
+                        "delay": {
+                          "seconds": 3
+                        },
+                        "backoff": {
+                          "constant": {}
+                        },
+                        "limit": {
+                          "attempt": {
+                            "count": 3
+                          }
+                        }
+                      },
+                      "do": [
+                        {
+                          "handleRateLimit": {
+                            "set": {
+                              "skippedRetry": true,
+                              "status": "${ $error.status }"
+                            }
+                          }
+                        }
+                      ]
                     }
-                  ]
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("skippedRetry", true, "status", 429), List.of()));
     }
@@ -1276,7 +1283,7 @@ final class TryTaskTests {
     @Test
     void givenRetryExhaustedWithoutCatchDo_thenWorkflowFaultsWithOriginalError(Workflows workflows)
         throws IOException {
-        var execution = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -1322,6 +1329,7 @@ final class TryTaskTests {
             }
             """
         );
+        var execution = workflows.execution("namespace", "workflow", Semver.create(1, 0, 0));
         workflows.wait(Duration.ofSeconds(2));
         assertThat(execution)
             .completesExceptionallyWithin(Duration.ofSeconds(3))
@@ -1348,65 +1356,64 @@ final class TryTaskTests {
     @Test
     void givenRetryWhenEvaluatingToFalse_thenDoesNotRetryAndRunsCatchDo(Workflows workflows)
         throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "tryTask": {
-                        "try": [
-                          {
-                            "failStep": {
-                              "raise": {
-                                "error": {
-                                  "type": "https://example.com/errors/no-retry",
-                                  "status": 500,
-                                  "detail": "Do not retry"
-                                }
-                              }
+                  "tryTask": {
+                    "try": [
+                      {
+                        "failStep": {
+                          "raise": {
+                            "error": {
+                              "type": "https://example.com/errors/no-retry",
+                              "status": 500,
+                              "detail": "Do not retry"
                             }
                           }
-                        ],
-                        "catch": {
-                          "retry": {
-                            "when": "${ $error.status == 503 }",
-                            "delay": {
-                              "seconds": 5
-                            },
-                            "backoff": {
-                              "constant": {}
-                            },
-                            "limit": {
-                              "attempt": {
-                                "count": 3
-                              }
-                            }
-                          },
-                          "do": [
-                            {
-                              "fallback": {
-                                "set": {
-                                  "retried": false,
-                                  "reason": "${ $error.detail }"
-                                }
-                              }
-                            }
-                          ]
                         }
                       }
+                    ],
+                    "catch": {
+                      "retry": {
+                        "when": "${ $error.status == 503 }",
+                        "delay": {
+                          "seconds": 5
+                        },
+                        "backoff": {
+                          "constant": {}
+                        },
+                        "limit": {
+                          "attempt": {
+                            "count": 3
+                          }
+                        }
+                      },
+                      "do": [
+                        {
+                          "fallback": {
+                            "set": {
+                              "retried": false,
+                              "reason": "${ $error.detail }"
+                            }
+                          }
+                        }
+                      ]
                     }
-                  ]
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(Map.of("retried", false, "reason", "Do not retry"), List.of())
@@ -1416,7 +1423,7 @@ final class TryTaskTests {
     @Test
     void givenReusableRetryPolicyInUseBlock_thenAppliesPolicyTimersAndSucceeds(Workflows workflows)
         throws IOException {
-        var execution = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -1479,6 +1486,7 @@ final class TryTaskTests {
             }
             """
         );
+        var execution = workflows.execution("namespace", "workflow", Semver.create(1, 0, 0));
         workflows.wait(Duration.ofSeconds(5));
         assertThat(execution)
             .succeedsWithin(Duration.ofSeconds(3))
@@ -1494,84 +1502,83 @@ final class TryTaskTests {
     void givenStaticFilterWhenExceptWhenAndThen_thenEvaluatesAllAndFollowsFlowDirective(
         Workflows workflows
     ) throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "tryTask": {
-                        "input": {
-                          "from": {
-                            "allowCatch": true,
-                            "skipCatch": false,
-                            "branch": "catch"
-                          }
-                        },
-                        "try": [
-                          {
-                            "failStep": {
-                              "raise": {
-                                "error": {
-                                  "type": "https://open-workflow-specification.org/spec/1.0.0/errors/communication",
-                                  "status": 503,
-                                  "title": "Service Unavailable"
-                                }
-                              }
-                            }
-                          }
-                        ],
-                        "catch": {
-                          "errors": {
-                            "with": {
+                  "tryTask": {
+                    "input": {
+                      "from": {
+                        "allowCatch": true,
+                        "skipCatch": false,
+                        "branch": "catch"
+                      }
+                    },
+                    "try": [
+                      {
+                        "failStep": {
+                          "raise": {
+                            "error": {
                               "type": "https://open-workflow-specification.org/spec/1.0.0/errors/communication",
-                              "status": 503
+                              "status": 503,
+                              "title": "Service Unavailable"
                             }
-                          },
-                          "when": "${ ($error.status == 503) and ($input.allowCatch == true) }",
-                          "exceptWhen": "${ $input.skipCatch == true }",
-                          "do": [
-                            {
-                              "recover": {
-                                "set": {
-                                  "caughtWithAllConditions": true,
-                                  "branch": "${ .branch }"
-                                }
-                              }
+                          }
+                        }
+                      }
+                    ],
+                    "catch": {
+                      "errors": {
+                        "with": {
+                          "type": "https://open-workflow-specification.org/spec/1.0.0/errors/communication",
+                          "status": 503
+                        }
+                      },
+                      "when": "${ ($error.status == 503) and ($input.allowCatch == true) }",
+                      "exceptWhen": "${ $input.skipCatch == true }",
+                      "do": [
+                        {
+                          "recover": {
+                            "set": {
+                              "caughtWithAllConditions": true,
+                              "branch": "${ .branch }"
                             }
-                          ],
-                          "then": "afterCatch"
+                          }
                         }
-                      }
-                    },
-                    {
-                      "skippedStep": {
-                        "set": {
-                          "caughtWithAllConditions": false,
-                          "branch": "normal"
-                        }
-                      }
-                    },
-                    {
-                      "afterCatch": {
-                        "set": {
-                          "caughtWithAllConditions": "${ .caughtWithAllConditions }",
-                          "branch": "${ .branch }",
-                          "reachedAfterCatch": true
-                        }
-                      }
+                      ],
+                      "then": "afterCatch"
                     }
-                  ]
+                  }
+                },
+                {
+                  "skippedStep": {
+                    "set": {
+                      "caughtWithAllConditions": false,
+                      "branch": "normal"
+                    }
+                  }
+                },
+                {
+                  "afterCatch": {
+                    "set": {
+                      "caughtWithAllConditions": "${ .caughtWithAllConditions }",
+                      "branch": "${ .branch }",
+                      "reachedAfterCatch": true
+                    }
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
@@ -1591,54 +1598,53 @@ final class TryTaskTests {
     @Test
     void givenSucceedingTryTasks_thenOutputsLastTaskResultAndSkipsCatch(Workflows workflows)
         throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "tryTask": {
-                        "try": [
-                          {
-                            "stepOne": {
-                              "set": {
-                                "step": 1
-                              }
-                            }
-                          },
-                          {
-                            "stepTwo": {
-                              "set": {
-                                "step": 2,
-                                "previous": "${ .step }"
-                              }
-                            }
+                  "tryTask": {
+                    "try": [
+                      {
+                        "stepOne": {
+                          "set": {
+                            "step": 1
                           }
-                        ],
-                        "catch": {
-                          "do": [
-                            {
-                              "fallback": {
-                                "set": {
-                                  "step": "caught"
-                                }
-                              }
-                            }
-                          ]
+                        }
+                      },
+                      {
+                        "stepTwo": {
+                          "set": {
+                            "step": 2,
+                            "previous": "${ .step }"
+                          }
                         }
                       }
+                    ],
+                    "catch": {
+                      "do": [
+                        {
+                          "fallback": {
+                            "set": {
+                              "step": "caught"
+                            }
+                          }
+                        }
+                      ]
                     }
-                  ]
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("step", 2, "previous", 1), List.of()));
     }

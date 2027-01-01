@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.concurrent.ExecutionException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.semver4j.Semver;
 
 @ExtendWith(JFlowExtension.class)
 final class RaiseTaskTests {
@@ -20,39 +21,38 @@ final class RaiseTaskTests {
     @Test
     void givenErrorWithoutInstance_thenInstanceIsRaiseTaskReference(Workflows workflows)
         throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "setValue": {
-                        "set": {
-                          "value": 1
-                        }
-                      }
-                    },
-                    {
-                      "failTask": {
-                        "raise": {
-                          "error": {
-                            "type": "https://example.com/errors/invalid-input",
-                            "status": 400
-                          }
-                        }
+                  "setValue": {
+                    "set": {
+                      "value": 1
+                    }
+                  }
+                },
+                {
+                  "failTask": {
+                    "raise": {
+                      "error": {
+                        "type": "https://example.com/errors/invalid-input",
+                        "status": 400
                       }
                     }
-                  ]
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
@@ -75,35 +75,34 @@ final class RaiseTaskTests {
     @Test
     void givenInlineErrorDefinition_thenWorkflowFaultsWithErrorDescriptor(Workflows workflows)
         throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "failTask": {
-                        "raise": {
-                          "error": {
-                            "type": "https://example.com/errors/invalid-input",
-                            "status": 400,
-                            "title": "Invalid Input",
-                            "detail": "Field is required",
-                            "instance": "/failTask"
-                          }
-                        }
+                  "failTask": {
+                    "raise": {
+                      "error": {
+                        "type": "https://example.com/errors/invalid-input",
+                        "status": 400,
+                        "title": "Invalid Input",
+                        "detail": "Field is required",
+                        "instance": "/failTask"
                       }
                     }
-                  ]
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
@@ -126,40 +125,39 @@ final class RaiseTaskTests {
     @Test
     void givenReusableErrorReference_thenWorkflowFaultsWithErrorDescriptor(Workflows workflows)
         throws IOException {
-        assertThat(
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "use": {
-                    "errors": {
-                      "invalidInput": {
-                        "type": "https://example.com/errors/invalid-input",
-                        "status": 400,
-                        "title": "Invalid Input",
-                        "detail": "Field is required",
-                        "instance": "/failTask"
-                      }
-                    }
-                  },
-                  "do": [
-                    {
-                      "failTask": {
-                        "raise": {
-                          "error": "invalidInput"
-                        }
-                      }
-                    }
-                  ]
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "use": {
+                "errors": {
+                  "invalidInput": {
+                    "type": "https://example.com/errors/invalid-input",
+                    "status": 400,
+                    "title": "Invalid Input",
+                    "detail": "Field is required",
+                    "instance": "/failTask"
+                  }
                 }
-                """
-            )
-        )
+              },
+              "do": [
+                {
+                  "failTask": {
+                    "raise": {
+                      "error": "invalidInput"
+                    }
+                  }
+                }
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
@@ -182,33 +180,38 @@ final class RaiseTaskTests {
     @Test
     void givenRuntimeExpressionsInError_thenEvaluatesExpressionsFromInput(Workflows workflows)
         throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "raiseDynamicError": {
-                        "raise": {
-                          "error": {
-                            "type": "https://example.com/errors/validation",
-                            "status": 422,
-                            "title": "${ .title }",
-                            "detail": "${ .reason }",
-                            "instance": "/raiseDynamicError"
-                          }
-                        }
+                  "raiseDynamicError": {
+                    "raise": {
+                      "error": {
+                        "type": "https://example.com/errors/validation",
+                        "status": 422,
+                        "title": "${ .title }",
+                        "detail": "${ .reason }",
+                        "instance": "/raiseDynamicError"
                       }
                     }
-                  ]
+                  }
                 }
-                """,
+              ]
+            }
+            """
+        );
+        assertThat(
+            workflows.execution(
+                "namespace",
+                "workflow",
+                Semver.create(1, 0, 0),
                 Map.of("title", "Validation Failed", "reason", "Amount must be positive")
             )
         )
@@ -234,40 +237,39 @@ final class RaiseTaskTests {
     @Test
     void givenSubsequentTaskAfterRaise_thenSubsequentTaskIsNotExecuted(Workflows workflows)
         throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "failFirst": {
-                        "raise": {
-                          "error": {
-                            "type": "https://open-workflow-specification.org/spec/1.0.0/errors/runtime",
-                            "status": 500,
-                            "detail": "Halted immediately"
-                          }
-                        }
-                      }
-                    },
-                    {
-                      "afterFailure": {
-                        "set": {
-                          "reached": true
-                        }
+                  "failFirst": {
+                    "raise": {
+                      "error": {
+                        "type": "https://open-workflow-specification.org/spec/1.0.0/errors/runtime",
+                        "status": 500,
+                        "detail": "Halted immediately"
                       }
                     }
-                  ]
+                  }
+                },
+                {
+                  "afterFailure": {
+                    "set": {
+                      "reached": true
+                    }
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()

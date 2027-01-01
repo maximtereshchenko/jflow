@@ -58,7 +58,7 @@ final class ScheduleAfterWorkflowTests {
                 ScheduleAfterWorkflow.class,
                 WorkflowOptions.newBuilder().setTaskQueue(worker.getTaskQueue()).build()
             )::run,
-            new WorkflowDefinitionId("namespace", "workflow", new Semver("1.0.0")),
+            new WorkflowDefinitionId("namespace", "workflow", Semver.create(1, 0, 0)),
             Duration.ofSeconds(30)
         );
         testWorkflowEnvironment.sleep(Duration.ofSeconds(31));

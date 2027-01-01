@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.semver4j.Semver;
 
 @ExtendWith(JFlowExtension.class)
 final class SetTaskTests {
@@ -15,25 +16,30 @@ final class SetTaskTests {
     @Test
     void givenSetExpressionEvaluatingToArray_thenOutputIsArray(Workflows workflows)
         throws IOException {
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "setItems": {
+                    "set": "${ .items }"
+                  }
+                }
+              ]
+            }
+            """
+        );
         assertThat(
             workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "setItems": {
-                        "set": "${ .items }"
-                      }
-                    }
-                  ]
-                }
-                """,
+                "namespace",
+                "workflow",
+                Semver.create(1, 0, 0),
                 Map.of("items", List.of("a", "b"))
             )
         )
@@ -44,25 +50,30 @@ final class SetTaskTests {
     @Test
     void givenSetExpressionEvaluatingToObject_thenOutputIsObject(Workflows workflows)
         throws IOException {
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "setUser": {
+                    "set": "${ .user }"
+                  }
+                }
+              ]
+            }
+            """
+        );
         assertThat(
             workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "setUser": {
-                        "set": "${ .user }"
-                      }
-                    }
-                  ]
-                }
-                """,
+                "namespace",
+                "workflow",
+                Semver.create(1, 0, 0),
                 Map.of("user", Map.of("id", 1, "name", "John"))
             )
         )
@@ -73,25 +84,30 @@ final class SetTaskTests {
     @Test
     void givenSetExpressionEvaluatingToScalar_thenOutputIsScalar(Workflows workflows)
         throws IOException {
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "setColor": {
+                    "set": "${ .color }"
+                  }
+                }
+              ]
+            }
+            """
+        );
         assertThat(
             workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "setColor": {
-                        "set": "${ .color }"
-                      }
-                    }
-                  ]
-                }
-                """,
+                "namespace",
+                "workflow",
+                Semver.create(1, 0, 0),
                 Map.of("color", "red")
             )
         )
@@ -101,56 +117,54 @@ final class SetTaskTests {
 
     @Test
     void givenSetNonExpressionString_thenOutputIsLiteral(Workflows workflows) throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "setGreeting": {
-                        "set": "hello"
-                      }
-                    }
-                  ]
+                  "setGreeting": {
+                    "set": "hello"
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution("hello", List.of()));
     }
 
     @Test
     void givenSetTask_thenInputEqualsSetPayload(Workflows workflows) throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "setState": {
-                        "set": {
-                          "key": "value"
-                        }
-                      }
+                  "setState": {
+                    "set": {
+                      "key": "value"
                     }
-                  ]
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("key", "value"), List.of()));
     }

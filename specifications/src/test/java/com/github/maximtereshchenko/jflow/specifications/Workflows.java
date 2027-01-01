@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import org.semver4j.Semver;
 
 final class Workflows {
 
@@ -37,19 +38,18 @@ final class Workflows {
         );
     }
 
-    CompletableFuture<Execution> execution(String workflowDefinition) throws IOException {
-        return execution(workflowDefinition, Map.of());
+    CompletableFuture<Execution> execution(String namespace, String name, Semver version) {
+        return execution(namespace, name, version, Map.of());
     }
 
-    CompletableFuture<Execution> execution(String workflowDefinition, Object input)
-        throws IOException {
-        var specificationWorkflowDefinition = Dependencies.INSTANCE.objectMapper.readValue(
-            workflowDefinition,
-            Workflow.class
-        );
-        workflowDefinitionRegistry.add(specificationWorkflowDefinition);
+    CompletableFuture<Execution> execution(
+        String namespace,
+        String name,
+        Semver version,
+        Object input
+    ) {
         var workflow = workflowClient.newUntypedWorkflowStub(
-            new WorkflowDefinitionId(specificationWorkflowDefinition.getDocument()).toString(),
+            new WorkflowDefinitionId(namespace, name, version).toString(),
             WorkflowOptions.newBuilder().setTaskQueue(worker.getTaskQueue()).build()
         );
         var workflowExecution = workflow.start(input);

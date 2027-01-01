@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.semver4j.Semver;
 
 @ExtendWith(JFlowExtension.class)
 final class CallFunctionTaskTests {
@@ -16,37 +17,42 @@ final class CallFunctionTaskTests {
     void givenFunctionInUseFunctions_whenCalledWithArguments_thenEvaluatesWithInput(
         Workflows workflows
     ) throws IOException {
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "use": {
+                "functions": {
+                  "formatGreeting": {
+                    "set": {
+                      "greeting": "${ \\"Hello, \\" + .name }"
+                    }
+                  }
+                }
+              },
+              "do": [
+                {
+                  "greetUser": {
+                    "call": "formatGreeting",
+                    "with": {
+                      "name": "${ .user.name }"
+                    }
+                  }
+                }
+              ]
+            }
+            """
+        );
         assertThat(
             workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "use": {
-                    "functions": {
-                      "formatGreeting": {
-                        "set": {
-                          "greeting": "${ \\"Hello, \\" + .name }"
-                        }
-                      }
-                    }
-                  },
-                  "do": [
-                    {
-                      "greetUser": {
-                        "call": "formatGreeting",
-                        "with": {
-                          "name": "${ .user.name }"
-                        }
-                      }
-                    }
-                  ]
-                }
-                """,
+                "namespace",
+                "workflow",
+                Semver.create(1, 0, 0),
                 Map.of("user", Map.of("name", "Ada"))
             )
         )
@@ -58,32 +64,37 @@ final class CallFunctionTaskTests {
     void givenFunctionInUseFunctions_whenCalledWithoutWithClause_thenExecutesUsingTaskInput(
         Workflows workflows
     ) throws IOException {
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "use": {
+                "functions": {
+                  "echoPayload": {
+                    "set": "${ . }"
+                  }
+                }
+              },
+              "do": [
+                {
+                  "echo": {
+                    "call": "echoPayload"
+                  }
+                }
+              ]
+            }
+            """
+        );
         assertThat(
             workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "use": {
-                    "functions": {
-                      "echoPayload": {
-                        "set": "${ . }"
-                      }
-                    }
-                  },
-                  "do": [
-                    {
-                      "echo": {
-                        "call": "echoPayload"
-                      }
-                    }
-                  ]
-                }
-                """,
+                "namespace",
+                "workflow",
+                Semver.create(1, 0, 0),
                 Map.of("id", 42, "active", true)
             )
         )
@@ -95,56 +106,55 @@ final class CallFunctionTaskTests {
     void givenReusableFunction_whenCalledMultipleTimesInSequence_thenAppliesEachCallArguments(
         Workflows workflows
     ) throws IOException {
-        assertThat(
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "use": {
-                    "functions": {
-                      "addToTotal": {
-                        "set": "${ $context + { total: (($context.total // 0) + .delta) } }"
-                      }
-                    }
-                  },
-                  "do": [
-                    {
-                      "firstAdd": {
-                        "call": "addToTotal",
-                        "with": {
-                          "delta": 10
-                        },
-                        "export": {
-                          "as": "${ . }"
-                        }
-                      }
-                    },
-                    {
-                      "secondAdd": {
-                        "call": "addToTotal",
-                        "with": {
-                          "delta": 25
-                        },
-                        "export": {
-                          "as": "${ . }"
-                        }
-                      }
-                    },
-                    {
-                      "finalTotal": {
-                        "set": "${ $context.total }"
-                      }
-                    }
-                  ]
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "use": {
+                "functions": {
+                  "addToTotal": {
+                    "set": "${ $context + { total: (($context.total // 0) + .delta) } }"
+                  }
                 }
-                """
-            )
-        )
+              },
+              "do": [
+                {
+                  "firstAdd": {
+                    "call": "addToTotal",
+                    "with": {
+                      "delta": 10
+                    },
+                    "export": {
+                      "as": "${ . }"
+                    }
+                  }
+                },
+                {
+                  "secondAdd": {
+                    "call": "addToTotal",
+                    "with": {
+                      "delta": 25
+                    },
+                    "export": {
+                      "as": "${ . }"
+                    }
+                  }
+                },
+                {
+                  "finalTotal": {
+                    "set": "${ $context.total }"
+                  }
+                }
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .extracting(Execution::output)
             .isEqualTo(35);

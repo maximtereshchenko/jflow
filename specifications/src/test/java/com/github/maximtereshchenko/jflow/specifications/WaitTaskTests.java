@@ -14,13 +14,14 @@ import java.util.Map;
 import java.util.concurrent.ExecutionException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.semver4j.Semver;
 
 @ExtendWith(JFlowExtension.class)
 final class WaitTaskTests {
 
     @Test
     void givenExpressionDuration_thenTimerEqualsDuration(Workflows workflows) throws IOException {
-        var execution = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -37,7 +38,12 @@ final class WaitTaskTests {
                 }
               ]
             }
-            """,
+            """
+        );
+        var execution = workflows.execution(
+            "namespace",
+            "workflow",
+            Semver.create(1, 0, 0),
             Map.of("delay", "PT5S")
         );
         workflows.wait(Duration.ofSeconds(5));
@@ -49,25 +55,30 @@ final class WaitTaskTests {
     @Test
     void givenExpressionEvaluatingToInvalidDuration_thenWorkflowFaults(Workflows workflows)
         throws IOException {
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "waitAWhile": {
+                    "wait": "${ .delay }"
+                  }
+                }
+              ]
+            }
+            """
+        );
         assertThat(
             workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "waitAWhile": {
-                        "wait": "${ .delay }"
-                      }
-                    }
-                  ]
-                }
-                """,
+                "namespace",
+                "workflow",
+                Semver.create(1, 0, 0),
                 Map.of("delay", "soon")
             )
         )
@@ -95,27 +106,27 @@ final class WaitTaskTests {
     @Test
     void givenExpressionEvaluatingToNonString_thenWorkflowFaults(Workflows workflows)
         throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "waitAWhile": {
-                        "wait": "${ .delay }"
-                      }
-                    }
-                  ]
+                  "waitAWhile": {
+                    "wait": "${ .delay }"
+                  }
                 }
-                """,
-                Map.of("delay", 5)
-            )
+              ]
+            }
+            """
+        );
+        assertThat(
+            workflows.execution("namespace", "workflow", Semver.create(1, 0, 0), Map.of("delay", 5))
         )
             .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
@@ -144,27 +155,26 @@ final class WaitTaskTests {
     @Test
     void givenExpressionEvaluatingToNull_thenWorkflowFaults(Workflows workflows)
         throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "waitAWhile": {
-                        "wait": "${ .missing }"
-                      }
-                    }
-                  ]
+                  "waitAWhile": {
+                    "wait": "${ .missing }"
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
@@ -191,7 +201,7 @@ final class WaitTaskTests {
 
     @Test
     void givenInlineDuration_thenTimerEqualsDuration(Workflows workflows) throws IOException {
-        var execution = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -216,6 +226,7 @@ final class WaitTaskTests {
             }
             """
         );
+        var execution = workflows.execution("namespace", "workflow", Semver.create(1, 0, 0));
         workflows.wait(Duration.ofDays(2));
         assertThat(execution)
             .succeedsWithin(Duration.ofSeconds(3))
@@ -231,25 +242,30 @@ final class WaitTaskTests {
 
     @Test
     void givenInvalidExpressionSyntax_thenWorkflowFaults(Workflows workflows) throws IOException {
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "waitAWhile": {
+                    "wait": "${ .delay | }"
+                  }
+                }
+              ]
+            }
+            """
+        );
         assertThat(
             workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "waitAWhile": {
-                        "wait": "${ .delay | }"
-                      }
-                    }
-                  ]
-                }
-                """,
+                "namespace",
+                "workflow",
+                Semver.create(1, 0, 0),
                 Map.of("delay", "PT5S")
             )
         )
@@ -276,7 +292,7 @@ final class WaitTaskTests {
 
     @Test
     void givenIsoLiteralDuration_thenTimerEqualsDuration(Workflows workflows) throws IOException {
-        var execution = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -295,6 +311,7 @@ final class WaitTaskTests {
             }
             """
         );
+        var execution = workflows.execution("namespace", "workflow", Semver.create(1, 0, 0));
         workflows.wait(Duration.ofHours(3));
         assertThat(execution)
             .succeedsWithin(Duration.ofSeconds(3))
@@ -309,7 +326,7 @@ final class WaitTaskTests {
     @Test
     void givenPartialInlineDuration_thenMissingFieldsAreZero(Workflows workflows)
         throws IOException {
-        var execution = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -330,6 +347,7 @@ final class WaitTaskTests {
             }
             """
         );
+        var execution = workflows.execution("namespace", "workflow", Semver.create(1, 0, 0));
         workflows.wait(Duration.ofSeconds(30));
         assertThat(execution)
             .succeedsWithin(Duration.ofSeconds(3))
@@ -338,27 +356,26 @@ final class WaitTaskTests {
 
     @Test
     void givenUnsupportedIsoDuration_thenWorkflowFaults(Workflows workflows) throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "waitAWhile": {
-                        "wait": "P1Y"
-                      }
-                    }
-                  ]
+                  "waitAWhile": {
+                    "wait": "P1Y"
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
@@ -382,7 +399,7 @@ final class WaitTaskTests {
 
     @Test
     void givenWait_thenOutputEqualsInput(Workflows workflows) throws IOException {
-        var execution = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -401,7 +418,12 @@ final class WaitTaskTests {
                 }
               ]
             }
-            """,
+            """
+        );
+        var execution = workflows.execution(
+            "namespace",
+            "workflow",
+            Semver.create(1, 0, 0),
             Map.of("key", "value")
         );
         workflows.wait(Duration.ofSeconds(1));
@@ -412,29 +434,28 @@ final class WaitTaskTests {
 
     @Test
     void givenZeroDuration_thenNoTimerIsStarted(Workflows workflows) throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "waitAWhile": {
-                        "wait": {
-                          "seconds": 0
-                        }
-                      }
+                  "waitAWhile": {
+                    "wait": {
+                      "seconds": 0
                     }
-                  ]
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of(), List.of()));
     }

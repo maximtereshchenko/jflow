@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.semver4j.Semver;
 
 @ExtendWith(JFlowExtension.class)
 final class CloudEventTests {
@@ -25,7 +26,7 @@ final class CloudEventTests {
     @Test
     void givenAllStrategyWithCorrelationProperty_thenDeliversOnlyMatchingEvents(Workflows workflows)
         throws IOException {
-        var emitter = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -102,7 +103,7 @@ final class CloudEventTests {
             }
             """
         );
-        var listener = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -146,6 +147,8 @@ final class CloudEventTests {
             }
             """
         );
+        var emitter = workflows.execution("namespace", "emitter", Semver.create(1, 0, 0));
+        var listener = workflows.execution("namespace", "listener", Semver.create(1, 0, 0));
         assertThat(emitter)
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of(), List.of()));
@@ -166,7 +169,7 @@ final class CloudEventTests {
     void givenEmitWithDynamicSourceAndDataExpressions_thenEvaluatesBeforeEmitting(
         Workflows workflows
     ) throws IOException {
-        var listener = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -194,13 +197,7 @@ final class CloudEventTests {
             }
             """
         );
-        var input = Map.of(
-            "sourceUri",
-            "https://crm.example.com/customers",
-            "customer",
-            Map.of("id", "cust-77", "tier", "enterprise")
-        );
-        var emitter = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -231,9 +228,16 @@ final class CloudEventTests {
                 }
               ]
             }
-            """,
-            input
+            """
         );
+        var listener = workflows.execution("namespace", "listener", Semver.create(1, 0, 0));
+        var input = Map.of(
+            "sourceUri",
+            "https://crm.example.com/customers",
+            "customer",
+            Map.of("id", "cust-77", "tier", "enterprise")
+        );
+        var emitter = workflows.execution("namespace", "emitter", Semver.create(1, 0, 0), input);
         assertThat(emitter)
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(input, List.of()));
@@ -268,7 +272,7 @@ final class CloudEventTests {
     void givenEmitWithLiteralAndDynamicExtensionProperties_thenEmitsAndReadsInEnvelope(
         Workflows workflows
     ) throws IOException {
-        var listener = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -296,8 +300,7 @@ final class CloudEventTests {
             }
             """
         );
-        var input = Map.of("tenant", "acme-eu");
-        var emitter = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -329,9 +332,11 @@ final class CloudEventTests {
                 }
               ]
             }
-            """,
-            input
+            """
         );
+        var listener = workflows.execution("namespace", "listener", Semver.create(1, 0, 0));
+        var input = Map.of("tenant", "acme-eu");
+        var emitter = workflows.execution("namespace", "emitter", Semver.create(1, 0, 0), input);
         assertThat(emitter)
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(input, List.of()));
@@ -370,7 +375,7 @@ final class CloudEventTests {
     @SuppressWarnings("unchecked")
     void givenEmitWithMinimalEventProperties_thenFillsEnvelopeWithDefaultValues(Workflows workflows)
         throws IOException {
-        var listener = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -398,7 +403,7 @@ final class CloudEventTests {
             }
             """
         );
-        var emitter = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -423,6 +428,8 @@ final class CloudEventTests {
             }
             """
         );
+        var listener = workflows.execution("listener-ns", "listener-app", Semver.create(9, 9, 9));
+        var emitter = workflows.execution("acme", "orders-service", Semver.create(1, 2, 3));
         assertThat(emitter)
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of(), List.of()));
@@ -449,7 +456,7 @@ final class CloudEventTests {
     @Test
     void givenEventEmittedBeforeListenerRegisters_thenRetainedEventIsDelivered(Workflows workflows)
         throws IOException {
-        var emitter = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -480,7 +487,7 @@ final class CloudEventTests {
             }
             """
         );
-        var listener = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -507,6 +514,8 @@ final class CloudEventTests {
             }
             """
         );
+        var emitter = workflows.execution("namespace", "emitter", Semver.create(1, 0, 0));
+        var listener = workflows.execution("namespace", "listener", Semver.create(1, 0, 0));
         assertThat(emitter)
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of(), List.of()));
@@ -523,7 +532,7 @@ final class CloudEventTests {
     @Test
     void givenFilterWithCorrelationExpect_thenDeliversMatchingEvent(Workflows workflows)
         throws IOException {
-        var emitter = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -558,7 +567,7 @@ final class CloudEventTests {
             }
             """
         );
-        var listener = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -623,6 +632,8 @@ final class CloudEventTests {
             }
             """
         );
+        var emitter = workflows.execution("namespace", "emitter", Semver.create(1, 0, 0));
+        var listener = workflows.execution("namespace", "listener", Semver.create(1, 0, 0));
         assertThat(emitter)
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of(), List.of()));
@@ -639,7 +650,7 @@ final class CloudEventTests {
     @Test
     void givenFilterWithCorrelationExpect_thenNotMatchingEventNotDelivered(Workflows workflows)
         throws IOException {
-        var emitter = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -674,7 +685,7 @@ final class CloudEventTests {
             }
             """
         );
-        var listener = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -712,6 +723,8 @@ final class CloudEventTests {
             }
             """
         );
+        var emitter = workflows.execution("namespace", "emitter", Semver.create(1, 0, 0));
+        var listener = workflows.execution("namespace", "listener", Semver.create(1, 0, 0));
         assertThat(emitter)
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of(), List.of()));
@@ -739,7 +752,7 @@ final class CloudEventTests {
     void givenFilterWithCorrelationOnExtensionProperty_thenDeliversMatchingEvent(
         Workflows workflows
     ) throws IOException {
-        var emitter = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -768,7 +781,7 @@ final class CloudEventTests {
             }
             """
         );
-        var listener = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -801,6 +814,8 @@ final class CloudEventTests {
             }
             """
         );
+        var emitter = workflows.execution("namespace", "emitter", Semver.create(1, 0, 0));
+        var listener = workflows.execution("namespace", "listener", Semver.create(1, 0, 0));
         assertThat(emitter)
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of(), List.of()));
@@ -812,7 +827,7 @@ final class CloudEventTests {
     @Test
     void givenFilterWithDataExpression_thenEvaluatesAgainstCloudEventData(Workflows workflows)
         throws IOException {
-        var listener = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -840,7 +855,7 @@ final class CloudEventTests {
             }
             """
         );
-        var emitter = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -886,6 +901,8 @@ final class CloudEventTests {
             }
             """
         );
+        var listener = workflows.execution("namespace", "listener", Semver.create(1, 0, 0));
+        var emitter = workflows.execution("namespace", "emitter", Semver.create(1, 0, 0));
         assertThat(emitter)
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of(), List.of()));
@@ -900,7 +917,7 @@ final class CloudEventTests {
     void givenFilterWithDataschemaExpression_thenEvaluatesAgainstCloudEventDataschema(
         Workflows workflows
     ) throws IOException {
-        var listener = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -928,7 +945,7 @@ final class CloudEventTests {
             }
             """
         );
-        var emitter = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -976,6 +993,8 @@ final class CloudEventTests {
             }
             """
         );
+        var listener = workflows.execution("namespace", "listener", Semver.create(1, 0, 0));
+        var emitter = workflows.execution("namespace", "emitter", Semver.create(1, 0, 0));
         assertThat(emitter)
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of(), List.of()));
@@ -987,7 +1006,7 @@ final class CloudEventTests {
     @Test
     void givenFilterWithExactAttributes_thenDeliversMatchingEvent(Workflows workflows)
         throws IOException {
-        var emitter = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -1022,7 +1041,7 @@ final class CloudEventTests {
             }
             """
         );
-        var listener = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -1059,6 +1078,8 @@ final class CloudEventTests {
             }
             """
         );
+        var emitter = workflows.execution("namespace", "emitter", Semver.create(1, 0, 0));
+        var listener = workflows.execution("namespace", "listener", Semver.create(1, 0, 0));
         assertThat(emitter)
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of(), List.of()));
@@ -1075,7 +1096,7 @@ final class CloudEventTests {
     @Test
     void givenFilterWithExactAttributes_thenNotMatchingEventNotDelivered(Workflows workflows)
         throws IOException {
-        var emitter = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -1110,7 +1131,7 @@ final class CloudEventTests {
             }
             """
         );
-        var listener = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -1143,6 +1164,8 @@ final class CloudEventTests {
             }
             """
         );
+        var emitter = workflows.execution("namespace", "emitter", Semver.create(1, 0, 0));
+        var listener = workflows.execution("namespace", "listener", Semver.create(1, 0, 0));
         assertThat(emitter)
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of(), List.of()));
@@ -1170,7 +1193,7 @@ final class CloudEventTests {
     void givenFilterWithExtensionBooleanExpression_thenDeliversOnlyMatchingEvent(
         Workflows workflows
     ) throws IOException {
-        var listener = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -1198,7 +1221,7 @@ final class CloudEventTests {
             }
             """
         );
-        var emitter = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -1240,6 +1263,8 @@ final class CloudEventTests {
             }
             """
         );
+        var listener = workflows.execution("namespace", "listener", Semver.create(1, 0, 0));
+        var emitter = workflows.execution("namespace", "emitter", Semver.create(1, 0, 0));
         assertThat(emitter)
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of(), List.of()));
@@ -1252,7 +1277,7 @@ final class CloudEventTests {
     void givenFilterWithExtensionNonBooleanExpression_thenPerformsEqualsComparison(
         Workflows workflows
     ) throws IOException {
-        var listener = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -1278,10 +1303,9 @@ final class CloudEventTests {
                 }
               ]
             }
-            """,
-            "tenant-9"
+            """
         );
-        var emitter = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -1323,6 +1347,13 @@ final class CloudEventTests {
             }
             """
         );
+        var listener = workflows.execution(
+            "namespace",
+            "listener",
+            Semver.create(1, 0, 0),
+            "tenant-9"
+        );
+        var emitter = workflows.execution("namespace", "emitter", Semver.create(1, 0, 0));
         assertThat(emitter)
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of(), List.of()));
@@ -1335,7 +1366,7 @@ final class CloudEventTests {
     void givenFilterWithNestedObjectsArraysAndPrimitives_thenMatchesEventPayloadContainingExpectedData(
         Workflows workflows
     ) throws IOException {
-        var listener = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -1371,7 +1402,7 @@ final class CloudEventTests {
             }
             """
         );
-        var emitter = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -1471,6 +1502,8 @@ final class CloudEventTests {
             }
             """
         );
+        var listener = workflows.execution("namespace", "listener", Semver.create(1, 0, 0));
+        var emitter = workflows.execution("namespace", "emitter", Semver.create(1, 0, 0));
         assertThat(emitter)
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of(), List.of()));
@@ -1504,7 +1537,7 @@ final class CloudEventTests {
     @Test
     void givenFilterWithNonMatchingExtensionProperty_thenTimesOut(Workflows workflows)
         throws IOException {
-        var emitter = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -1533,7 +1566,7 @@ final class CloudEventTests {
             }
             """
         );
-        var listener = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -1564,6 +1597,8 @@ final class CloudEventTests {
             }
             """
         );
+        var emitter = workflows.execution("namespace", "emitter", Semver.create(1, 0, 0));
+        var listener = workflows.execution("namespace", "listener", Semver.create(1, 0, 0));
         assertThat(emitter)
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of(), List.of()));
@@ -1590,7 +1625,7 @@ final class CloudEventTests {
     @Test
     void givenFilterWithSourceExpression_thenEvaluatesAgainstCloudEventSource(Workflows workflows)
         throws IOException {
-        var listener = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -1618,7 +1653,7 @@ final class CloudEventTests {
             }
             """
         );
-        var emitter = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -1664,6 +1699,8 @@ final class CloudEventTests {
             }
             """
         );
+        var listener = workflows.execution("namespace", "listener", Semver.create(1, 0, 0));
+        var emitter = workflows.execution("namespace", "emitter", Semver.create(1, 0, 0));
         assertThat(emitter)
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of(), List.of()));
@@ -1677,7 +1714,7 @@ final class CloudEventTests {
     @Test
     void givenForeachExportSchemaViolation_thenFaultsWithValidationError(Workflows workflows)
         throws IOException {
-        var listener = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -1723,7 +1760,7 @@ final class CloudEventTests {
             }
             """
         );
-        var emitter = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -1752,6 +1789,8 @@ final class CloudEventTests {
             }
             """
         );
+        var listener = workflows.execution("namespace", "listener", Semver.create(1, 0, 0));
+        var emitter = workflows.execution("namespace", "emitter", Semver.create(1, 0, 0));
         assertThat(emitter)
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of(), List.of()));
@@ -1786,7 +1825,7 @@ final class CloudEventTests {
     @Test
     void givenForeachOutputSchemaViolation_thenFaultsWithValidationError(Workflows workflows)
         throws IOException {
-        var listener = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -1832,7 +1871,7 @@ final class CloudEventTests {
             }
             """
         );
-        var emitter = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -1861,6 +1900,8 @@ final class CloudEventTests {
             }
             """
         );
+        var listener = workflows.execution("namespace", "listener", Semver.create(1, 0, 0));
+        var emitter = workflows.execution("namespace", "emitter", Semver.create(1, 0, 0));
         assertThat(emitter)
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of(), List.of()));
@@ -1896,7 +1937,7 @@ final class CloudEventTests {
     void givenForeachWithCustomItemAndIndexNames_thenExposesCustomVariablesInDoTasks(
         Workflows workflows
     ) throws IOException {
-        var listener = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -1944,7 +1985,7 @@ final class CloudEventTests {
             }
             """
         );
-        var emitter = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -1988,6 +2029,8 @@ final class CloudEventTests {
             }
             """
         );
+        var listener = workflows.execution("namespace", "listener", Semver.create(1, 0, 0));
+        var emitter = workflows.execution("namespace", "emitter", Semver.create(1, 0, 0));
         assertThat(emitter)
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of(), List.of()));
@@ -2008,7 +2051,7 @@ final class CloudEventTests {
     void givenForeachWithDefaultItemAndIndex_thenExecutesTasksForEachConsumedEvent(
         Workflows workflows
     ) throws IOException {
-        var listener = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -2054,7 +2097,7 @@ final class CloudEventTests {
             }
             """
         );
-        var emitter = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -2098,6 +2141,8 @@ final class CloudEventTests {
             }
             """
         );
+        var listener = workflows.execution("namespace", "listener", Semver.create(1, 0, 0));
+        var emitter = workflows.execution("namespace", "emitter", Semver.create(1, 0, 0));
         assertThat(emitter)
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of(), List.of()));
@@ -2118,7 +2163,7 @@ final class CloudEventTests {
     void givenForeachWithExportAs_thenAccumulatesWorkflowContextAcrossConsumedEvents(
         Workflows workflows
     ) throws IOException {
-        var listener = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -2162,7 +2207,7 @@ final class CloudEventTests {
             }
             """
         );
-        var emitter = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -2206,6 +2251,8 @@ final class CloudEventTests {
             }
             """
         );
+        var listener = workflows.execution("namespace", "listener", Semver.create(1, 0, 0));
+        var emitter = workflows.execution("namespace", "emitter", Semver.create(1, 0, 0));
         assertThat(emitter)
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of(), List.of()));
@@ -2218,7 +2265,7 @@ final class CloudEventTests {
     @Test
     void givenForeachWithOutputAs_thenTransformsEachItemInListenOutputArray(Workflows workflows)
         throws IOException {
-        var listener = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -2260,7 +2307,7 @@ final class CloudEventTests {
             }
             """
         );
-        var emitter = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -2306,6 +2353,8 @@ final class CloudEventTests {
             }
             """
         );
+        var listener = workflows.execution("namespace", "listener", Semver.create(1, 0, 0));
+        var emitter = workflows.execution("namespace", "emitter", Semver.create(1, 0, 0));
         assertThat(emitter)
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of(), List.of()));
@@ -2325,7 +2374,7 @@ final class CloudEventTests {
     @Test
     void givenListenerStartedBeforeEmitter_thenReceivesEmittedEventData(Workflows workflows)
         throws IOException {
-        var listener = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -2352,7 +2401,7 @@ final class CloudEventTests {
             }
             """
         );
-        var emitter = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -2382,6 +2431,8 @@ final class CloudEventTests {
             }
             """
         );
+        var listener = workflows.execution("namespace", "listener", Semver.create(1, 0, 0));
+        var emitter = workflows.execution("namespace", "emitter", Semver.create(1, 0, 0));
         assertThat(emitter)
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of(), List.of()));
@@ -2393,7 +2444,7 @@ final class CloudEventTests {
     @Test
     void givenListenReadEnvelope_thenReturnsCloudEventEnvelope(Workflows workflows)
         throws IOException {
-        var listener = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -2421,7 +2472,7 @@ final class CloudEventTests {
             }
             """
         );
-        var emitter = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -2455,6 +2506,8 @@ final class CloudEventTests {
             }
             """
         );
+        var listener = workflows.execution("namespace", "listener", Semver.create(1, 0, 0));
+        var emitter = workflows.execution("namespace", "emitter", Semver.create(1, 0, 0));
         assertThat(emitter)
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of(), List.of()));
@@ -2491,7 +2544,7 @@ final class CloudEventTests {
     @ValueSource(strings = { "data", "raw" })
     void givenListenReadNonEnvelope_thenReturnsCloudEventData(String read, Workflows workflows)
         throws IOException {
-        var listener = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -2519,7 +2572,7 @@ final class CloudEventTests {
             }
             """.formatted(read)
         );
-        var emitter = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -2553,6 +2606,8 @@ final class CloudEventTests {
             }
             """
         );
+        var listener = workflows.execution("namespace", "listener", Semver.create(1, 0, 0));
+        var emitter = workflows.execution("namespace", "emitter", Semver.create(1, 0, 0));
         assertThat(emitter)
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of(), List.of()));
@@ -2566,7 +2621,7 @@ final class CloudEventTests {
     @Test
     void givenListenToAll_thenAwaitsEveryEventBeforeCompleting(Workflows workflows)
         throws IOException {
-        var listener = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -2600,7 +2655,7 @@ final class CloudEventTests {
             }
             """
         );
-        var emitter = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -2644,6 +2699,8 @@ final class CloudEventTests {
             }
             """
         );
+        var listener = workflows.execution("namespace", "listener", Semver.create(1, 0, 0));
+        var emitter = workflows.execution("namespace", "emitter", Semver.create(1, 0, 0));
         assertThat(emitter)
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of(), List.of()));
@@ -2661,7 +2718,7 @@ final class CloudEventTests {
     void givenListenToAnyWithUntil_thenStopsOnUntilEventAndExcludesUntilEventFromOutput(
         Workflows workflows
     ) throws IOException {
-        var listener = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -2697,7 +2754,7 @@ final class CloudEventTests {
             }
             """
         );
-        var emitter = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -2771,6 +2828,8 @@ final class CloudEventTests {
             }
             """
         );
+        var listener = workflows.execution("namespace", "listener", Semver.create(1, 0, 0));
+        var emitter = workflows.execution("namespace", "emitter", Semver.create(1, 0, 0));
         assertThat(emitter)
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of(), List.of()));
@@ -2785,7 +2844,7 @@ final class CloudEventTests {
     void givenNonExpressionExtensionProperty_whenEventValueIsBooleanOrFilterIsBoolean_thenAppliesExpectedMatchingRule(
         Workflows workflows
     ) throws IOException {
-        var listener = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -2813,7 +2872,7 @@ final class CloudEventTests {
             }
             """
         );
-        var emitter = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -2855,6 +2914,8 @@ final class CloudEventTests {
             }
             """
         );
+        var listener = workflows.execution("namespace", "listener", Semver.create(1, 0, 0));
+        var emitter = workflows.execution("namespace", "emitter", Semver.create(1, 0, 0));
         assertThat(emitter)
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of(), List.of()));

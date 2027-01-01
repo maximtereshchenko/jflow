@@ -95,54 +95,6 @@ final class ScheduleOnWorkflowTests {
         Worker worker,
         TestWorkflowEnvironment testWorkflowEnvironment
     ) throws IOException {
-        assertThat(
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "emitter",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "emitFirst": {
-                        "emit": {
-                          "event": {
-                            "with": {
-                              "source": "/orders",
-                              "type": "com.example.order.created.v1",
-                              "data": {
-                                "orderId": "ord-1"
-                              }
-                            }
-                          }
-                        }
-                      }
-                    },
-                    {
-                      "emitSecond": {
-                        "emit": {
-                          "event": {
-                            "with": {
-                              "source": "/orders",
-                              "type": "com.example.order.created.v1",
-                              "data": {
-                                "orderId": "ord-2"
-                              }
-                            }
-                          }
-                        }
-                      }
-                    }
-                  ]
-                }
-                """
-            )
-        )
-            .succeedsWithin(Duration.ofSeconds(3))
-            .isEqualTo(new Execution(Map.of(), List.of()));
         var definition = """
         {
           "document": {
@@ -195,6 +147,53 @@ final class ScheduleOnWorkflowTests {
         }
         """;
         workflows.add(definition);
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "emitter",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "emitFirst": {
+                    "emit": {
+                      "event": {
+                        "with": {
+                          "source": "/orders",
+                          "type": "com.example.order.created.v1",
+                          "data": {
+                            "orderId": "ord-1"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "emitSecond": {
+                    "emit": {
+                      "event": {
+                        "with": {
+                          "source": "/orders",
+                          "type": "com.example.order.created.v1",
+                          "data": {
+                            "orderId": "ord-2"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "emitter", Semver.create(1, 0, 0)))
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of(), List.of()));
         var schedule = Dependencies.INSTANCE.objectMapper
             .readValue(definition, Workflow.class)
             .getSchedule();
@@ -203,7 +202,7 @@ final class ScheduleOnWorkflowTests {
                 ScheduleOnWorkflow.class,
                 WorkflowOptions.newBuilder().setTaskQueue(worker.getTaskQueue()).build()
             )::run,
-            new WorkflowDefinitionId("namespace", "workflow", new Semver("1.0.0")),
+            new WorkflowDefinitionId("namespace", "workflow", Semver.create(1, 0, 0)),
             schedule.getOn(),
             schedule.getRead()
         );
@@ -246,54 +245,6 @@ final class ScheduleOnWorkflowTests {
         WorkflowClient workflowClient,
         Worker worker
     ) throws IOException {
-        assertThat(
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "emitter",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "emitFirst": {
-                        "emit": {
-                          "event": {
-                            "with": {
-                              "source": "/orders",
-                              "type": "com.example.order.created.v1",
-                              "data": {
-                                "orderId": "ord-1"
-                              }
-                            }
-                          }
-                        }
-                      }
-                    },
-                    {
-                      "emitSecond": {
-                        "emit": {
-                          "event": {
-                            "with": {
-                              "source": "/orders",
-                              "type": "com.example.order.created.v1",
-                              "data": {
-                                "orderId": "ord-2"
-                              }
-                            }
-                          }
-                        }
-                      }
-                    }
-                  ]
-                }
-                """
-            )
-        )
-            .succeedsWithin(Duration.ofSeconds(3))
-            .isEqualTo(new Execution(Map.of(), List.of()));
         var definition = """
         {
           "document": {
@@ -321,6 +272,53 @@ final class ScheduleOnWorkflowTests {
         }
         """;
         workflows.add(definition);
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "emitter",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "emitFirst": {
+                    "emit": {
+                      "event": {
+                        "with": {
+                          "source": "/orders",
+                          "type": "com.example.order.created.v1",
+                          "data": {
+                            "orderId": "ord-1"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "emitSecond": {
+                    "emit": {
+                      "event": {
+                        "with": {
+                          "source": "/orders",
+                          "type": "com.example.order.created.v1",
+                          "data": {
+                            "orderId": "ord-2"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "emitter", Semver.create(1, 0, 0)))
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of(), List.of()));
         var schedule = Dependencies.INSTANCE.objectMapper
             .readValue(definition, Workflow.class)
             .getSchedule();
@@ -329,7 +327,7 @@ final class ScheduleOnWorkflowTests {
                 ScheduleOnWorkflow.class,
                 WorkflowOptions.newBuilder().setTaskQueue(worker.getTaskQueue()).build()
             )::run,
-            new WorkflowDefinitionId("namespace", "workflow", new Semver("1.0.0")),
+            new WorkflowDefinitionId("namespace", "workflow", Semver.create(1, 0, 0)),
             schedule.getOn(),
             schedule.getRead()
         );
@@ -369,54 +367,6 @@ final class ScheduleOnWorkflowTests {
         Worker worker,
         TestWorkflowEnvironment testWorkflowEnvironment
     ) throws IOException {
-        assertThat(
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "emitter",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "emitFirst": {
-                        "emit": {
-                          "event": {
-                            "with": {
-                              "source": "/orders",
-                              "type": "com.example.order.created.v1",
-                              "data": {
-                                "orderId": "ord-1"
-                              }
-                            }
-                          }
-                        }
-                      }
-                    },
-                    {
-                      "emitSecond": {
-                        "emit": {
-                          "event": {
-                            "with": {
-                              "source": "/orders",
-                              "type": "com.example.order.created.v1",
-                              "data": {
-                                "orderId": "ord-2"
-                              }
-                            }
-                          }
-                        }
-                      }
-                    }
-                  ]
-                }
-                """
-            )
-        )
-            .succeedsWithin(Duration.ofSeconds(3))
-            .isEqualTo(new Execution(Map.of(), List.of()));
         var definition = """
         {
           "document": {
@@ -455,6 +405,53 @@ final class ScheduleOnWorkflowTests {
         }
         """.formatted(readAs, itemSchema);
         workflows.add(definition);
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "emitter",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "emitFirst": {
+                    "emit": {
+                      "event": {
+                        "with": {
+                          "source": "/orders",
+                          "type": "com.example.order.created.v1",
+                          "data": {
+                            "orderId": "ord-1"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "emitSecond": {
+                    "emit": {
+                      "event": {
+                        "with": {
+                          "source": "/orders",
+                          "type": "com.example.order.created.v1",
+                          "data": {
+                            "orderId": "ord-2"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "emitter", Semver.create(1, 0, 0)))
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of(), List.of()));
         var schedule = Dependencies.INSTANCE.objectMapper
             .readValue(definition, Workflow.class)
             .getSchedule();
@@ -463,7 +460,7 @@ final class ScheduleOnWorkflowTests {
                 ScheduleOnWorkflow.class,
                 WorkflowOptions.newBuilder().setTaskQueue(worker.getTaskQueue()).build()
             )::run,
-            new WorkflowDefinitionId("namespace", "workflow", new Semver("1.0.0")),
+            new WorkflowDefinitionId("namespace", "workflow", Semver.create(1, 0, 0)),
             schedule.getOn(),
             schedule.getRead()
         );

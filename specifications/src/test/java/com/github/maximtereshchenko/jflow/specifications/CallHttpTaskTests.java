@@ -29,6 +29,7 @@ import org.junit.jupiter.api.extension.RegisterExtension;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.semver4j.Semver;
 
 @ExtendWith(JFlowExtension.class)
 final class CallHttpTaskTests {
@@ -77,29 +78,34 @@ final class CallHttpTaskTests {
     @Test
     void givenArrayVariableInUriTemplate_thenFaultsWithExpressionError(Workflows workflows)
         throws IOException {
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "callHttp": {
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": "https://example.com/{items}"
+                    }
+                  }
+                }
+              ]
+            }
+            """
+        );
         assertThat(
             workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "callHttp": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": "https://example.com/{items}"
-                        }
-                      }
-                    }
-                  ]
-                }
-                """,
+                "namespace",
+                "workflow",
+                Semver.create(1, 0, 0),
                 Map.of("items", List.of("a", "b"))
             )
         )
@@ -143,35 +149,40 @@ final class CallHttpTaskTests {
                 )
             )
         );
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "postPayload": {
-                        "call": "http",
-                        "with": {
-                          "method": "post",
-                          "endpoint": {
-                            "uri": "%s/body"
-                          },
-                          "body": {
-                            "orderId": "${ .orderId }",
-                            "items": [1, 2, 3]
-                          }
-                        }
+                  "postPayload": {
+                    "call": "http",
+                    "with": {
+                      "method": "post",
+                      "endpoint": {
+                        "uri": "%s/body"
+                      },
+                      "body": {
+                        "orderId": "${ .orderId }",
+                        "items": [1, 2, 3]
                       }
                     }
-                  ]
+                  }
                 }
-                """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl()),
+              ]
+            }
+            """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
+        );
+        assertThat(
+            workflows.execution(
+                "namespace",
+                "workflow",
+                Semver.create(1, 0, 0),
                 Map.of("orderId", "ord-99")
             )
         )
@@ -201,44 +212,43 @@ final class CallHttpTaskTests {
             get("/resource").withHeader("Authorization", equalTo("Bearer access-token-123"))
         );
         var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "callResource": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": {
-                            "uri": "%s/resource",
-                            "authentication": {
-                              "oauth2": {
-                                "authority": "%s",
-                                "grant": "client_credentials",
-                                "client": {
-                                  "id": "client:id",
-                                  "secret": "p@ss:word",
-                                  "authentication": "client_secret_basic"
-                                }
-                              }
+                  "callResource": {
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": {
+                        "uri": "%s/resource",
+                        "authentication": {
+                          "oauth2": {
+                            "authority": "%s",
+                            "grant": "client_credentials",
+                            "client": {
+                              "id": "client:id",
+                              "secret": "p@ss:word",
+                              "authentication": "client_secret_basic"
                             }
                           }
                         }
                       }
                     }
-                  ]
+                  }
                 }
-                """.formatted(httpBaseUrl, httpBaseUrl)
-            )
-        )
+              ]
+            }
+            """.formatted(httpBaseUrl, httpBaseUrl)
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution("", List.of()));
     }
@@ -270,44 +280,43 @@ final class CallHttpTaskTests {
             get("/resource").withHeader("Authorization", equalTo("Bearer access-token-123"))
         );
         var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "callResource": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": {
-                            "uri": "%s/resource",
-                            "authentication": {
-                              "oauth2": {
-                                "authority": "%s",
-                                "grant": "client_credentials",
-                                "client": {
-                                  "id": "workflow-runtime",
-                                  "assertion": "explicit assertion",
-                                  "authentication": "client_secret_jwt"
-                                }
-                              }
+                  "callResource": {
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": {
+                        "uri": "%s/resource",
+                        "authentication": {
+                          "oauth2": {
+                            "authority": "%s",
+                            "grant": "client_credentials",
+                            "client": {
+                              "id": "workflow-runtime",
+                              "assertion": "explicit assertion",
+                              "authentication": "client_secret_jwt"
                             }
                           }
                         }
                       }
                     }
-                  ]
+                  }
                 }
-                """.formatted(httpBaseUrl, httpBaseUrl)
-            )
-        )
+              ]
+            }
+            """.formatted(httpBaseUrl, httpBaseUrl)
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution("", List.of()));
     }
@@ -336,46 +345,45 @@ final class CallHttpTaskTests {
             get("/resource").withHeader("Authorization", equalTo("Bearer access-token-123"))
         );
         var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "callResource": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": {
-                            "uri": "%s/resource",
-                            "authentication": {
-                              "oauth2": {
-                                "authority": "%s",
-                                "grant": "client_credentials",
-                                "client": {
-                                  "id": "workflow-runtime",
-                                  "secret": "secret-123",
-                                  "authentication": "client_secret_post"
-                                },
-                                "scopes": ["api", "api", "read"],
-                                "audiences": ["runtime", "orders"]
-                              }
-                            }
+                  "callResource": {
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": {
+                        "uri": "%s/resource",
+                        "authentication": {
+                          "oauth2": {
+                            "authority": "%s",
+                            "grant": "client_credentials",
+                            "client": {
+                              "id": "workflow-runtime",
+                              "secret": "secret-123",
+                              "authentication": "client_secret_post"
+                            },
+                            "scopes": ["api", "api", "read"],
+                            "audiences": ["runtime", "orders"]
                           }
                         }
                       }
                     }
-                  ]
+                  }
                 }
-                """.formatted(httpBaseUrl, httpBaseUrl)
-            )
-        )
+              ]
+            }
+            """.formatted(httpBaseUrl, httpBaseUrl)
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution("", List.of()));
     }
@@ -425,50 +433,49 @@ final class CallHttpTaskTests {
             get("/resource").withHeader("Authorization", equalTo("Bearer access-token-123"))
         );
         var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "callResource": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": {
-                            "uri": "%s/resource",
-                            "authentication": {
-                              "oauth2": {
-                                "authority": "%s",
-                                "endpoints": {
-                                  "token": "/token-request",
-                                  "introspection": "/token-introspection"
-                                },
-                                "grant": "client_credentials",
-                                "client": {
-                                  "assertion": "jwt token stub",
-                                  "authentication": "private_key_jwt"
-                                },
-                                "issuers": [
-                                  "https://example.com"
-                                ]
-                              }
-                            }
+                  "callResource": {
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": {
+                        "uri": "%s/resource",
+                        "authentication": {
+                          "oauth2": {
+                            "authority": "%s",
+                            "endpoints": {
+                              "token": "/token-request",
+                              "introspection": "/token-introspection"
+                            },
+                            "grant": "client_credentials",
+                            "client": {
+                              "assertion": "jwt token stub",
+                              "authentication": "private_key_jwt"
+                            },
+                            "issuers": [
+                              "https://example.com"
+                            ]
                           }
                         }
                       }
                     }
-                  ]
+                  }
                 }
-                """.formatted(httpBaseUrl, httpBaseUrl)
-            )
-        )
+              ]
+            }
+            """.formatted(httpBaseUrl, httpBaseUrl)
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution("", List.of()));
     }
@@ -477,31 +484,36 @@ final class CallHttpTaskTests {
     void givenEndpointConfigurationWithExpressionUri_thenUrlEvaluated(Workflows workflows)
         throws IOException {
         wireMockExtension.stubFor(get("/endpoint"));
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "callHttp": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": {
-                            "uri": "${ .url + \\"/endpoint\\" }"
-                          }
-                        }
+                  "callHttp": {
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": {
+                        "uri": "${ .url + \\"/endpoint\\" }"
                       }
                     }
-                  ]
+                  }
                 }
-                """,
+              ]
+            }
+            """
+        );
+        assertThat(
+            workflows.execution(
+                "namespace",
+                "workflow",
+                Semver.create(1, 0, 0),
                 Map.of("url", wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
             )
         )
@@ -512,29 +524,34 @@ final class CallHttpTaskTests {
     @Test
     void givenEndpointExpressionString_thenUrlEvaluated(Workflows workflows) throws IOException {
         wireMockExtension.stubFor(get("/endpoint"));
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "callHttp": {
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": "${ .url + \\"/endpoint\\" }"
+                    }
+                  }
+                }
+              ]
+            }
+            """
+        );
         assertThat(
             workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "callHttp": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": "${ .url + \\"/endpoint\\" }"
-                        }
-                      }
-                    }
-                  ]
-                }
-                """,
+                "namespace",
+                "workflow",
+                Semver.create(1, 0, 0),
                 Map.of("url", wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
             )
         )
@@ -549,30 +566,35 @@ final class CallHttpTaskTests {
                 .withHeader("x-first", equalTo("firstValue"))
                 .withHeader("x-second", equalTo("secondValue"))
         );
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "callHttp": {
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": "%s/headers",
+                      "headers": "${ { \\"x-first\\": .first, \\"x-second\\": .second } }"
+                    }
+                  }
+                }
+              ]
+            }
+            """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
+        );
         assertThat(
             workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "callHttp": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": "%s/headers",
-                          "headers": "${ { \\"x-first\\": .first, \\"x-second\\": .second } }"
-                        }
-                      }
-                    }
-                  ]
-                }
-                """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl()),
+                "namespace",
+                "workflow",
+                Semver.create(1, 0, 0),
                 Map.of("first", "firstValue", "second", "secondValue")
             )
         )
@@ -585,32 +607,37 @@ final class CallHttpTaskTests {
         wireMockExtension.stubFor(
             get("/headers").withHeader("x-custom-header", equalTo("abc-123"))
         );
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "callHttp": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": "%s/headers",
-                          "headers": {
-                            "x-custom-header": "${ .headerValue }"
-                          }
-                        }
+                  "callHttp": {
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": "%s/headers",
+                      "headers": {
+                        "x-custom-header": "${ .headerValue }"
                       }
                     }
-                  ]
+                  }
                 }
-                """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl()),
+              ]
+            }
+            """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
+        );
+        assertThat(
+            workflows.execution(
+                "namespace",
+                "workflow",
+                Semver.create(1, 0, 0),
                 Map.of("headerValue", "abc-123")
             )
         )
@@ -653,47 +680,46 @@ final class CallHttpTaskTests {
                 )
         );
         var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "callResource": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": {
-                            "uri": "%s/resource",
-                            "authentication": {
-                              "oauth2": {
-                                "authority": "%s",
-                                "grant": "client_credentials",
-                                "client": {
-                                  "id": "client:id",
-                                  "secret": "p@ss:word",
-                                  "authentication": "client_secret_basic"
-                                },
-                                "issuers": [
-                                  "https://example.com"
-                                ]
-                              }
-                            }
+                  "callResource": {
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": {
+                        "uri": "%s/resource",
+                        "authentication": {
+                          "oauth2": {
+                            "authority": "%s",
+                            "grant": "client_credentials",
+                            "client": {
+                              "id": "client:id",
+                              "secret": "p@ss:word",
+                              "authentication": "client_secret_basic"
+                            },
+                            "issuers": [
+                              "https://example.com"
+                            ]
                           }
                         }
                       }
                     }
-                  ]
+                  }
                 }
-                """.formatted(httpBaseUrl, httpBaseUrl)
-            )
-        )
+              ]
+            }
+            """.formatted(httpBaseUrl, httpBaseUrl)
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
@@ -719,39 +745,38 @@ final class CallHttpTaskTests {
     void givenInlinedBasicAuthenticationPolicy_thenRequestAuthenticated(Workflows workflows)
         throws IOException {
         wireMockExtension.stubFor(get("/auth/basic").withBasicAuth("username", "password"));
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "callHttp": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": {
-                            "uri": "%s/auth/basic",
-                            "authentication": {
-                              "basic": {
-                                "username": "username",
-                                "password": "password"
-                              }
-                            }
+                  "callHttp": {
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": {
+                        "uri": "%s/auth/basic",
+                        "authentication": {
+                          "basic": {
+                            "username": "username",
+                            "password": "password"
                           }
                         }
                       }
                     }
-                  ]
+                  }
                 }
-                """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
-            )
-        )
+              ]
+            }
+            """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution("", List.of()));
     }
@@ -762,38 +787,37 @@ final class CallHttpTaskTests {
         wireMockExtension.stubFor(
             get("/auth/bearer").withHeader("Authorization", equalTo("Bearer token"))
         );
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "callHttp": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": {
-                            "uri": "%s/auth/bearer",
-                            "authentication": {
-                              "bearer": {
-                                "token": "token"
-                              }
-                            }
+                  "callHttp": {
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": {
+                        "uri": "%s/auth/bearer",
+                        "authentication": {
+                          "bearer": {
+                            "token": "token"
                           }
                         }
                       }
                     }
-                  ]
+                  }
                 }
-                """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
-            )
-        )
+              ]
+            }
+            """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution("", List.of()));
     }
@@ -832,39 +856,38 @@ final class CallHttpTaskTests {
                 )
             )
         );
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "callDigest": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": {
-                            "uri": "%s/auth/digest",
-                            "authentication": {
-                              "digest": {
-                                "username": "username",
-                                "password": "password"
-                              }
-                            }
+                  "callDigest": {
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": {
+                        "uri": "%s/auth/digest",
+                        "authentication": {
+                          "digest": {
+                            "username": "username",
+                            "password": "password"
                           }
                         }
                       }
                     }
-                  ]
+                  }
                 }
-                """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
-            )
-        )
+              ]
+            }
+            """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution("", List.of()));
     }
@@ -874,39 +897,38 @@ final class CallHttpTaskTests {
         Workflows workflows
     ) throws IOException {
         wireMockExtension.stubFor(get("/auth/digest").willReturn(aResponse().withStatus(401)));
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "callDigest": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": {
-                            "uri": "%s/auth/digest",
-                            "authentication": {
-                              "digest": {
-                                "username": "username",
-                                "password": "password"
-                              }
-                            }
+                  "callDigest": {
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": {
+                        "uri": "%s/auth/digest",
+                        "authentication": {
+                          "digest": {
+                            "username": "username",
+                            "password": "password"
                           }
                         }
                       }
                     }
-                  ]
+                  }
                 }
-                """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
-            )
-        )
+              ]
+            }
+            """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
@@ -933,39 +955,38 @@ final class CallHttpTaskTests {
         Workflows workflows
     ) throws IOException {
         wireMockExtension.stubFor(get("/public"));
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "callDigest": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": {
-                            "uri": "%s/public",
-                            "authentication": {
-                              "digest": {
-                                "username": "username",
-                                "password": "password"
-                              }
-                            }
+                  "callDigest": {
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": {
+                        "uri": "%s/public",
+                        "authentication": {
+                          "digest": {
+                            "username": "username",
+                            "password": "password"
                           }
                         }
                       }
                     }
-                  ]
+                  }
                 }
-                """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
-            )
-        )
+              ]
+            }
+            """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
@@ -991,39 +1012,38 @@ final class CallHttpTaskTests {
     void givenInlinedDigestAuthenticationPolicyAndUnreachableEndpoint_thenFaultsWithAuthenticationError(
         Workflows workflows
     ) throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "callDigest": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": {
-                            "uri": "https://unreachable.com",
-                            "authentication": {
-                              "digest": {
-                                "username": "username",
-                                "password": "password"
-                              }
-                            }
+                  "callDigest": {
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": {
+                        "uri": "https://unreachable.com",
+                        "authentication": {
+                          "digest": {
+                            "username": "username",
+                            "password": "password"
                           }
                         }
                       }
                     }
-                  ]
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .completesExceptionallyWithin(Duration.ofSeconds(10))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
@@ -1071,39 +1091,38 @@ final class CallHttpTaskTests {
                 )
             )
         );
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "callDigest": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": {
-                            "uri": "%s/auth/digest",
-                            "authentication": {
-                              "digest": {
-                                "username": "username",
-                                "password": "password"
-                              }
-                            }
+                  "callDigest": {
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": {
+                        "uri": "%s/auth/digest",
+                        "authentication": {
+                          "digest": {
+                            "username": "username",
+                            "password": "password"
                           }
                         }
                       }
                     }
-                  ]
+                  }
                 }
-                """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
-            )
-        )
+              ]
+            }
+            """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution("", List.of()));
     }
@@ -1134,39 +1153,38 @@ final class CallHttpTaskTests {
                 )
             )
         );
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "callDigest": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": {
-                            "uri": "%s/auth/digest",
-                            "authentication": {
-                              "digest": {
-                                "username": "username",
-                                "password": "password"
-                              }
-                            }
+                  "callDigest": {
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": {
+                        "uri": "%s/auth/digest",
+                        "authentication": {
+                          "digest": {
+                            "username": "username",
+                            "password": "password"
                           }
                         }
                       }
                     }
-                  ]
+                  }
                 }
-                """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
-            )
-        )
+              ]
+            }
+            """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution("", List.of()));
     }
@@ -1197,39 +1215,38 @@ final class CallHttpTaskTests {
                 )
             )
         );
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "callDigest": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": {
-                            "uri": "%s/auth/digest",
-                            "authentication": {
-                              "digest": {
-                                "username": "username",
-                                "password": "password"
-                              }
-                            }
+                  "callDigest": {
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": {
+                        "uri": "%s/auth/digest",
+                        "authentication": {
+                          "digest": {
+                            "username": "username",
+                            "password": "password"
                           }
                         }
                       }
                     }
-                  ]
+                  }
                 }
-                """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
-            )
-        )
+              ]
+            }
+            """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution("", List.of()));
     }
@@ -1260,39 +1277,38 @@ final class CallHttpTaskTests {
                 )
             )
         );
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "callDigest": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": {
-                            "uri": "%s/auth/digest",
-                            "authentication": {
-                              "digest": {
-                                "username": "username",
-                                "password": "password"
-                              }
-                            }
+                  "callDigest": {
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": {
+                        "uri": "%s/auth/digest",
+                        "authentication": {
+                          "digest": {
+                            "username": "username",
+                            "password": "password"
                           }
                         }
                       }
                     }
-                  ]
+                  }
                 }
-                """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
-            )
-        )
+              ]
+            }
+            """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution("", List.of()));
     }
@@ -1323,39 +1339,38 @@ final class CallHttpTaskTests {
                 )
             )
         );
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "callDigest": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": {
-                            "uri": "%s/auth/digest",
-                            "authentication": {
-                              "digest": {
-                                "username": "username",
-                                "password": "password"
-                              }
-                            }
+                  "callDigest": {
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": {
+                        "uri": "%s/auth/digest",
+                        "authentication": {
+                          "digest": {
+                            "username": "username",
+                            "password": "password"
                           }
                         }
                       }
                     }
-                  ]
+                  }
                 }
-                """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
-            )
-        )
+              ]
+            }
+            """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution("", List.of()));
     }
@@ -1397,47 +1412,46 @@ final class CallHttpTaskTests {
                 )
         );
         var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "callResource": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": {
-                            "uri": "%s/resource",
-                            "authentication": {
-                              "oauth2": {
-                                "authority": "%s",
-                                "grant": "client_credentials",
-                                "client": {
-                                  "id": "workflow-runtime",
-                                  "secret": "secret-123"
-                                },
-                                "issuers": [
-                                  "https://first.example.com",
-                                  "https://second.example.com"
-                                ]
-                              }
-                            }
+                  "callResource": {
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": {
+                        "uri": "%s/resource",
+                        "authentication": {
+                          "oauth2": {
+                            "authority": "%s",
+                            "grant": "client_credentials",
+                            "client": {
+                              "id": "workflow-runtime",
+                              "secret": "secret-123"
+                            },
+                            "issuers": [
+                              "https://first.example.com",
+                              "https://second.example.com"
+                            ]
                           }
                         }
                       }
                     }
-                  ]
+                  }
                 }
-                """.formatted(httpBaseUrl, httpBaseUrl)
-            )
-        )
+              ]
+            }
+            """.formatted(httpBaseUrl, httpBaseUrl)
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
@@ -1507,48 +1521,47 @@ final class CallHttpTaskTests {
             get("/resource").withHeader("Authorization", equalTo("Bearer access-token-123"))
         );
         var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "callResource": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": {
-                            "uri": "%s/resource",
-                            "authentication": {
-                              "oauth2": {
-                                "authority": "%s",
-                                "grant": "client_credentials",
-                                "client": {
-                                  "id": "workflow-runtime",
-                                  "assertion": "explicit assertion",
-                                  "authentication": "client_secret_jwt"
-                                },
-                                "issuers": [
-                                  "https://first.example.com",
-                                  "https://second.example.com"
-                                ]
-                              }
-                            }
+                  "callResource": {
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": {
+                        "uri": "%s/resource",
+                        "authentication": {
+                          "oauth2": {
+                            "authority": "%s",
+                            "grant": "client_credentials",
+                            "client": {
+                              "id": "workflow-runtime",
+                              "assertion": "explicit assertion",
+                              "authentication": "client_secret_jwt"
+                            },
+                            "issuers": [
+                              "https://first.example.com",
+                              "https://second.example.com"
+                            ]
                           }
                         }
                       }
                     }
-                  ]
+                  }
                 }
-                """.formatted(httpBaseUrl, httpBaseUrl)
-            )
-        )
+              ]
+            }
+            """.formatted(httpBaseUrl, httpBaseUrl)
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution("", List.of()));
     }
@@ -1557,31 +1570,30 @@ final class CallHttpTaskTests {
     void givenMissingUriTemplateVariable_thenSubstitutesEmptyString(Workflows workflows)
         throws IOException {
         wireMockExtension.stubFor(get("/"));
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "callHttp": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": "%s/{missing}"
-                        }
-                      }
+                  "callHttp": {
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": "%s/{missing}"
                     }
-                  ]
+                  }
                 }
-                """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
-            )
-        )
+              ]
+            }
+            """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution("", List.of()));
     }
@@ -1590,29 +1602,34 @@ final class CallHttpTaskTests {
     void givenNestedPropertyNameInUriTemplate_thenTreatsIdentifierVerbatim(Workflows workflows)
         throws IOException {
         wireMockExtension.stubFor(get("/literal-dot-id"));
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "callHttp": {
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": "%s/{pet.id}"
+                    }
+                  }
+                }
+              ]
+            }
+            """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
+        );
         assertThat(
             workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "callHttp": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": "%s/{pet.id}"
-                        }
-                      }
-                    }
-                  ]
-                }
-                """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl()),
+                "namespace",
+                "workflow",
+                Semver.create(1, 0, 0),
                 Map.of("pet", Map.of("id", "nested-id"), "pet.id", "literal-dot-id")
             )
         )
@@ -1623,31 +1640,30 @@ final class CallHttpTaskTests {
     @Test
     void givenNonJsonResponse_thenBase64EncodedContent(Workflows workflows) throws IOException {
         wireMockExtension.stubFor(get("/text").willReturn(aResponse().withBody("body")));
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "fetchText": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": "%s/text"
-                        }
-                      }
+                  "fetchText": {
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": "%s/text"
                     }
-                  ]
+                  }
                 }
-                """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
-            )
-        )
+              ]
+            }
+            """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
@@ -1661,32 +1677,31 @@ final class CallHttpTaskTests {
     void givenNonJsonResponseWithContentOutput_thenBase64EncodedContent(Workflows workflows)
         throws IOException {
         wireMockExtension.stubFor(get("/text").willReturn(aResponse().withBody("body")));
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "fetchBinary": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": "%s/text",
-                          "output": "content"
-                        }
-                      }
+                  "fetchBinary": {
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": "%s/text",
+                      "output": "content"
                     }
-                  ]
+                  }
                 }
-                """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
-            )
-        )
+              ]
+            }
+            """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
@@ -1700,31 +1715,30 @@ final class CallHttpTaskTests {
     void givenNonSuccessStatus_thenWorkflowFaults(Workflows workflows) throws IOException {
         wireMockExtension.stubFor(get("/error").willReturn(aResponse().withStatus(500)));
         var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "failingCall": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": "%s/error"
-                        }
-                      }
+                  "failingCall": {
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": "%s/error"
                     }
-                  ]
+                  }
                 }
-                """.formatted(httpBaseUrl)
-            )
-        )
+              ]
+            }
+            """.formatted(httpBaseUrl)
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
@@ -1752,43 +1766,42 @@ final class CallHttpTaskTests {
     @Test
     void givenOAuth2ErrorResponse_thenFaultsWithAuthenticationError(Workflows workflows)
         throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "callResource": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": {
-                            "uri": "https://example.com",
-                            "authentication": {
-                              "oauth2": {
-                                "authority": "https://wrong",
-                                "grant": "client_credentials",
-                                "client": {
-                                  "id": "workflow-runtime",
-                                  "secret": "secret"
-                                }
-                              }
+                  "callResource": {
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": {
+                        "uri": "https://example.com",
+                        "authentication": {
+                          "oauth2": {
+                            "authority": "https://wrong",
+                            "grant": "client_credentials",
+                            "client": {
+                              "id": "workflow-runtime",
+                              "secret": "secret"
                             }
                           }
                         }
                       }
                     }
-                  ]
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
@@ -1813,29 +1826,34 @@ final class CallHttpTaskTests {
     @Test
     void givenObjectVariableInUriTemplate_thenFaultsWithExpressionError(Workflows workflows)
         throws IOException {
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "callHttp": {
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": "https://example.com/{payload}"
+                    }
+                  }
+                }
+              ]
+            }
+            """
+        );
         assertThat(
             workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "callHttp": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": "https://example.com/{payload}"
-                        }
-                      }
-                    }
-                  ]
-                }
-                """,
+                "namespace",
+                "workflow",
+                Semver.create(1, 0, 0),
                 Map.of("payload", Map.of("nested", "value"))
             )
         )
@@ -1921,49 +1939,48 @@ final class CallHttpTaskTests {
         wireMockExtension.stubFor(
             get("/resource").withHeader("Authorization", equalTo("Bearer access-token-123"))
         );
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "callResource": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": {
-                            "uri": "%s/resource",
-                            "authentication": {
-                              "oidc": {
-                                "authority": "%s",
-                                "grant": "client_credentials",
-                                "client": {
-                                  "id": "workflow-runtime",
-                                  "secret": "secret-123",
-                                  "authentication": "client_secret_post"
-                                },
-                                "scopes": ["api", "api", "read"],
-                                "audiences": ["runtime", "orders"],
-                                "issuers": [
-                                  "https://example.com"
-                                ]
-                              }
-                            }
+                  "callResource": {
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": {
+                        "uri": "%s/resource",
+                        "authentication": {
+                          "oidc": {
+                            "authority": "%s",
+                            "grant": "client_credentials",
+                            "client": {
+                              "id": "workflow-runtime",
+                              "secret": "secret-123",
+                              "authentication": "client_secret_post"
+                            },
+                            "scopes": ["api", "api", "read"],
+                            "audiences": ["runtime", "orders"],
+                            "issuers": [
+                              "https://example.com"
+                            ]
                           }
                         }
                       }
                     }
-                  ]
+                  }
                 }
-                """.formatted(httpBaseUrl, httpBaseUrl)
-            )
-        )
+              ]
+            }
+            """.formatted(httpBaseUrl, httpBaseUrl)
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution("", List.of()));
     }
@@ -1980,32 +1997,31 @@ final class CallHttpTaskTests {
                 aResponse().withHeader("Content-Type", "application/json").withBody(body)
             )
         );
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "fetchRaw": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": "%s/endpoint",
-                          "output": "raw"
-                        }
-                      }
+                  "fetchRaw": {
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": "%s/endpoint",
+                      "output": "raw"
                     }
-                  ]
+                  }
                 }
-                """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
-            )
-        )
+              ]
+            }
+            """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
@@ -2028,35 +2044,34 @@ final class CallHttpTaskTests {
             )
             .getId();
         var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "fetchWithMetadata": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": "%s/endpoint",
-                          "headers": {
-                            "key": "value"
-                          },
-                          "output": "response"
-                        }
-                      }
+                  "fetchWithMetadata": {
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": "%s/endpoint",
+                      "headers": {
+                        "key": "value"
+                      },
+                      "output": "response"
                     }
-                  ]
+                  }
                 }
-                """.formatted(httpBaseUrl)
-            )
-        )
+              ]
+            }
+            """.formatted(httpBaseUrl)
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
@@ -2112,45 +2127,44 @@ final class CallHttpTaskTests {
             get("/resource").withHeader("Authorization", equalTo("Bearer access-token-123"))
         );
         var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "callResource": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": {
-                            "uri": "%s/resource",
-                            "authentication": {
-                              "oauth2": {
-                                "authority": "%s",
-                                "grant": "password",
-                                "client": {
-                                  "id": "workflow-runtime",
-                                  "authentication": "none"
-                                },
-                                "username": "alice",
-                                "password": "pw"
-                              }
-                            }
+                  "callResource": {
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": {
+                        "uri": "%s/resource",
+                        "authentication": {
+                          "oauth2": {
+                            "authority": "%s",
+                            "grant": "password",
+                            "client": {
+                              "id": "workflow-runtime",
+                              "authentication": "none"
+                            },
+                            "username": "alice",
+                            "password": "pw"
                           }
                         }
                       }
                     }
-                  ]
+                  }
                 }
-                """.formatted(httpBaseUrl, httpBaseUrl)
-            )
-        )
+              ]
+            }
+            """.formatted(httpBaseUrl, httpBaseUrl)
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution("", List.of()));
     }
@@ -2180,43 +2194,42 @@ final class CallHttpTaskTests {
             get("/resource").withHeader("Authorization", equalTo("Bearer access-token-123"))
         );
         var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "callResource": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": {
-                            "uri": "%s/resource",
-                            "authentication": {
-                              "oauth2": {
-                                "authority": "%s",
-                                "grant": "client_credentials",
-                                "client": {
-                                  "assertion": "jwt token stub",
-                                  "authentication": "private_key_jwt"
-                                }
-                              }
+                  "callResource": {
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": {
+                        "uri": "%s/resource",
+                        "authentication": {
+                          "oauth2": {
+                            "authority": "%s",
+                            "grant": "client_credentials",
+                            "client": {
+                              "assertion": "jwt token stub",
+                              "authentication": "private_key_jwt"
                             }
                           }
                         }
                       }
                     }
-                  ]
+                  }
                 }
-                """.formatted(httpBaseUrl, httpBaseUrl)
-            )
-        )
+              ]
+            }
+            """.formatted(httpBaseUrl, httpBaseUrl)
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution("", List.of()));
     }
@@ -2229,30 +2242,35 @@ final class CallHttpTaskTests {
                 .withQueryParam("page", equalTo("2"))
                 .withQueryParam("search", equalTo("first second"))
         );
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "callHttp": {
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": "%s/query",
+                      "query": "${ .query }"
+                    }
+                  }
+                }
+              ]
+            }
+            """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
+        );
         assertThat(
             workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "callHttp": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": "%s/query",
-                          "query": "${ .query }"
-                        }
-                      }
-                    }
-                  ]
-                }
-                """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl()),
+                "namespace",
+                "workflow",
+                Semver.create(1, 0, 0),
                 Map.of("query", "filter=active&page=2&search=first+second")
             )
         )
@@ -2268,34 +2286,39 @@ final class CallHttpTaskTests {
                 .withQueryParam("page", equalTo("2"))
                 .withQueryParam("search", equalTo("first second"))
         );
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "callHttp": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": "%s/query",
-                          "query": {
-                            "filter": "${ .filter }",
-                            "page": "2",
-                            "search": "first second"
-                          }
-                        }
+                  "callHttp": {
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": "%s/query",
+                      "query": {
+                        "filter": "${ .filter }",
+                        "page": "2",
+                        "search": "first second"
                       }
                     }
-                  ]
+                  }
                 }
-                """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl()),
+              ]
+            }
+            """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
+        );
+        assertThat(
+            workflows.execution(
+                "namespace",
+                "workflow",
+                Semver.create(1, 0, 0),
                 Map.of("filter", "active")
             )
         )
@@ -2311,32 +2334,31 @@ final class CallHttpTaskTests {
                 aResponse().withStatus(302).withHeader("Location", httpBaseUrl)
             )
         );
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "redirectCall": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": "%s/redirect",
-                          "redirect": false
-                        }
-                      }
+                  "redirectCall": {
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": "%s/redirect",
+                      "redirect": false
                     }
-                  ]
+                  }
                 }
-                """.formatted(httpBaseUrl)
-            )
-        )
+              ]
+            }
+            """.formatted(httpBaseUrl)
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
@@ -2372,32 +2394,31 @@ final class CallHttpTaskTests {
             )
         );
         wireMockExtension.stubFor(get("/target"));
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "redirectCall": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": "%s/redirect",
-                          "redirect": true
-                        }
-                      }
+                  "redirectCall": {
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": "%s/redirect",
+                      "redirect": true
                     }
-                  ]
+                  }
                 }
-                """.formatted(httpBaseUrl)
-            )
-        )
+              ]
+            }
+            """.formatted(httpBaseUrl)
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution("", List.of()));
     }
@@ -2406,46 +2427,45 @@ final class CallHttpTaskTests {
     void givenReferencedBasicAuthenticationPolicy_thenRequestAuthenticated(Workflows workflows)
         throws IOException {
         wireMockExtension.stubFor(get("/auth/basic").withBasicAuth("username", "password"));
-        assertThat(
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "use": {
-                    "authentications": {
-                      "basicAuth": {
-                        "basic": {
-                          "username": "username",
-                          "password": "password"
-                        }
-                      }
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "use": {
+                "authentications": {
+                  "basicAuth": {
+                    "basic": {
+                      "username": "username",
+                      "password": "password"
                     }
-                  },
-                  "do": [
-                    {
-                      "callHttp": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": {
-                            "uri": "%s/auth/basic",
-                            "authentication": {
-                              "use": "basicAuth"
-                            }
-                          }
-                        }
-                      }
-                    }
-                  ]
+                  }
                 }
-                """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
-            )
-        )
+              },
+              "do": [
+                {
+                  "callHttp": {
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": {
+                        "uri": "%s/auth/basic",
+                        "authentication": {
+                          "use": "basicAuth"
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+            """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution("", List.of()));
     }
@@ -2484,50 +2504,49 @@ final class CallHttpTaskTests {
             )
         );
         var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "callResource": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": {
-                            "uri": "%s/resource",
-                            "authentication": {
-                              "oauth2": {
-                                "authority": "%s",
-                                "grant": "urn:ietf:params:oauth:grant-type:token-exchange",
-                                "client": {
-                                  "authentication": "none"
-                                },
-                                "subject": {
-                                  "token": "subj-tok",
-                                  "type": "urn:ietf:params:oauth:token-type:access_token"
-                                },
-                                "actor": {
-                                  "token": "act-tok",
-                                  "type": "urn:ietf:params:oauth:token-type:jwt"
-                                }
-                              }
+                  "callResource": {
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": {
+                        "uri": "%s/resource",
+                        "authentication": {
+                          "oauth2": {
+                            "authority": "%s",
+                            "grant": "urn:ietf:params:oauth:grant-type:token-exchange",
+                            "client": {
+                              "authentication": "none"
+                            },
+                            "subject": {
+                              "token": "subj-tok",
+                              "type": "urn:ietf:params:oauth:token-type:access_token"
+                            },
+                            "actor": {
+                              "token": "act-tok",
+                              "type": "urn:ietf:params:oauth:token-type:jwt"
                             }
                           }
                         }
                       }
                     }
-                  ]
+                  }
                 }
-                """.formatted(httpBaseUrl, httpBaseUrl)
-            )
-        )
+              ]
+            }
+            """.formatted(httpBaseUrl, httpBaseUrl)
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution("", List.of()));
     }
@@ -2535,31 +2554,30 @@ final class CallHttpTaskTests {
     @Test
     void givenUnreachableEndpoint_thenThrowsCommunicationError(Workflows workflows)
         throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "callHttp": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": "https://unreachanble.com"
-                        }
-                      }
+                  "callHttp": {
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": "https://unreachanble.com"
                     }
-                  ]
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
@@ -2584,29 +2602,34 @@ final class CallHttpTaskTests {
     @Test
     void givenUriTemplateVariables_thenUrlEvaluated(Workflows workflows) throws IOException {
         wireMockExtension.stubFor(get("/orders/7/true"));
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "callHttp": {
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": "%s/{segment}/{count}/{active}"
+                    }
+                  }
+                }
+              ]
+            }
+            """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
+        );
         assertThat(
             workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "callHttp": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": "%s/{segment}/{count}/{active}"
-                        }
-                      }
-                    }
-                  ]
-                }
-                """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl()),
+                "namespace",
+                "workflow",
+                Semver.create(1, 0, 0),
                 Map.of("segment", "orders", "count", 7, "active", true)
             )
         )
@@ -2618,31 +2641,36 @@ final class CallHttpTaskTests {
     void givenUriTemplateVariablesInEndpointUri_thenUrlEvaluated(Workflows workflows)
         throws IOException {
         wireMockExtension.stubFor(get("/orders/7/true"));
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "callHttp": {
-                        "call": "http",
-                        "with": {
-                          "method": "get",
-                          "endpoint": {
-                            "uri": "%s/{segment}/{count}/{active}"
-                          }
-                        }
+                  "callHttp": {
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": {
+                        "uri": "%s/{segment}/{count}/{active}"
                       }
                     }
-                  ]
+                  }
                 }
-                """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl()),
+              ]
+            }
+            """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
+        );
+        assertThat(
+            workflows.execution(
+                "namespace",
+                "workflow",
+                Semver.create(1, 0, 0),
                 Map.of("segment", "orders", "count", 7, "active", true)
             )
         )
@@ -2690,44 +2718,43 @@ final class CallHttpTaskTests {
                 get("/resource").withHeader("Authorization", equalTo("Bearer access-token-123"))
             );
             var httpBaseUrl = wireMockRuntimeInfo.getHttpBaseUrl();
-            assertThat(
-                workflows.execution(
-                    """
+            workflows.add(
+                """
+                {
+                  "document": {
+                    "dsl": "1.1.0",
+                    "namespace": "namespace",
+                    "name": "workflow",
+                    "version": "1.0.0"
+                  },
+                  "do": [
                     {
-                      "document": {
-                        "dsl": "1.1.0",
-                        "namespace": "namespace",
-                        "name": "workflow",
-                        "version": "1.0.0"
-                      },
-                      "do": [
-                        {
-                          "callResource": {
-                            "call": "http",
-                            "with": {
-                              "method": "get",
-                              "endpoint": {
-                                "uri": "%s/resource",
-                                "authentication": {
-                                  "oauth2": {
-                                    "authority": "%s",
-                                    "grant": "client_credentials",
-                                    "client": {
-                                      "id": "workflow-runtime",
-                                      "secret": "at-least-256-bits-secret-required-for-signing",
-                                      "authentication": "client_secret_jwt"
-                                    }
-                                  }
+                      "callResource": {
+                        "call": "http",
+                        "with": {
+                          "method": "get",
+                          "endpoint": {
+                            "uri": "%s/resource",
+                            "authentication": {
+                              "oauth2": {
+                                "authority": "%s",
+                                "grant": "client_credentials",
+                                "client": {
+                                  "id": "workflow-runtime",
+                                  "secret": "at-least-256-bits-secret-required-for-signing",
+                                  "authentication": "client_secret_jwt"
                                 }
                               }
                             }
                           }
                         }
-                      ]
+                      }
                     }
-                    """.formatted(httpBaseUrl, httpBaseUrl)
-                )
-            )
+                  ]
+                }
+                """.formatted(httpBaseUrl, httpBaseUrl)
+            );
+            assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
                 .succeedsWithin(Duration.ofSeconds(3))
                 .isEqualTo(new Execution("", List.of()));
         }

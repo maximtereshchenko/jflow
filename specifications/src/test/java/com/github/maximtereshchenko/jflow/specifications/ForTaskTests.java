@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.concurrent.ExecutionException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.semver4j.Semver;
 
 @ExtendWith(JFlowExtension.class)
 final class ForTaskTests {
@@ -21,43 +22,42 @@ final class ForTaskTests {
     @Test
     void givenEachAndAtProperties_thenVariablesHaveCustomNames(Workflows workflows)
         throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "loop": {
-                        "for": {
-                          "each": "pet",
-                          "in": [
-                            "cat",
-                            "dog"
-                          ],
-                          "at": "position"
-                        },
-                        "do": [
-                          {
-                            "append": {
-                              "set": {
-                                "steps": "${ .steps + [{ \\"pet\\": $pet, \\"position\\": $position }] }"
-                              }
-                            }
+                  "loop": {
+                    "for": {
+                      "each": "pet",
+                      "in": [
+                        "cat",
+                        "dog"
+                      ],
+                      "at": "position"
+                    },
+                    "do": [
+                      {
+                        "append": {
+                          "set": {
+                            "steps": "${ .steps + [{ \\"pet\\": $pet, \\"position\\": $position }] }"
                           }
-                        ]
+                        }
                       }
-                    }
-                  ]
+                    ]
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
@@ -75,37 +75,42 @@ final class ForTaskTests {
 
     @Test
     void givenEmptyCollection_thenOutputEqualsInput(Workflows workflows) throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
+                  "loop": {
+                    "for": {
+                      "in": [
+                    ]
                   },
                   "do": [
                     {
-                      "loop": {
-                        "for": {
-                          "in": [
-                        ]
-                      },
-                      "do": [
-                        {
-                          "replace": {
-                            "set": {
-                              "done": true
-                            }
-                          }
+                      "replace": {
+                        "set": {
+                          "done": true
                         }
-                      ]
+                      }
                     }
-                  }
-                ]
+                  ]
                 }
-                """,
+              }
+            ]
+            }
+            """
+        );
+        assertThat(
+            workflows.execution(
+                "namespace",
+                "workflow",
+                Semver.create(1, 0, 0),
                 Map.of("steps", List.of(1))
             )
         )
@@ -116,55 +121,54 @@ final class ForTaskTests {
     @Test
     void givenForTaskWithNestedEnd_thenTerminatesEntireWorkflowImmediately(Workflows workflows)
         throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "iterate": {
-                        "for": {
-                          "each": "item",
-                          "in": ["first", "stop", "third"]
-                        },
-                        "do": [
-                          {
-                            "check": {
-                              "if": "${ $item == \\"stop\\" }",
-                              "set": {
-                                "stoppedAt": "${ $item }"
-                              },
-                              "then": "end"
-                            }
-                          },
-                          {
-                            "record": {
-                              "set": {
-                                "lastCompleted": "${ $item }"
-                              }
-                            }
-                          }
-                        ]
-                      }
+                  "iterate": {
+                    "for": {
+                      "each": "item",
+                      "in": ["first", "stop", "third"]
                     },
-                    {
-                      "afterLoop": {
-                        "set": {
-                          "reachedAfterLoop": true
+                    "do": [
+                      {
+                        "check": {
+                          "if": "${ $item == \\"stop\\" }",
+                          "set": {
+                            "stoppedAt": "${ $item }"
+                          },
+                          "then": "end"
+                        }
+                      },
+                      {
+                        "record": {
+                          "set": {
+                            "lastCompleted": "${ $item }"
+                          }
                         }
                       }
+                    ]
+                  }
+                },
+                {
+                  "afterLoop": {
+                    "set": {
+                      "reachedAfterLoop": true
                     }
-                  ]
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("stoppedAt", "stop"), List.of()));
     }
@@ -172,61 +176,60 @@ final class ForTaskTests {
     @Test
     void givenForTaskWithNestedExit_thenExitsCurrentIterationAndContinuesLoop(Workflows workflows)
         throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "init": {
-                        "set": {
-                          "items": []
-                        }
-                      }
-                    },
-                    {
-                      "iterate": {
-                        "for": {
-                          "each": "item",
-                          "in": [1, 2, 3]
-                        },
-                        "do": [
-                          {
-                            "skipTwo": {
-                              "if": "${ $item == 2 }",
-                              "set": "${ . }",
-                              "then": "exit"
-                            }
-                          },
-                          {
-                            "collect": {
-                              "set": {
-                                "items": "${ .items + [$item] }"
-                              }
-                            }
-                          }
-                        ]
-                      }
-                    },
-                    {
-                      "afterLoop": {
-                        "set": {
-                          "result": "${ .items }",
-                          "completed": true
-                        }
-                      }
+                  "init": {
+                    "set": {
+                      "items": []
                     }
-                  ]
+                  }
+                },
+                {
+                  "iterate": {
+                    "for": {
+                      "each": "item",
+                      "in": [1, 2, 3]
+                    },
+                    "do": [
+                      {
+                        "skipTwo": {
+                          "if": "${ $item == 2 }",
+                          "set": "${ . }",
+                          "then": "exit"
+                        }
+                      },
+                      {
+                        "collect": {
+                          "set": {
+                            "items": "${ .items + [$item] }"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "afterLoop": {
+                    "set": {
+                      "result": "${ .items }",
+                      "completed": true
+                    }
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(Map.of("result", List.of(1, 3), "completed", true), List.of())
@@ -236,61 +239,60 @@ final class ForTaskTests {
     @Test
     void givenForTaskWithNestedTaskName_thenJumpsWithinSameIterationScope(Workflows workflows)
         throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "init": {
-                        "set": {
-                          "log": []
+                  "init": {
+                    "set": {
+                      "log": []
+                    }
+                  }
+                },
+                {
+                  "iterate": {
+                    "for": {
+                      "each": "item",
+                      "in": ["a", "b"]
+                    },
+                    "do": [
+                      {
+                        "stepOne": {
+                          "set": {
+                            "log": "${ .log + [$item + \\":1\\"] }"
+                          },
+                          "then": "stepThree"
+                        }
+                      },
+                      {
+                        "stepTwo": {
+                          "set": {
+                            "log": "${ .log + [$item + \\":2\\"] }"
+                          }
+                        }
+                      },
+                      {
+                        "stepThree": {
+                          "set": {
+                            "log": "${ .log + [$item + \\":3\\"] }"
+                          }
                         }
                       }
-                    },
-                    {
-                      "iterate": {
-                        "for": {
-                          "each": "item",
-                          "in": ["a", "b"]
-                        },
-                        "do": [
-                          {
-                            "stepOne": {
-                              "set": {
-                                "log": "${ .log + [$item + \\":1\\"] }"
-                              },
-                              "then": "stepThree"
-                            }
-                          },
-                          {
-                            "stepTwo": {
-                              "set": {
-                                "log": "${ .log + [$item + \\":2\\"] }"
-                              }
-                            }
-                          },
-                          {
-                            "stepThree": {
-                              "set": {
-                                "log": "${ .log + [$item + \\":3\\"] }"
-                              }
-                            }
-                          }
-                        ]
-                      }
-                    }
-                  ]
+                    ]
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(Map.of("log", List.of("a:1", "a:3", "b:1", "b:3")), List.of())
@@ -300,50 +302,55 @@ final class ForTaskTests {
     @Test
     void givenForWhileExpression_thenExpressionHasArgumentsAndLoopVariables(Workflows workflows)
         throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "loop": {
-                        "input": {
-                          "from": {
-                            "transformed": "yes",
-                            "steps": [
-                          ]
-                        }
-                      },
-                      "for": {
-                        "each": "entry",
-                        "in": [
-                          "a",
-                          "b"
-                        ],
-                        "at": "idx"
-                      },
-                      "while": "${ ($context.key == \\"value\\") and ($input.transformed == \\"yes\\") and ($workflow.id | type == \\"string\\") and ($workflow.definition.document.name == \\"workflow\\") and ($workflow.input.key == \\"value\\") and ($workflow.startedAt.iso8601 | type == \\"string\\") and ($workflow.startedAt.epoch.seconds | type == \\"number\\") and ($workflow.startedAt.epoch.milliseconds | type == \\"number\\") and ($task.name == \\"loop\\") and ($task.input.key == \\"value\\") and ($task.startedAt.iso8601 | type == \\"string\\") and ($task.startedAt.epoch.seconds | type == \\"number\\") and ($task.startedAt.epoch.milliseconds | type == \\"number\\") and ($entry == \\"a\\" or $entry == \\"b\\") and ($idx >= 0) and ((.steps | length) < 2) }",
-                      "do": [
-                        {
-                          "append": {
-                            "set": {
-                              "transformed": "yes",
-                              "steps": "${ .steps + [[$entry, $idx]] }"
-                            }
-                          }
-                        }
+                  "loop": {
+                    "input": {
+                      "from": {
+                        "transformed": "yes",
+                        "steps": [
                       ]
                     }
-                  }
-                ]
+                  },
+                  "for": {
+                    "each": "entry",
+                    "in": [
+                      "a",
+                      "b"
+                    ],
+                    "at": "idx"
+                  },
+                  "while": "${ ($context.key == \\"value\\") and ($input.transformed == \\"yes\\") and ($workflow.id | type == \\"string\\") and ($workflow.definition.document.name == \\"workflow\\") and ($workflow.input.key == \\"value\\") and ($workflow.startedAt.iso8601 | type == \\"string\\") and ($workflow.startedAt.epoch.seconds | type == \\"number\\") and ($workflow.startedAt.epoch.milliseconds | type == \\"number\\") and ($task.name == \\"loop\\") and ($task.input.key == \\"value\\") and ($task.startedAt.iso8601 | type == \\"string\\") and ($task.startedAt.epoch.seconds | type == \\"number\\") and ($task.startedAt.epoch.milliseconds | type == \\"number\\") and ($entry == \\"a\\" or $entry == \\"b\\") and ($idx >= 0) and ((.steps | length) < 2) }",
+                  "do": [
+                    {
+                      "append": {
+                        "set": {
+                          "transformed": "yes",
+                          "steps": "${ .steps + [[$entry, $idx]] }"
+                        }
+                      }
+                    }
+                  ]
                 }
-                """,
+              }
+            ]
+            }
+            """
+        );
+        assertThat(
+            workflows.execution(
+                "namespace",
+                "workflow",
+                Semver.create(1, 0, 0),
                 Map.of("key", "value")
             )
         )
@@ -364,36 +371,41 @@ final class ForTaskTests {
     @Test
     void givenInExpression_thenCollectionIsEvaluatedAgainstTaskInput(Workflows workflows)
         throws IOException {
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "loop": {
+                    "for": {
+                      "in": "${ .items }"
+                    },
+                    "do": [
+                      {
+                        "append": {
+                          "set": {
+                            "steps": "${ .steps + [$item] }"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+            """
+        );
         assertThat(
             workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "loop": {
-                        "for": {
-                          "in": "${ .items }"
-                        },
-                        "do": [
-                          {
-                            "append": {
-                              "set": {
-                                "steps": "${ .steps + [$item] }"
-                              }
-                            }
-                          }
-                        ]
-                      }
-                    }
-                  ]
-                }
-                """,
+                "namespace",
+                "workflow",
+                Semver.create(1, 0, 0),
                 Map.of("items", List.of("a", "b"))
             )
         )
@@ -404,31 +416,30 @@ final class ForTaskTests {
     @Test
     void givenInExpressionEvaluatingToNull_thenWorkflowFaults(Workflows workflows)
         throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "loop": {
-                        "for": {
-                          "in": "${ .missing }"
-                        },
-                        "do": [
-                      ]
-                    }
-                  }
-                ]
+                  "loop": {
+                    "for": {
+                      "in": "${ .missing }"
+                    },
+                    "do": [
+                  ]
                 }
-                """
-            )
-        )
+              }
+            ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
@@ -456,29 +467,34 @@ final class ForTaskTests {
     @Test
     void givenInExpressionEvaluatingToObject_thenWorkflowFaults(Workflows workflows)
         throws IOException {
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "loop": {
+                    "for": {
+                      "in": "${ .items }"
+                    },
+                    "do": [
+                  ]
+                }
+              }
+            ]
+            }
+            """
+        );
         assertThat(
             workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "loop": {
-                        "for": {
-                          "in": "${ .items }"
-                        },
-                        "do": [
-                      ]
-                    }
-                  }
-                ]
-                }
-                """,
+                "namespace",
+                "workflow",
+                Semver.create(1, 0, 0),
                 Map.of("items", Map.of("key", "value"))
             )
         )
@@ -511,29 +527,34 @@ final class ForTaskTests {
     @Test
     void givenInExpressionEvaluatingToString_thenWorkflowFaults(Workflows workflows)
         throws IOException {
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "loop": {
+                    "for": {
+                      "in": "${ .items }"
+                    },
+                    "do": [
+                  ]
+                }
+              }
+            ]
+            }
+            """
+        );
         assertThat(
             workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "loop": {
-                        "for": {
-                          "in": "${ .items }"
-                        },
-                        "do": [
-                      ]
-                    }
-                  }
-                ]
-                }
-                """,
+                "namespace",
+                "workflow",
+                Semver.create(1, 0, 0),
                 Map.of("items", "abc")
             )
         )
@@ -563,42 +584,41 @@ final class ForTaskTests {
 
     @Test
     void givenInlineArray_thenSubtasksRunForEachItem(Workflows workflows) throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "loop": {
-                        "for": {
-                          "in": [
-                            1,
-                            2,
-                            3
-                          ]
-                        },
-                        "do": [
-                          {
-                            "append": {
-                              "set": {
-                                "steps": "${ .steps + [$item] }"
-                              }
-                            }
+                  "loop": {
+                    "for": {
+                      "in": [
+                        1,
+                        2,
+                        3
+                      ]
+                    },
+                    "do": [
+                      {
+                        "append": {
+                          "set": {
+                            "steps": "${ .steps + [$item] }"
                           }
-                        ]
+                        }
                       }
-                    }
-                  ]
+                    ]
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("steps", List.of(1, 2, 3)), List.of()));
     }
@@ -606,39 +626,44 @@ final class ForTaskTests {
     @Test
     void givenInputFrom_thenInExpressionIsEvaluatedAgainstTransformedInput(Workflows workflows)
         throws IOException {
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "loop": {
+                    "input": {
+                      "from": "${ .order }"
+                    },
+                    "for": {
+                      "in": "${ .items }"
+                    },
+                    "do": [
+                      {
+                        "append": {
+                          "set": {
+                            "steps": "${ .steps + [$item] }"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+            """
+        );
         assertThat(
             workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "loop": {
-                        "input": {
-                          "from": "${ .order }"
-                        },
-                        "for": {
-                          "in": "${ .items }"
-                        },
-                        "do": [
-                          {
-                            "append": {
-                              "set": {
-                                "steps": "${ .steps + [$item] }"
-                              }
-                            }
-                          }
-                        ]
-                      }
-                    }
-                  ]
-                }
-                """,
+                "namespace",
+                "workflow",
+                Semver.create(1, 0, 0),
                 Map.of("order", Map.of("items", List.of(1, 2, 3)))
             )
         )
@@ -649,43 +674,48 @@ final class ForTaskTests {
     @Test
     void givenInputFrom_thenWhileIsEvaluatedAgainstTransformedInput(Workflows workflows)
         throws IOException {
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "loop": {
+                    "input": {
+                      "from": "${ .wrapper }"
+                    },
+                    "for": {
+                      "in": [
+                        1,
+                        2
+                      ]
+                    },
+                    "while": "${ .stop != true }",
+                    "do": [
+                      {
+                        "markRan": {
+                          "set": {
+                            "ran": true
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+            """
+        );
         assertThat(
             workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "loop": {
-                        "input": {
-                          "from": "${ .wrapper }"
-                        },
-                        "for": {
-                          "in": [
-                            1,
-                            2
-                          ]
-                        },
-                        "while": "${ .stop != true }",
-                        "do": [
-                          {
-                            "markRan": {
-                              "set": {
-                                "ran": true
-                              }
-                            }
-                          }
-                        ]
-                      }
-                    }
-                  ]
-                }
-                """,
+                "namespace",
+                "workflow",
+                Semver.create(1, 0, 0),
                 Map.of("stop", false, "wrapper", Map.of("stop", true))
             )
         )
@@ -696,48 +726,47 @@ final class ForTaskTests {
     @Test
     void givenMultipleSubtasks_thenAllSubtasksRunPerIterationInOrder(Workflows workflows)
         throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "loop": {
-                        "for": {
-                          "in": [
-                            "a",
-                            "b"
-                          ]
-                        },
-                        "do": [
-                          {
-                            "first": {
-                              "set": {
-                                "steps": "${ .steps + [$item + \\"1\\"] }"
-                              }
-                            }
-                          },
-                          {
-                            "second": {
-                              "set": {
-                                "steps": "${ .steps + [$item + \\"2\\"] }"
-                              }
-                            }
+                  "loop": {
+                    "for": {
+                      "in": [
+                        "a",
+                        "b"
+                      ]
+                    },
+                    "do": [
+                      {
+                        "first": {
+                          "set": {
+                            "steps": "${ .steps + [$item + \\"1\\"] }"
                           }
-                        ]
+                        }
+                      },
+                      {
+                        "second": {
+                          "set": {
+                            "steps": "${ .steps + [$item + \\"2\\"] }"
+                          }
+                        }
                       }
-                    }
-                  ]
+                    ]
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("steps", List.of("a1", "a2", "b1", "b2")), List.of()));
     }
@@ -745,55 +774,54 @@ final class ForTaskTests {
     @Test
     void givenNestedForTasks_thenInnerLoopSeesOuterVariables(Workflows workflows)
         throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "rows": {
-                        "for": {
-                          "each": "row",
-                          "in": [
-                            1,
-                            2
-                          ]
-                        },
-                        "do": [
-                          {
-                            "columns": {
-                              "for": {
-                                "each": "column",
-                                "in": [
-                                  "a",
-                                  "b"
-                                ]
-                              },
-                              "do": [
-                                {
-                                  "append": {
-                                    "set": {
-                                      "steps": "${ .steps + [[$row, $column]] }"
-                                    }
-                                  }
+                  "rows": {
+                    "for": {
+                      "each": "row",
+                      "in": [
+                        1,
+                        2
+                      ]
+                    },
+                    "do": [
+                      {
+                        "columns": {
+                          "for": {
+                            "each": "column",
+                            "in": [
+                              "a",
+                              "b"
+                            ]
+                          },
+                          "do": [
+                            {
+                              "append": {
+                                "set": {
+                                  "steps": "${ .steps + [[$row, $column]] }"
                                 }
-                              ]
+                              }
                             }
-                          }
-                        ]
+                          ]
+                        }
                       }
-                    }
-                  ]
+                    ]
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
@@ -809,87 +837,85 @@ final class ForTaskTests {
     @Test
     void givenNoAtProperty_thenIndexVariableIsZeroBasedIndex(Workflows workflows)
         throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "loop": {
-                        "for": {
-                          "in": [
-                            "a",
-                            "b",
-                            "c"
-                          ]
-                        },
-                        "do": [
-                          {
-                            "append": {
-                              "set": {
-                                "steps": "${ .steps + [$index] }"
-                              }
-                            }
+                  "loop": {
+                    "for": {
+                      "in": [
+                        "a",
+                        "b",
+                        "c"
+                      ]
+                    },
+                    "do": [
+                      {
+                        "append": {
+                          "set": {
+                            "steps": "${ .steps + [$index] }"
                           }
-                        ]
+                        }
                       }
-                    }
-                  ]
+                    ]
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("steps", List.of(0, 1, 2)), List.of()));
     }
 
     @Test
     void givenObjectItems_thenItemFieldsAreAccessible(Workflows workflows) throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "loop": {
-                        "for": {
-                          "in": [
-                            {
-                              "id": 1
-                            },
-                            {
-                              "id": 2
-                            }
-                          ]
+                  "loop": {
+                    "for": {
+                      "in": [
+                        {
+                          "id": 1
                         },
-                        "do": [
-                          {
-                            "append": {
-                              "set": {
-                                "steps": "${ .steps + [$item.id] }"
-                              }
-                            }
+                        {
+                          "id": 2
+                        }
+                      ]
+                    },
+                    "do": [
+                      {
+                        "append": {
+                          "set": {
+                            "steps": "${ .steps + [$item.id] }"
                           }
-                        ]
+                        }
                       }
-                    }
-                  ]
+                    ]
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("steps", List.of(1, 2)), List.of()));
     }
@@ -897,42 +923,41 @@ final class ForTaskTests {
     @Test
     void givenSubtaskReplacingInput_thenOutputEqualsLastIterationOutput(Workflows workflows)
         throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "loop": {
-                        "for": {
-                          "in": [
-                            1,
-                            2,
-                            3
-                          ]
-                        },
-                        "do": [
-                          {
-                            "replace": {
-                              "set": {
-                                "last": "${ $item }"
-                              }
-                            }
+                  "loop": {
+                    "for": {
+                      "in": [
+                        1,
+                        2,
+                        3
+                      ]
+                    },
+                    "do": [
+                      {
+                        "replace": {
+                          "set": {
+                            "last": "${ $item }"
                           }
-                        ]
+                        }
                       }
-                    }
-                  ]
+                    ]
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("last", 3), List.of()));
     }
@@ -940,39 +965,38 @@ final class ForTaskTests {
     @Test
     void givenTaskAfterForTask_thenLoopVariablesAreNotAvailable(Workflows workflows)
         throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "loop": {
-                        "for": {
-                          "in": [
-                            1
-                          ]
-                        },
-                        "do": [ ]
-                    }
-                  },
-                  {
-                    "after": {
-                      "set": {
-                        "value": "${ $item }"
-                      }
-                    }
-                  }
-                ]
+                  "loop": {
+                    "for": {
+                      "in": [
+                        1
+                      ]
+                    },
+                    "do": [ ]
                 }
-                """
-            )
-        )
+              },
+              {
+                "after": {
+                  "set": {
+                    "value": "${ $item }"
+                  }
+                }
+              }
+            ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
@@ -997,82 +1021,80 @@ final class ForTaskTests {
     @Test
     void givenTaskBeforeForTask_thenInExpressionEvaluatedAgainstPreviousOutput(Workflows workflows)
         throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "prepare": {
-                        "set": {
-                          "items": [
-                            1,
-                            2
-                          ]
+                  "prepare": {
+                    "set": {
+                      "items": [
+                        1,
+                        2
+                      ]
+                    }
+                  }
+                },
+                {
+                  "loop": {
+                    "for": {
+                      "in": "${ .items }"
+                    },
+                    "do": [
+                      {
+                        "append": {
+                          "set": {
+                            "steps": "${ .steps + [$item] }"
+                          }
                         }
                       }
-                    },
-                    {
-                      "loop": {
-                        "for": {
-                          "in": "${ .items }"
-                        },
-                        "do": [
-                          {
-                            "append": {
-                              "set": {
-                                "steps": "${ .steps + [$item] }"
-                              }
-                            }
-                          }
-                        ]
-                      }
-                    }
-                  ]
+                    ]
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("steps", List.of(1, 2)), List.of()));
     }
 
     @Test
     void givenWhileEvaluatingToNull_thenWorkflowFaults(Workflows workflows) throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "loop": {
-                        "for": {
-                          "in": [
-                            1
-                          ]
-                        },
-                        "while": "${ .missing }",
-                        "do": [
+                  "loop": {
+                    "for": {
+                      "in": [
+                        1
                       ]
-                    }
-                  }
-                ]
+                    },
+                    "while": "${ .missing }",
+                    "do": [
+                  ]
                 }
-                """
-            )
-        )
+              }
+            ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
@@ -1099,34 +1121,34 @@ final class ForTaskTests {
 
     @Test
     void givenWhileEvaluatingToNumber_thenWorkflowFaults(Workflows workflows) throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "loop": {
-                        "for": {
-                          "in": [
-                            1
-                          ]
-                        },
-                        "while": "${ .run }",
-                        "do": [
+                  "loop": {
+                    "for": {
+                      "in": [
+                        1
                       ]
-                    }
-                  }
-                ]
+                    },
+                    "while": "${ .run }",
+                    "do": [
+                  ]
                 }
-                """,
-                Map.of("run", 1)
-            )
+              }
+            ]
+            }
+            """
+        );
+        assertThat(
+            workflows.execution("namespace", "workflow", Semver.create(1, 0, 0), Map.of("run", 1))
         )
             .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
@@ -1154,32 +1176,37 @@ final class ForTaskTests {
 
     @Test
     void givenWhileEvaluatingToString_thenWorkflowFaults(Workflows workflows) throws IOException {
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "loop": {
+                    "for": {
+                      "in": [
+                        1
+                      ]
+                    },
+                    "while": "${ .run }",
+                    "do": [
+                  ]
+                }
+              }
+            ]
+            }
+            """
+        );
         assertThat(
             workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "loop": {
-                        "for": {
-                          "in": [
-                            1
-                          ]
-                        },
-                        "while": "${ .run }",
-                        "do": [
-                      ]
-                    }
-                  }
-                ]
-                }
-                """,
+                "namespace",
+                "workflow",
+                Semver.create(1, 0, 0),
                 Map.of("run", "true")
             )
         )
@@ -1209,40 +1236,45 @@ final class ForTaskTests {
 
     @Test
     void givenWhileInitiallyFalse_thenOutputEqualsInput(Workflows workflows) throws IOException {
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "loop": {
+                    "for": {
+                      "in": [
+                        1,
+                        2
+                      ]
+                    },
+                    "while": "${ .run }",
+                    "do": [
+                      {
+                        "replace": {
+                          "set": {
+                            "done": true
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+            """
+        );
         assertThat(
             workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "loop": {
-                        "for": {
-                          "in": [
-                            1,
-                            2
-                          ]
-                        },
-                        "while": "${ .run }",
-                        "do": [
-                          {
-                            "replace": {
-                              "set": {
-                                "done": true
-                              }
-                            }
-                          }
-                        ]
-                      }
-                    }
-                  ]
-                }
-                """,
+                "namespace",
+                "workflow",
+                Semver.create(1, 0, 0),
                 Map.of("run", false)
             )
         )
@@ -1253,44 +1285,43 @@ final class ForTaskTests {
     @Test
     void givenWhileOnData_thenIterationStopsWhenConditionIsFalse(Workflows workflows)
         throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "loop": {
-                        "for": {
-                          "in": [
-                            1,
-                            2,
-                            3,
-                            4
-                          ]
-                        },
-                        "while": "${ (.steps | length) < 2 }",
-                        "do": [
-                          {
-                            "append": {
-                              "set": {
-                                "steps": "${ .steps + [$item] }"
-                              }
-                            }
+                  "loop": {
+                    "for": {
+                      "in": [
+                        1,
+                        2,
+                        3,
+                        4
+                      ]
+                    },
+                    "while": "${ (.steps | length) < 2 }",
+                    "do": [
+                      {
+                        "append": {
+                          "set": {
+                            "steps": "${ .steps + [$item] }"
                           }
-                        ]
+                        }
                       }
-                    }
-                  ]
+                    ]
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("steps", List.of(1, 2)), List.of()));
     }
@@ -1298,44 +1329,43 @@ final class ForTaskTests {
     @Test
     void givenWhileOnItem_thenConditionIsCheckedBeforeIteration(Workflows workflows)
         throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "loop": {
-                        "for": {
-                          "in": [
-                            1,
-                            2,
-                            3,
-                            4
-                          ]
-                        },
-                        "while": "${ $item < 3 }",
-                        "do": [
-                          {
-                            "append": {
-                              "set": {
-                                "steps": "${ .steps + [$item] }"
-                              }
-                            }
+                  "loop": {
+                    "for": {
+                      "in": [
+                        1,
+                        2,
+                        3,
+                        4
+                      ]
+                    },
+                    "while": "${ $item < 3 }",
+                    "do": [
+                      {
+                        "append": {
+                          "set": {
+                            "steps": "${ .steps + [$item] }"
                           }
-                        ]
+                        }
                       }
-                    }
-                  ]
+                    ]
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("steps", List.of(1, 2)), List.of()));
     }

@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.concurrent.ExecutionException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.semver4j.Semver;
 
 @ExtendWith(JFlowExtension.class)
 final class SwitchTaskTests {
@@ -22,41 +23,40 @@ final class SwitchTaskTests {
     void givenCaseWithContinueDirective_thenProceedsToNextTaskInDeclarationOrder(
         Workflows workflows
     ) throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "route": {
-                        "switch": [
-                          {
-                            "proceed": {
-                              "when": "${ true }",
-                              "then": "continue"
-                            }
-                          }
-                        ]
-                      }
-                    },
-                    {
-                      "followingTask": {
-                        "set": {
-                          "reached": true
+                  "route": {
+                    "switch": [
+                      {
+                        "proceed": {
+                          "when": "${ true }",
+                          "then": "continue"
                         }
                       }
+                    ]
+                  }
+                },
+                {
+                  "followingTask": {
+                    "set": {
+                      "reached": true
                     }
-                  ]
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("reached", true), List.of()));
     }
@@ -64,39 +64,44 @@ final class SwitchTaskTests {
     @Test
     void givenCaseWithEndDirective_thenTerminatesWorkflowImmediately(Workflows workflows)
         throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "route": {
-                        "switch": [
-                          {
-                            "stop": {
-                              "when": "${ .stop == true }",
-                              "then": "end"
-                            }
-                          }
-                        ]
-                      }
-                    },
-                    {
-                      "afterSwitch": {
-                        "set": {
-                          "reachedAfter": true
+                  "route": {
+                    "switch": [
+                      {
+                        "stop": {
+                          "when": "${ .stop == true }",
+                          "then": "end"
                         }
                       }
+                    ]
+                  }
+                },
+                {
+                  "afterSwitch": {
+                    "set": {
+                      "reachedAfter": true
                     }
-                  ]
+                  }
                 }
-                """,
+              ]
+            }
+            """
+        );
+        assertThat(
+            workflows.execution(
+                "namespace",
+                "workflow",
+                Semver.create(1, 0, 0),
                 Map.of("stop", true)
             )
         )
@@ -107,53 +112,58 @@ final class SwitchTaskTests {
     @Test
     void givenCaseWithExitDirectiveInsideDo_thenExitsScopeAndContinuesParent(Workflows workflows)
         throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "composite": {
-                        "do": [
-                          {
-                            "route": {
-                              "switch": [
-                                {
-                                  "leaveScope": {
-                                    "when": "${ .exitScope == true }",
-                                    "then": "exit"
-                                  }
-                                }
-                              ]
-                            }
-                          },
-                          {
-                            "skippedInsideComposite": {
-                              "set": {
-                                "insideComposite": true
+                  "composite": {
+                    "do": [
+                      {
+                        "route": {
+                          "switch": [
+                            {
+                              "leaveScope": {
+                                "when": "${ .exitScope == true }",
+                                "then": "exit"
                               }
                             }
+                          ]
+                        }
+                      },
+                      {
+                        "skippedInsideComposite": {
+                          "set": {
+                            "insideComposite": true
                           }
-                        ]
-                      }
-                    },
-                    {
-                      "afterComposite": {
-                        "set": {
-                          "continuedParent": true,
-                          "exitScope": "${ .exitScope }"
                         }
                       }
+                    ]
+                  }
+                },
+                {
+                  "afterComposite": {
+                    "set": {
+                      "continuedParent": true,
+                      "exitScope": "${ .exitScope }"
                     }
-                  ]
+                  }
                 }
-                """,
+              ]
+            }
+            """
+        );
+        assertThat(
+            workflows.execution(
+                "namespace",
+                "workflow",
+                Semver.create(1, 0, 0),
                 Map.of("exitScope", true)
             )
         )
@@ -167,52 +177,57 @@ final class SwitchTaskTests {
     void givenDefaultCaseDeclaredBeforeMatchingCase_thenMatchingCaseTakesPrecedence(
         Workflows workflows
     ) throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "route": {
-                        "switch": [
-                          {
-                            "fallback": {
-                              "then": "handleDefault"
-                            }
-                          },
-                          {
-                            "specific": {
-                              "when": "${ .match == true }",
-                              "then": "handleSpecific"
-                            }
-                          }
-                        ]
-                      }
-                    },
-                    {
-                      "handleDefault": {
-                        "set": {
-                          "branch": "default"
-                        },
-                        "then": "end"
-                      }
-                    },
-                    {
-                      "handleSpecific": {
-                        "set": {
-                          "branch": "specific"
+                  "route": {
+                    "switch": [
+                      {
+                        "fallback": {
+                          "then": "handleDefault"
+                        }
+                      },
+                      {
+                        "specific": {
+                          "when": "${ .match == true }",
+                          "then": "handleSpecific"
                         }
                       }
+                    ]
+                  }
+                },
+                {
+                  "handleDefault": {
+                    "set": {
+                      "branch": "default"
+                    },
+                    "then": "end"
+                  }
+                },
+                {
+                  "handleSpecific": {
+                    "set": {
+                      "branch": "specific"
                     }
-                  ]
+                  }
                 }
-                """,
+              ]
+            }
+            """
+        );
+        assertThat(
+            workflows.execution(
+                "namespace",
+                "workflow",
+                Semver.create(1, 0, 0),
                 Map.of("match", true)
             )
         )
@@ -222,53 +237,58 @@ final class SwitchTaskTests {
 
     @Test
     void givenMatchingCase_thenTransitionsToTargetTask(Workflows workflows) throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "route": {
-                        "switch": [
-                          {
-                            "first": {
-                              "when": "${ .type == \\"a\\" }",
-                              "then": "handleA"
-                            }
-                          },
-                          {
-                            "second": {
-                              "when": "${ .type == \\"b\\" }",
-                              "then": "handleB"
-                            }
-                          }
-                        ]
-                      }
-                    },
-                    {
-                      "handleA": {
-                        "set": {
-                          "handled": "a"
-                        },
-                        "then": "end"
-                      }
-                    },
-                    {
-                      "handleB": {
-                        "set": {
-                          "handled": "b"
+                  "route": {
+                    "switch": [
+                      {
+                        "first": {
+                          "when": "${ .type == \\"a\\" }",
+                          "then": "handleA"
+                        }
+                      },
+                      {
+                        "second": {
+                          "when": "${ .type == \\"b\\" }",
+                          "then": "handleB"
                         }
                       }
+                    ]
+                  }
+                },
+                {
+                  "handleA": {
+                    "set": {
+                      "handled": "a"
+                    },
+                    "then": "end"
+                  }
+                },
+                {
+                  "handleB": {
+                    "set": {
+                      "handled": "b"
                     }
-                  ]
+                  }
                 }
-                """,
+              ]
+            }
+            """
+        );
+        assertThat(
+            workflows.execution(
+                "namespace",
+                "workflow",
+                Semver.create(1, 0, 0),
                 Map.of("type", "b")
             )
         )
@@ -279,53 +299,58 @@ final class SwitchTaskTests {
     @Test
     void givenMultipleMatchingCases_thenFirstMatchingCaseWins(Workflows workflows)
         throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "route": {
-                        "switch": [
-                          {
-                            "first": {
-                              "when": "${ .score > 10 }",
-                              "then": "firstTarget"
-                            }
-                          },
-                          {
-                            "second": {
-                              "when": "${ .score > 5 }",
-                              "then": "secondTarget"
-                            }
-                          }
-                        ]
-                      }
-                    },
-                    {
-                      "firstTarget": {
-                        "set": {
-                          "selected": "first"
-                        },
-                        "then": "end"
-                      }
-                    },
-                    {
-                      "secondTarget": {
-                        "set": {
-                          "selected": "second"
+                  "route": {
+                    "switch": [
+                      {
+                        "first": {
+                          "when": "${ .score > 10 }",
+                          "then": "firstTarget"
+                        }
+                      },
+                      {
+                        "second": {
+                          "when": "${ .score > 5 }",
+                          "then": "secondTarget"
                         }
                       }
+                    ]
+                  }
+                },
+                {
+                  "firstTarget": {
+                    "set": {
+                      "selected": "first"
+                    },
+                    "then": "end"
+                  }
+                },
+                {
+                  "secondTarget": {
+                    "set": {
+                      "selected": "second"
                     }
-                  ]
+                  }
                 }
-                """,
+              ]
+            }
+            """
+        );
+        assertThat(
+            workflows.execution(
+                "namespace",
+                "workflow",
+                Semver.create(1, 0, 0),
                 Map.of("score", 20)
             )
         )
@@ -337,48 +362,53 @@ final class SwitchTaskTests {
     void givenNoMatchingCaseAndNoDefault_thenContinuesToNextTaskInDeclarationOrder(
         Workflows workflows
     ) throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "route": {
-                        "switch": [
-                          {
-                            "never": {
-                              "when": "${ .flag == true }",
-                              "then": "skipped"
-                            }
-                          }
-                        ]
-                      }
-                    },
-                    {
-                      "nextTask": {
-                        "set": {
-                          "continued": true,
-                          "original": "${ .flag }"
-                        },
-                        "then": "end"
-                      }
-                    },
-                    {
-                      "skipped": {
-                        "set": {
-                          "continued": false
+                  "route": {
+                    "switch": [
+                      {
+                        "never": {
+                          "when": "${ .flag == true }",
+                          "then": "skipped"
                         }
                       }
+                    ]
+                  }
+                },
+                {
+                  "nextTask": {
+                    "set": {
+                      "continued": true,
+                      "original": "${ .flag }"
+                    },
+                    "then": "end"
+                  }
+                },
+                {
+                  "skipped": {
+                    "set": {
+                      "continued": false
                     }
-                  ]
+                  }
                 }
-                """,
+              ]
+            }
+            """
+        );
+        assertThat(
+            workflows.execution(
+                "namespace",
+                "workflow",
+                Semver.create(1, 0, 0),
                 Map.of("flag", false)
             )
         )
@@ -389,32 +419,37 @@ final class SwitchTaskTests {
     @Test
     void givenNoMatchingCaseAndNoDefaultAtEndOfWorkflow_thenOutputEqualsInput(Workflows workflows)
         throws IOException {
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "route": {
+                    "switch": [
+                      {
+                        "never": {
+                          "when": "${ false }",
+                          "then": "route"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+            """
+        );
         assertThat(
             workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "route": {
-                        "switch": [
-                          {
-                            "never": {
-                              "when": "${ false }",
-                              "then": "route"
-                            }
-                          }
-                        ]
-                      }
-                    }
-                  ]
-                }
-                """,
+                "namespace",
+                "workflow",
+                Semver.create(1, 0, 0),
                 Map.of("key", "value")
             )
         )
@@ -425,52 +460,57 @@ final class SwitchTaskTests {
     @Test
     void givenNoMatchingConditionAndDefaultCase_thenDefaultCaseMatches(Workflows workflows)
         throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "route": {
-                        "switch": [
-                          {
-                            "known": {
-                              "when": "${ .status == \\"active\\" }",
-                              "then": "handleActive"
-                            }
-                          },
-                          {
-                            "fallback": {
-                              "then": "handleDefault"
-                            }
-                          }
-                        ]
-                      }
-                    },
-                    {
-                      "handleActive": {
-                        "set": {
-                          "branch": "active"
-                        },
-                        "then": "end"
-                      }
-                    },
-                    {
-                      "handleDefault": {
-                        "set": {
-                          "branch": "default"
+                  "route": {
+                    "switch": [
+                      {
+                        "known": {
+                          "when": "${ .status == \\"active\\" }",
+                          "then": "handleActive"
+                        }
+                      },
+                      {
+                        "fallback": {
+                          "then": "handleDefault"
                         }
                       }
+                    ]
+                  }
+                },
+                {
+                  "handleActive": {
+                    "set": {
+                      "branch": "active"
+                    },
+                    "then": "end"
+                  }
+                },
+                {
+                  "handleDefault": {
+                    "set": {
+                      "branch": "default"
                     }
-                  ]
+                  }
                 }
-                """,
+              ]
+            }
+            """
+        );
+        assertThat(
+            workflows.execution(
+                "namespace",
+                "workflow",
+                Semver.create(1, 0, 0),
                 Map.of("status", "unknown")
             )
         )
@@ -481,39 +521,44 @@ final class SwitchTaskTests {
     @Test
     void givenSwitchTask_thenInputIsPassedUnchangedToTargetTask(Workflows workflows)
         throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "route": {
-                        "switch": [
-                          {
-                            "go": {
-                              "when": "${ .user == \\"alice\\" }",
-                              "then": "greet"
-                            }
-                          }
-                        ]
-                      }
-                    },
-                    {
-                      "greet": {
-                        "set": {
-                          "greeting": "${ \\"Hello, \\" + .user }"
+                  "route": {
+                    "switch": [
+                      {
+                        "go": {
+                          "when": "${ .user == \\"alice\\" }",
+                          "then": "greet"
                         }
                       }
+                    ]
+                  }
+                },
+                {
+                  "greet": {
+                    "set": {
+                      "greeting": "${ \\"Hello, \\" + .user }"
                     }
-                  ]
+                  }
                 }
-                """,
+              ]
+            }
+            """
+        );
+        assertThat(
+            workflows.execution(
+                "namespace",
+                "workflow",
+                Semver.create(1, 0, 0),
                 Map.of("user", "alice")
             )
         )
@@ -524,37 +569,42 @@ final class SwitchTaskTests {
     @Test
     void givenWhenEvaluatingToNonBoolean_thenWorkflowFaultsWithValidationError(Workflows workflows)
         throws IOException {
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "route": {
+                    "switch": [
+                      {
+                        "invalid": {
+                          "when": "${ .condition }",
+                          "then": "target"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "target": {
+                    "set": "ok"
+                  }
+                }
+              ]
+            }
+            """
+        );
         assertThat(
             workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "route": {
-                        "switch": [
-                          {
-                            "invalid": {
-                              "when": "${ .condition }",
-                              "then": "target"
-                            }
-                          }
-                        ]
-                      }
-                    },
-                    {
-                      "target": {
-                        "set": "ok"
-                      }
-                    }
-                  ]
-                }
-                """,
+                "namespace",
+                "workflow",
+                Semver.create(1, 0, 0),
                 Map.of("condition", "true")
             )
         )

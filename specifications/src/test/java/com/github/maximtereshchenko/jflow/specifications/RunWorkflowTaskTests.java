@@ -17,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.semver4j.Semver;
 
 @ExtendWith(JFlowExtension.class)
 final class RunWorkflowTaskTests {
@@ -53,39 +54,38 @@ final class RunWorkflowTaskTests {
             }
             """
         );
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "parent-ns",
+                "name": "parent-workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "parent-ns",
-                    "name": "parent-workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "fireAndForget": {
-                        "input": {
-                          "from": {
-                            "triggered": true
-                          }
-                        },
-                        "run": {
-                          "await": false,
-                          "workflow": {
-                            "namespace": "child-ns",
-                            "name": "slow-child",
-                            "version": "1.0.0"
-                          }
-                        }
+                  "fireAndForget": {
+                    "input": {
+                      "from": {
+                        "triggered": true
+                      }
+                    },
+                    "run": {
+                      "await": false,
+                      "workflow": {
+                        "namespace": "child-ns",
+                        "name": "slow-child",
+                        "version": "1.0.0"
                       }
                     }
-                  ]
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("parent-ns", "parent-workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("triggered", true), List.of()));
     }
@@ -130,72 +130,70 @@ final class RunWorkflowTaskTests {
             }
             """
         );
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "parent-ns",
+                "name": "parent-workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "parent-ns",
-                    "name": "parent-workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "fireAndForget": {
-                        "input": {
-                          "from": {
-                            "triggered": true
-                          }
-                        },
-                        "run": {
-                          "await": false,
-                          "workflow": {
-                            "namespace": "child-ns",
-                            "name": "detached-child",
-                            "version": "1.0.0"
+                  "fireAndForget": {
+                    "input": {
+                      "from": {
+                        "triggered": true
+                      }
+                    },
+                    "run": {
+                      "await": false,
+                      "workflow": {
+                        "namespace": "child-ns",
+                        "name": "detached-child",
+                        "version": "1.0.0"
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+            """
+        );
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "listener",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "awaitChildCompletion": {
+                    "listen": {
+                      "to": {
+                        "one": {
+                          "with": {
+                            "type": "com.example.child.completed.v1"
                           }
                         }
                       }
                     }
-                  ]
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("parent-ns", "parent-workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .extracting(Execution::output)
             .isEqualTo(Map.of("triggered", true));
         workflows.wait(Duration.ofSeconds(5));
-        assertThat(
-            workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "listener",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "awaitChildCompletion": {
-                        "listen": {
-                          "to": {
-                            "one": {
-                              "with": {
-                                "type": "com.example.child.completed.v1"
-                              }
-                            }
-                          }
-                        }
-                      }
-                    }
-                  ]
-                }
-                """
-            )
-        )
+        assertThat(workflows.execution("namespace", "listener", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(List.of(Map.of("status", "completed")), List.of()));
     }
@@ -224,34 +222,39 @@ final class RunWorkflowTaskTests {
             }
             """
         );
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "parent-ns",
+                "name": "parent-workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "parent-ns",
-                    "name": "parent-workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "callChild": {
-                        "run": {
-                          "workflow": {
-                            "namespace": "child-ns",
-                            "name": "child-workflow",
-                            "version": "1.0.0",
-                            "input": {
-                              "name": "${ .user }"
-                            }
-                          }
+                  "callChild": {
+                    "run": {
+                      "workflow": {
+                        "namespace": "child-ns",
+                        "name": "child-workflow",
+                        "version": "1.0.0",
+                        "input": {
+                          "name": "${ .user }"
                         }
                       }
                     }
-                  ]
+                  }
                 }
-                """,
+              ]
+            }
+            """
+        );
+        assertThat(
+            workflows.execution(
+                "parent-ns",
+                "parent-workflow",
+                Semver.create(1, 0, 0),
                 Map.of("user", "Alice")
             )
         )
@@ -284,55 +287,60 @@ final class RunWorkflowTaskTests {
             }
             """
         );
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "parent-ns",
+                "name": "parent-workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "parent-ns",
-                    "name": "parent-workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "prepare": {
-                        "set": {
-                          "user": "${ .user }",
-                          "tenant": "acme"
-                        },
-                        "export": {
-                          "as": "${ { tenant: .tenant } }"
-                        }
+                  "prepare": {
+                    "set": {
+                      "user": "${ .user }",
+                      "tenant": "acme"
+                    },
+                    "export": {
+                      "as": "${ { tenant: .tenant } }"
+                    }
+                  }
+                },
+                {
+                  "callChild": {
+                    "input": {
+                      "from": {
+                        "first": "${ .user }"
                       }
                     },
-                    {
-                      "callChild": {
+                    "run": {
+                      "workflow": {
+                        "namespace": "child-ns",
+                        "name": "echo-child",
+                        "version": "1.0.0",
                         "input": {
-                          "from": {
-                            "first": "${ .user }"
-                          }
-                        },
-                        "run": {
-                          "workflow": {
-                            "namespace": "child-ns",
-                            "name": "echo-child",
-                            "version": "1.0.0",
-                            "input": {
-                              "fromDot": "${ .first }",
-                              "fromInput": "${ $input.first }",
-                              "fromRawTaskInput": "${ $task.input.user }",
-                              "fromContext": "${ $context.tenant }",
-                              "fromTaskName": "${ $task.name }",
-                              "literal": "static"
-                            }
-                          }
+                          "fromDot": "${ .first }",
+                          "fromInput": "${ $input.first }",
+                          "fromRawTaskInput": "${ $task.input.user }",
+                          "fromContext": "${ $context.tenant }",
+                          "fromTaskName": "${ $task.name }",
+                          "literal": "static"
                         }
                       }
                     }
-                  ]
+                  }
                 }
-                """,
+              ]
+            }
+            """
+        );
+        assertThat(
+            workflows.execution(
+                "parent-ns",
+                "parent-workflow",
+                Semver.create(1, 0, 0),
                 Map.of("user", "Alice")
             )
         )
@@ -393,36 +401,35 @@ final class RunWorkflowTaskTests {
             }
             """
         );
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "parent-ns",
+                "name": "parent-workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "parent-ns",
-                    "name": "parent-workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "callChild": {
-                        "run": {
-                          "workflow": {
-                            "namespace": "child-ns",
-                            "name": "strict-child",
-                            "version": "1.0.0",
-                            "input": {
-                              "count": "not-an-integer"
-                            }
-                          }
+                  "callChild": {
+                    "run": {
+                      "workflow": {
+                        "namespace": "child-ns",
+                        "name": "strict-child",
+                        "version": "1.0.0",
+                        "input": {
+                          "count": "not-an-integer"
                         }
                       }
                     }
-                  ]
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("parent-ns", "parent-workflow", Semver.create(1, 0, 0)))
             .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
@@ -495,33 +502,32 @@ final class RunWorkflowTaskTests {
             }
             """
         );
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "parent-ns",
+                "name": "parent-workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "parent-ns",
-                    "name": "parent-workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "runLatest": {
-                        "run": {
-                          "workflow": {
-                            "namespace": "child-ns",
-                            "name": "versioned-child",
-                            "version": "latest"
-                          }
-                        }
+                  "runLatest": {
+                    "run": {
+                      "workflow": {
+                        "namespace": "child-ns",
+                        "name": "versioned-child",
+                        "version": "latest"
                       }
                     }
-                  ]
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("parent-ns", "parent-workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution(Map.of("version", "2.0.0"), List.of()));
     }
@@ -550,36 +556,41 @@ final class RunWorkflowTaskTests {
             }
             """
         );
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "parent-ns",
+                "name": "parent-workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "parent-ns",
-                    "name": "parent-workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "callChild": {
-                        "input": {
-                          "from": {
-                            "name": "${ .user }"
-                          }
-                        },
-                        "run": {
-                          "workflow": {
-                            "namespace": "child-ns",
-                            "name": "child-workflow",
-                            "version": "1.0.0"
-                          }
-                        }
+                  "callChild": {
+                    "input": {
+                      "from": {
+                        "name": "${ .user }"
+                      }
+                    },
+                    "run": {
+                      "workflow": {
+                        "namespace": "child-ns",
+                        "name": "child-workflow",
+                        "version": "1.0.0"
                       }
                     }
-                  ]
+                  }
                 }
-                """,
+              ]
+            }
+            """
+        );
+        assertThat(
+            workflows.execution(
+                "parent-ns",
+                "parent-workflow",
+                Semver.create(1, 0, 0),
                 Map.of("user", "Bob")
             )
         )
@@ -624,40 +635,39 @@ final class RunWorkflowTaskTests {
             }
             """
         );
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "parent-ns",
+                "name": "parent-workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "parent-ns",
-                    "name": "parent-workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "prepare": {
-                        "set": {
-                          "value": 1
-                        }
-                      }
-                    },
-                    {
-                      "callChild": {
-                        "run": {
-                          "workflow": {
-                            "namespace": "child-ns",
-                            "name": "failing-child",
-                            "version": "1.0.0"
-                          }
-                        }
+                  "prepare": {
+                    "set": {
+                      "value": 1
+                    }
+                  }
+                },
+                {
+                  "callChild": {
+                    "run": {
+                      "workflow": {
+                        "namespace": "child-ns",
+                        "name": "failing-child",
+                        "version": "1.0.0"
                       }
                     }
-                  ]
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("parent-ns", "parent-workflow", Semver.create(1, 0, 0)))
             .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
@@ -704,35 +714,40 @@ final class RunWorkflowTaskTests {
             }
             """
         );
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "parent-ns",
+                "name": "parent-workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "parent-ns",
-                    "name": "parent-workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "callChild": {
-                        "run": {
-                          "return": "%s",
-                          "workflow": {
-                            "namespace": "child-ns",
-                            "name": "child-workflow",
-                            "version": "1.0.0",
-                            "input": {
-                              "name": "${ .user }"
-                            }
-                          }
+                  "callChild": {
+                    "run": {
+                      "return": "%s",
+                      "workflow": {
+                        "namespace": "child-ns",
+                        "name": "child-workflow",
+                        "version": "1.0.0",
+                        "input": {
+                          "name": "${ .user }"
                         }
                       }
                     }
-                  ]
+                  }
                 }
-                """.formatted(processReturnType),
+              ]
+            }
+            """.formatted(processReturnType)
+        );
+        assertThat(
+            workflows.execution(
+                "parent-ns",
+                "parent-workflow",
+                Semver.create(1, 0, 0),
                 Map.of("user", "Alice")
             )
         )
@@ -744,33 +759,32 @@ final class RunWorkflowTaskTests {
     void givenRunWorkflowWithUnregisteredLatestVersion_thenFaultsWithConfigurationError(
         Workflows workflows
     ) throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "parent-ns",
+                "name": "parent-workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "parent-ns",
-                    "name": "parent-workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "callChild": {
-                        "run": {
-                          "workflow": {
-                            "namespace": "child-ns",
-                            "name": "missing-child",
-                            "version": "latest"
-                          }
-                        }
+                  "callChild": {
+                    "run": {
+                      "workflow": {
+                        "namespace": "child-ns",
+                        "name": "missing-child",
+                        "version": "latest"
                       }
                     }
-                  ]
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("parent-ns", "parent-workflow", Semver.create(1, 0, 0)))
             .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()

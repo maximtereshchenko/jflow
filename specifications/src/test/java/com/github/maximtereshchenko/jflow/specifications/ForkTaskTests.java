@@ -14,44 +14,50 @@ import java.util.Map;
 import java.util.concurrent.ExecutionException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.semver4j.Semver;
 
 @ExtendWith(JFlowExtension.class)
 final class ForkTaskTests {
 
     @Test
     void givenBranches_thenEachBranchReceivesForkTaskInput(Workflows workflows) throws IOException {
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "parallel": {
+                    "fork": {
+                      "branches": [
+                        {
+                          "upper": {
+                            "set": "${ .value + \\"-1\\" }"
+                          }
+                        },
+                        {
+                          "lower": {
+                            "set": "${ .value + \\"-2\\" }"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+            """
+        );
         assertThat(
             workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "parallel": {
-                        "fork": {
-                          "branches": [
-                            {
-                              "upper": {
-                                "set": "${ .value + \\"-1\\" }"
-                              }
-                            },
-                            {
-                              "lower": {
-                                "set": "${ .value + \\"-2\\" }"
-                              }
-                            }
-                          ]
-                        }
-                      }
-                    }
-                  ]
-                }
-                """,
+                "namespace",
+                "workflow",
+                Semver.create(1, 0, 0),
                 Map.of("value", "shared")
             )
         )
@@ -62,7 +68,7 @@ final class ForkTaskTests {
     @Test
     void givenBranchesExportingToContext_thenSiblingBranchesSeeIsolatedContext(Workflows workflows)
         throws IOException {
-        var execution = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -121,7 +127,12 @@ final class ForkTaskTests {
                 }
               ]
             }
-            """,
+            """
+        );
+        var execution = workflows.execution(
+            "namespace",
+            "workflow",
+            Semver.create(1, 0, 0),
             Map.of("initial", "value")
         );
         workflows.wait(Duration.ofSeconds(1));
@@ -142,51 +153,50 @@ final class ForkTaskTests {
     void givenBranchesWithoutCompete_thenOutputIsArrayOfBranchOutputsInDeclarationOrder(
         Workflows workflows
     ) throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "parallel": {
-                        "fork": {
-                          "branches": [
-                            {
-                              "first": {
-                                "set": {
-                                  "branch": "first"
-                                }
-                              }
-                            },
-                            {
-                              "second": {
-                                "set": {
-                                  "branch": "second"
-                                }
-                              }
-                            },
-                            {
-                              "third": {
-                                "set": {
-                                  "branch": "third"
-                                }
-                              }
+                  "parallel": {
+                    "fork": {
+                      "branches": [
+                        {
+                          "first": {
+                            "set": {
+                              "branch": "first"
                             }
-                          ]
+                          }
+                        },
+                        {
+                          "second": {
+                            "set": {
+                              "branch": "second"
+                            }
+                          }
+                        },
+                        {
+                          "third": {
+                            "set": {
+                              "branch": "third"
+                            }
+                          }
                         }
-                      }
+                      ]
                     }
-                  ]
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
@@ -203,42 +213,41 @@ final class ForkTaskTests {
     @Test
     void givenBranchFaulting_thenWorkflowFaultsWithBranchError(Workflows workflows)
         throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "parallel": {
-                        "fork": {
-                          "branches": [
-                            {
-                              "healthy": {
-                                "set": "ok"
-                              }
-                            },
-                            {
-                              "failing": {
-                                "set": {
-                                  "bad": "${ .missing | }"
-                                }
-                              }
+                  "parallel": {
+                    "fork": {
+                      "branches": [
+                        {
+                          "healthy": {
+                            "set": "ok"
+                          }
+                        },
+                        {
+                          "failing": {
+                            "set": {
+                              "bad": "${ .missing | }"
                             }
-                          ]
+                          }
                         }
-                      }
+                      ]
                     }
-                  ]
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .completesExceptionallyWithin(Duration.ofSeconds(3))
             .withThrowableOfType(ExecutionException.class)
             .havingCause()
@@ -263,7 +272,7 @@ final class ForkTaskTests {
     @Test
     void givenCompeteFalseAndSlowFirstBranch_thenDeclarationOrderIsPreserved(Workflows workflows)
         throws IOException {
-        var execution = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -309,6 +318,7 @@ final class ForkTaskTests {
             }
             """
         );
+        var execution = workflows.execution("namespace", "workflow", Semver.create(1, 0, 0));
         workflows.wait(Duration.ofSeconds(5));
         assertThat(execution)
             .succeedsWithin(Duration.ofSeconds(3))
@@ -318,58 +328,57 @@ final class ForkTaskTests {
     @Test
     void givenCompeteTrue_thenOutputEqualsWinningBranchOutput(Workflows workflows)
         throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "race": {
-                        "fork": {
-                          "compete": true,
-                          "branches": [
-                            {
-                              "slowBranch": {
-                                "do": [
-                                  {
-                                    "delay": {
-                                      "wait": {
-                                        "seconds": 10
-                                      }
-                                    }
-                                  },
-                                  {
-                                    "result": {
-                                      "set": {
-                                        "winner": "slow"
-                                      }
-                                    }
+                  "race": {
+                    "fork": {
+                      "compete": true,
+                      "branches": [
+                        {
+                          "slowBranch": {
+                            "do": [
+                              {
+                                "delay": {
+                                  "wait": {
+                                    "seconds": 10
                                   }
-                                ]
-                              }
-                            },
-                            {
-                              "fastBranch": {
-                                "set": {
-                                  "winner": "fast"
+                                }
+                              },
+                              {
+                                "result": {
+                                  "set": {
+                                    "winner": "slow"
+                                  }
                                 }
                               }
+                            ]
+                          }
+                        },
+                        {
+                          "fastBranch": {
+                            "set": {
+                              "winner": "fast"
                             }
-                          ]
+                          }
                         }
-                      }
+                      ]
                     }
-                  ]
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .extracting(Execution::output)
             .isEqualTo(Map.of("winner", "fast"));
@@ -378,66 +387,65 @@ final class ForkTaskTests {
     @Test
     void givenCompetingForkWithNestedEnd_thenTerminatesEntireWorkflow(Workflows workflows)
         throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "race": {
-                        "fork": {
-                          "compete": true,
-                          "branches": [
-                            {
-                              "fastEndBranch": {
-                                "set": {
-                                  "winner": "fastEndBranch"
-                                },
-                                "then": "end"
-                              }
+                  "race": {
+                    "fork": {
+                      "compete": true,
+                      "branches": [
+                        {
+                          "fastEndBranch": {
+                            "set": {
+                              "winner": "fastEndBranch"
                             },
-                            {
-                              "slowBranch": {
-                                "do": [
-                                  {
-                                    "delay": {
-                                      "wait": {
-                                        "seconds": 5
-                                      }
-                                    }
-                                  },
-                                  {
-                                    "finishSlow": {
-                                      "set": {
-                                        "winner": "slowBranch"
-                                      }
-                                    }
+                            "then": "end"
+                          }
+                        },
+                        {
+                          "slowBranch": {
+                            "do": [
+                              {
+                                "delay": {
+                                  "wait": {
+                                    "seconds": 5
                                   }
-                                ]
+                                }
+                              },
+                              {
+                                "finishSlow": {
+                                  "set": {
+                                    "winner": "slowBranch"
+                                  }
+                                }
                               }
-                            }
-                          ]
+                            ]
+                          }
                         }
-                      }
-                    },
-                    {
-                      "afterFork": {
-                        "set": {
-                          "reachedAfterFork": true
-                        }
-                      }
+                      ]
                     }
-                  ]
+                  }
+                },
+                {
+                  "afterFork": {
+                    "set": {
+                      "reachedAfterFork": true
+                    }
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .extracting(Execution::output)
             .isEqualTo(Map.of("winner", "fastEndBranch"));
@@ -447,80 +455,79 @@ final class ForkTaskTests {
     void givenCompetingForkWithNestedExit_thenExitingBranchWinsRaceAndContinuesParent(
         Workflows workflows
     ) throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "race": {
-                        "fork": {
-                          "compete": true,
-                          "branches": [
-                            {
-                              "fastExitBranch": {
-                                "do": [
-                                  {
-                                    "earlyStep": {
-                                      "set": {
-                                        "winner": "fastExitBranch"
-                                      },
-                                      "then": "exit"
-                                    }
+                  "race": {
+                    "fork": {
+                      "compete": true,
+                      "branches": [
+                        {
+                          "fastExitBranch": {
+                            "do": [
+                              {
+                                "earlyStep": {
+                                  "set": {
+                                    "winner": "fastExitBranch"
                                   },
-                                  {
-                                    "skippedStep": {
-                                      "set": {
-                                        "winner": "unreachable"
-                                      }
-                                    }
+                                  "then": "exit"
+                                }
+                              },
+                              {
+                                "skippedStep": {
+                                  "set": {
+                                    "winner": "unreachable"
                                   }
-                                ]
+                                }
                               }
-                            },
-                            {
-                              "slowBranch": {
-                                "do": [
-                                  {
-                                    "delay": {
-                                      "wait": {
-                                        "seconds": 5
-                                      }
-                                    }
-                                  },
-                                  {
-                                    "finishSlow": {
-                                      "set": {
-                                        "winner": "slowBranch"
-                                      }
-                                    }
+                            ]
+                          }
+                        },
+                        {
+                          "slowBranch": {
+                            "do": [
+                              {
+                                "delay": {
+                                  "wait": {
+                                    "seconds": 5
                                   }
-                                ]
+                                }
+                              },
+                              {
+                                "finishSlow": {
+                                  "set": {
+                                    "winner": "slowBranch"
+                                  }
+                                }
                               }
-                            }
-                          ]
+                            ]
+                          }
                         }
-                      }
-                    },
-                    {
-                      "afterFork": {
-                        "set": {
-                          "winningBranch": "${ .winner }",
-                          "continuedParent": true
-                        }
-                      }
+                      ]
                     }
-                  ]
+                  }
+                },
+                {
+                  "afterFork": {
+                    "set": {
+                      "winningBranch": "${ .winner }",
+                      "continuedParent": true
+                    }
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .extracting(Execution::output)
             .isEqualTo(Map.of("winningBranch", "fastExitBranch", "continuedParent", true));
@@ -529,80 +536,79 @@ final class ForkTaskTests {
     @Test
     void givenCompetingForkWithNestedTaskName_thenBranchJumpsLocallyAndWinsRace(Workflows workflows)
         throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "race": {
-                        "fork": {
-                          "compete": true,
-                          "branches": [
-                            {
-                              "jumpingBranch": {
-                                "do": [
-                                  {
-                                    "start": {
-                                      "set": {
-                                        "step": "start"
-                                      },
-                                      "then": "finish"
-                                    }
+                  "race": {
+                    "fork": {
+                      "compete": true,
+                      "branches": [
+                        {
+                          "jumpingBranch": {
+                            "do": [
+                              {
+                                "start": {
+                                  "set": {
+                                    "step": "start"
                                   },
-                                  {
-                                    "slowMiddle": {
-                                      "wait": {
-                                        "seconds": 5
-                                      }
-                                    }
-                                  },
-                                  {
-                                    "finish": {
-                                      "set": {
-                                        "winner": "jumpingBranch",
-                                        "from": "${ .step }"
-                                      }
-                                    }
+                                  "then": "finish"
+                                }
+                              },
+                              {
+                                "slowMiddle": {
+                                  "wait": {
+                                    "seconds": 5
                                   }
-                                ]
-                              }
-                            },
-                            {
-                              "slowBranch": {
-                                "do": [
-                                  {
-                                    "delay": {
-                                      "wait": {
-                                        "seconds": 5
-                                      }
-                                    }
-                                  },
-                                  {
-                                    "finishSlow": {
-                                      "set": {
-                                        "winner": "slowBranch"
-                                      }
-                                    }
+                                }
+                              },
+                              {
+                                "finish": {
+                                  "set": {
+                                    "winner": "jumpingBranch",
+                                    "from": "${ .step }"
                                   }
-                                ]
+                                }
                               }
-                            }
-                          ]
+                            ]
+                          }
+                        },
+                        {
+                          "slowBranch": {
+                            "do": [
+                              {
+                                "delay": {
+                                  "wait": {
+                                    "seconds": 5
+                                  }
+                                }
+                              },
+                              {
+                                "finishSlow": {
+                                  "set": {
+                                    "winner": "slowBranch"
+                                  }
+                                }
+                              }
+                            ]
+                          }
                         }
-                      }
+                      ]
                     }
-                  ]
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
@@ -615,28 +621,33 @@ final class ForkTaskTests {
     @Test
     void givenEmptyBranchesAndCompeteFalse_thenOutputEqualsInput(Workflows workflows)
         throws IOException {
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "parallel": {
+                    "fork": {
+                      "compete": false,
+                      "branches": [ ]
+                    }
+                  }
+                }
+              ]
+            }
+            """
+        );
         assertThat(
             workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "parallel": {
-                        "fork": {
-                          "compete": false,
-                          "branches": [ ]
-                        }
-                      }
-                    }
-                  ]
-                }
-                """,
+                "namespace",
+                "workflow",
+                Semver.create(1, 0, 0),
                 Map.of("key", "value")
             )
         )
@@ -647,28 +658,33 @@ final class ForkTaskTests {
     @Test
     void givenEmptyBranchesAndCompeteTrue_thenOutputEqualsInput(Workflows workflows)
         throws IOException {
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "parallel": {
+                    "fork": {
+                      "compete": true,
+                      "branches": [ ]
+                    }
+                  }
+                }
+              ]
+            }
+            """
+        );
         assertThat(
             workflows.execution(
-                """
-                {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "parallel": {
-                        "fork": {
-                          "compete": true,
-                          "branches": [ ]
-                        }
-                      }
-                    }
-                  ]
-                }
-                """,
+                "namespace",
+                "workflow",
+                Semver.create(1, 0, 0),
                 Map.of("key", "value")
             )
         )
@@ -679,55 +695,60 @@ final class ForkTaskTests {
     @Test
     void givenMultiStepDoBranch_thenBranchOutputEqualsLastSubtaskOutput(Workflows workflows)
         throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "parallel": {
-                        "fork": {
-                          "branches": [
-                            {
-                              "pipeline": {
-                                "do": [
-                                  {
-                                    "stepOne": {
-                                      "set": {
-                                        "steps": "${ .steps + [1] }"
-                                      }
-                                    }
-                                  },
-                                  {
-                                    "stepTwo": {
-                                      "set": {
-                                        "steps": "${ .steps + [2] }"
-                                      }
-                                    }
+                  "parallel": {
+                    "fork": {
+                      "branches": [
+                        {
+                          "pipeline": {
+                            "do": [
+                              {
+                                "stepOne": {
+                                  "set": {
+                                    "steps": "${ .steps + [1] }"
                                   }
-                                ]
-                              }
-                            },
-                            {
-                              "single": {
-                                "set": {
-                                  "steps": "${ .steps + [99] }"
+                                }
+                              },
+                              {
+                                "stepTwo": {
+                                  "set": {
+                                    "steps": "${ .steps + [2] }"
+                                  }
                                 }
                               }
+                            ]
+                          }
+                        },
+                        {
+                          "single": {
+                            "set": {
+                              "steps": "${ .steps + [99] }"
                             }
-                          ]
+                          }
                         }
-                      }
+                      ]
                     }
-                  ]
+                  }
                 }
-                """,
+              ]
+            }
+            """
+        );
+        assertThat(
+            workflows.execution(
+                "namespace",
+                "workflow",
+                Semver.create(1, 0, 0),
                 Map.of("steps", List.of(0))
             )
         )
@@ -744,7 +765,7 @@ final class ForkTaskTests {
     void givenNonCompetingForkWithNestedEnd_thenCollectsAllBranchesAndEndsBeforeAfterFork(
         Workflows workflows
     ) throws IOException {
-        var execution = workflows.execution(
+        workflows.add(
             """
             {
               "document": {
@@ -802,6 +823,7 @@ final class ForkTaskTests {
             }
             """
         );
+        var execution = workflows.execution("namespace", "workflow", Semver.create(1, 0, 0));
         workflows.wait(Duration.ofSeconds(5));
         assertThat(execution)
             .succeedsWithin(Duration.ofSeconds(3))
@@ -817,61 +839,60 @@ final class ForkTaskTests {
     void givenNonCompetingForkWithNestedExit_thenExitsBranchAndCollectsAllBranchOutputs(
         Workflows workflows
     ) throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "parallel": {
-                        "fork": {
-                          "compete": false,
-                          "branches": [
-                            {
-                              "branchOne": {
-                                "do": [
-                                  {
-                                    "first": {
-                                      "set": {
-                                        "branch": 1,
-                                        "step": "first"
-                                      },
-                                      "then": "exit"
-                                    }
+                  "parallel": {
+                    "fork": {
+                      "compete": false,
+                      "branches": [
+                        {
+                          "branchOne": {
+                            "do": [
+                              {
+                                "first": {
+                                  "set": {
+                                    "branch": 1,
+                                    "step": "first"
                                   },
-                                  {
-                                    "second": {
-                                      "set": {
-                                        "branch": 1,
-                                        "step": "second"
-                                      }
-                                    }
+                                  "then": "exit"
+                                }
+                              },
+                              {
+                                "second": {
+                                  "set": {
+                                    "branch": 1,
+                                    "step": "second"
                                   }
-                                ]
-                              }
-                            },
-                            {
-                              "branchTwo": {
-                                "set": {
-                                  "branch": 2
                                 }
                               }
+                            ]
+                          }
+                        },
+                        {
+                          "branchTwo": {
+                            "set": {
+                              "branch": 2
                             }
-                          ]
+                          }
                         }
-                      }
+                      ]
                     }
-                  ]
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
@@ -884,67 +905,66 @@ final class ForkTaskTests {
     @Test
     void givenNonCompetingForkWithNestedTaskName_thenJumpsWithinBranchScope(Workflows workflows)
         throws IOException {
-        assertThat(
-            workflows.execution(
-                """
+        workflows.add(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
                 {
-                  "document": {
-                    "dsl": "1.1.0",
-                    "namespace": "namespace",
-                    "name": "workflow",
-                    "version": "1.0.0"
-                  },
-                  "do": [
-                    {
-                      "parallel": {
-                        "fork": {
-                          "compete": false,
-                          "branches": [
-                            {
-                              "branchOne": {
-                                "do": [
-                                  {
-                                    "start": {
-                                      "set": {
-                                        "from": "start"
-                                      },
-                                      "then": "finish"
-                                    }
+                  "parallel": {
+                    "fork": {
+                      "compete": false,
+                      "branches": [
+                        {
+                          "branchOne": {
+                            "do": [
+                              {
+                                "start": {
+                                  "set": {
+                                    "from": "start"
                                   },
-                                  {
-                                    "middle": {
-                                      "set": {
-                                        "from": "middle"
-                                      }
-                                    }
-                                  },
-                                  {
-                                    "finish": {
-                                      "set": {
-                                        "branch": 1,
-                                        "jumpedFrom": "${ .from }"
-                                      }
-                                    }
+                                  "then": "finish"
+                                }
+                              },
+                              {
+                                "middle": {
+                                  "set": {
+                                    "from": "middle"
                                   }
-                                ]
-                              }
-                            },
-                            {
-                              "branchTwo": {
-                                "set": {
-                                  "branch": 2
+                                }
+                              },
+                              {
+                                "finish": {
+                                  "set": {
+                                    "branch": 1,
+                                    "jumpedFrom": "${ .from }"
+                                  }
                                 }
                               }
+                            ]
+                          }
+                        },
+                        {
+                          "branchTwo": {
+                            "set": {
+                              "branch": 2
                             }
-                          ]
+                          }
                         }
-                      }
+                      ]
                     }
-                  ]
+                  }
                 }
-                """
-            )
-        )
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(
                 new Execution(
