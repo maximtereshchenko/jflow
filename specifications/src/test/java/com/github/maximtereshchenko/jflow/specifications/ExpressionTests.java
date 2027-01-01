@@ -23,7 +23,7 @@ final class ExpressionTests {
     @Test
     void givenContextExpression_thenValueIsFromWorkflowInput(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -58,7 +58,7 @@ final class ExpressionTests {
 
     @Test
     void givenExportAs_thenExpressionHasArguments(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -139,7 +139,7 @@ final class ExpressionTests {
 
     @Test
     void givenExpressionComputingNumber_thenValueIsResult(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -175,7 +175,7 @@ final class ExpressionTests {
     @Test
     void givenExpressionConcatenatingStrings_thenValueIsResult(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -210,7 +210,7 @@ final class ExpressionTests {
 
     @Test
     void givenExpressionConstructingArray_thenValueIsArray(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -246,7 +246,7 @@ final class ExpressionTests {
     @Test
     void givenExpressionConstructingObject_thenValueIsObject(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -282,7 +282,7 @@ final class ExpressionTests {
     @Test
     void givenExpressionEmittingMultipleValues_thenValueIsArray(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -317,7 +317,7 @@ final class ExpressionTests {
 
     @Test
     void givenExpressionEmittingNoValue_thenValueIsNull(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -353,7 +353,7 @@ final class ExpressionTests {
     @Test
     void givenExpressionEmittingSingleArray_thenValueIsNotWrapped(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -388,7 +388,7 @@ final class ExpressionTests {
 
     @Test
     void givenExpressionErrorAfterValue_thenWorkflowFaults(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -441,7 +441,7 @@ final class ExpressionTests {
     @Test
     void givenExpressionInArrayElement_thenExpressionIsEvaluated(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -479,7 +479,7 @@ final class ExpressionTests {
 
     @Test
     void givenExpressionInInputData_thenItIsNotEvaluated(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -515,7 +515,7 @@ final class ExpressionTests {
     @Test
     void givenExpressionInNestedObject_thenExpressionIsEvaluated(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -558,7 +558,7 @@ final class ExpressionTests {
 
     @Test
     void givenExpressionSelectingArray_thenValueIsArray(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -596,7 +596,7 @@ final class ExpressionTests {
     @Test
     void givenExpressionSelectingBoolean_thenValueIsBoolean(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -632,7 +632,7 @@ final class ExpressionTests {
     @Test
     void givenExpressionSelectingMissingField_thenValueIsNull(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -667,7 +667,7 @@ final class ExpressionTests {
 
     @Test
     void givenExpressionSelectingNumber_thenValueIsNumber(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -702,7 +702,7 @@ final class ExpressionTests {
 
     @Test
     void givenExpressionSelectingObject_thenValueIsObject(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -737,7 +737,7 @@ final class ExpressionTests {
 
     @Test
     void givenExpressionSelectingString_thenValueIsString(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -773,7 +773,7 @@ final class ExpressionTests {
     @Test
     void givenExpressionWithSurroundingWhitespace_thenExpressionIsEvaluated(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -808,7 +808,7 @@ final class ExpressionTests {
 
     @Test
     void givenIdentityExpression_thenValueIsWholeInput(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -843,7 +843,7 @@ final class ExpressionTests {
 
     @Test
     void givenIf_thenExpressionHasArguments(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -879,7 +879,7 @@ final class ExpressionTests {
 
     @Test
     void givenIfEvaluatingToNull_thenWorkflowFaults(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -928,7 +928,7 @@ final class ExpressionTests {
 
     @Test
     void givenIfEvaluatingToNumber_thenWorkflowFaults(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -979,7 +979,7 @@ final class ExpressionTests {
 
     @Test
     void givenIfEvaluatingToString_thenWorkflowFaults(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1036,7 +1036,7 @@ final class ExpressionTests {
     @Test
     void givenIfWithInvalidExpressionSyntax_thenWorkflowFaults(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1089,7 +1089,7 @@ final class ExpressionTests {
 
     @Test
     void givenInputArgument_thenValueEqualsTaskInput(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1137,7 +1137,7 @@ final class ExpressionTests {
 
     @Test
     void givenInputFrom_thenExpressionHasArguments(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1200,7 +1200,7 @@ final class ExpressionTests {
     @Test
     void givenInputFrom_thenInputArgumentEqualsTransformedInput(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1239,7 +1239,7 @@ final class ExpressionTests {
     @Test
     void givenInputFrom_thenTaskInputArgumentEqualsRawInput(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1283,7 +1283,7 @@ final class ExpressionTests {
     @Test
     void givenInputFromEmittingMultipleValues_thenTransformedInputIsArray(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1322,7 +1322,7 @@ final class ExpressionTests {
     @Test
     void givenInputFromObject_thenExpressionsInObjectAreEvaluated(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1365,7 +1365,7 @@ final class ExpressionTests {
     @Test
     void givenInputFromWithInvalidExpressionSyntax_thenWorkflowFaults(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1420,7 +1420,7 @@ final class ExpressionTests {
 
     @Test
     void givenInvalidExpressionSyntax_thenWorkflowFaults(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1472,7 +1472,7 @@ final class ExpressionTests {
 
     @Test
     void givenLiteralsAndExpressions_thenBothAreSet(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1529,7 +1529,7 @@ final class ExpressionTests {
 
     @Test
     void givenNonExpressionString_thenValueIsLiteral(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1564,7 +1564,7 @@ final class ExpressionTests {
 
     @Test
     void givenOutputAs_thenExpressionHasArguments(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1638,7 +1638,7 @@ final class ExpressionTests {
 
     @Test
     void givenPartialInterpolation_thenValueIsLiteral(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1673,7 +1673,7 @@ final class ExpressionTests {
 
     @Test
     void givenSetTask_thenContextIsUnchanged(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1715,7 +1715,7 @@ final class ExpressionTests {
 
     @Test
     void givenTaskDefinition_thenExpressionHasArguments(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1783,7 +1783,7 @@ final class ExpressionTests {
     @Test
     void givenTaskInputAndContextDiverge_thenExpressionsReadEach(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1829,7 +1829,7 @@ final class ExpressionTests {
     @Test
     void givenWorkflowInputArgument_thenValueIsRawWorkflowInput(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {

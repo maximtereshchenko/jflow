@@ -29,7 +29,7 @@ final class ScheduleAfterWorkflowTests {
         Worker worker,
         TestWorkflowEnvironment testWorkflowEnvironment
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {

@@ -6,6 +6,8 @@ import io.temporal.client.WorkflowOptions;
 import io.temporal.testing.TestWorkflowEnvironment;
 import io.temporal.worker.Worker;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -18,24 +20,35 @@ final class Workflows {
     private final TestWorkflowEnvironment testWorkflowEnvironment;
     private final Worker worker;
     private final WorkflowClient workflowClient;
-    private final WorkflowDefinitionRegistry workflowDefinitionRegistry;
+    private final DefaultWorkflowDefinitionActivity workflowDefinitionActivity;
+    private final Path secretDirectory;
 
     Workflows(
         TestWorkflowEnvironment testWorkflowEnvironment,
         Worker worker,
         WorkflowClient workflowClient,
-        WorkflowDefinitionRegistry workflowDefinitionRegistry
+        DefaultWorkflowDefinitionActivity workflowDefinitionActivity,
+        Path secretDirectory
     ) {
         this.testWorkflowEnvironment = testWorkflowEnvironment;
         this.worker = worker;
         this.workflowClient = workflowClient;
-        this.workflowDefinitionRegistry = workflowDefinitionRegistry;
+        this.workflowDefinitionActivity = workflowDefinitionActivity;
+        this.secretDirectory = secretDirectory;
     }
 
-    void add(String workflowDefinition) throws IOException {
-        workflowDefinitionRegistry.add(
+    void addDefinition(String workflowDefinition) throws IOException {
+        workflowDefinitionActivity.add(
             Dependencies.INSTANCE.objectMapper.readValue(workflowDefinition, Workflow.class)
         );
+    }
+
+    void addSecret(String name, Map<String, Object> value) throws IOException {
+        addSecret(name, Dependencies.INSTANCE.objectMapper.writeValueAsString(value));
+    }
+
+    void addSecret(String name, String value) throws IOException {
+        Files.writeString(secretDirectory.resolve(name), value);
     }
 
     CompletableFuture<Execution> execution(String namespace, String name, Semver version) {

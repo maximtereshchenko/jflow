@@ -78,7 +78,7 @@ final class CallHttpTaskTests {
     @Test
     void givenArrayVariableInUriTemplate_thenFaultsWithExpressionError(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -149,7 +149,7 @@ final class CallHttpTaskTests {
                 )
             )
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -212,7 +212,7 @@ final class CallHttpTaskTests {
             get("/resource").withHeader("Authorization", equalTo("Bearer access-token-123"))
         );
         var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -280,7 +280,7 @@ final class CallHttpTaskTests {
             get("/resource").withHeader("Authorization", equalTo("Bearer access-token-123"))
         );
         var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -345,7 +345,7 @@ final class CallHttpTaskTests {
             get("/resource").withHeader("Authorization", equalTo("Bearer access-token-123"))
         );
         var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -433,7 +433,7 @@ final class CallHttpTaskTests {
             get("/resource").withHeader("Authorization", equalTo("Bearer access-token-123"))
         );
         var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -484,7 +484,7 @@ final class CallHttpTaskTests {
     void givenEndpointConfigurationWithExpressionUri_thenUrlEvaluated(Workflows workflows)
         throws IOException {
         wireMockExtension.stubFor(get("/endpoint"));
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -524,7 +524,7 @@ final class CallHttpTaskTests {
     @Test
     void givenEndpointExpressionString_thenUrlEvaluated(Workflows workflows) throws IOException {
         wireMockExtension.stubFor(get("/endpoint"));
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -566,7 +566,7 @@ final class CallHttpTaskTests {
                 .withHeader("x-first", equalTo("firstValue"))
                 .withHeader("x-second", equalTo("secondValue"))
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -607,7 +607,7 @@ final class CallHttpTaskTests {
         wireMockExtension.stubFor(
             get("/headers").withHeader("x-custom-header", equalTo("abc-123"))
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -680,7 +680,7 @@ final class CallHttpTaskTests {
                 )
         );
         var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -745,7 +745,7 @@ final class CallHttpTaskTests {
     void givenInlinedBasicAuthenticationPolicy_thenRequestAuthenticated(Workflows workflows)
         throws IOException {
         wireMockExtension.stubFor(get("/auth/basic").withBasicAuth("username", "password"));
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -787,7 +787,7 @@ final class CallHttpTaskTests {
         wireMockExtension.stubFor(
             get("/auth/bearer").withHeader("Authorization", equalTo("Bearer token"))
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -856,7 +856,7 @@ final class CallHttpTaskTests {
                 )
             )
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -897,7 +897,7 @@ final class CallHttpTaskTests {
         Workflows workflows
     ) throws IOException {
         wireMockExtension.stubFor(get("/auth/digest").willReturn(aResponse().withStatus(401)));
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -955,7 +955,7 @@ final class CallHttpTaskTests {
         Workflows workflows
     ) throws IOException {
         wireMockExtension.stubFor(get("/public"));
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1012,7 +1012,7 @@ final class CallHttpTaskTests {
     void givenInlinedDigestAuthenticationPolicyAndUnreachableEndpoint_thenFaultsWithAuthenticationError(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1091,7 +1091,7 @@ final class CallHttpTaskTests {
                 )
             )
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1153,7 +1153,7 @@ final class CallHttpTaskTests {
                 )
             )
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1215,7 +1215,7 @@ final class CallHttpTaskTests {
                 )
             )
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1277,7 +1277,7 @@ final class CallHttpTaskTests {
                 )
             )
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1339,7 +1339,7 @@ final class CallHttpTaskTests {
                 )
             )
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1412,7 +1412,7 @@ final class CallHttpTaskTests {
                 )
         );
         var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1521,7 +1521,7 @@ final class CallHttpTaskTests {
             get("/resource").withHeader("Authorization", equalTo("Bearer access-token-123"))
         );
         var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1570,7 +1570,7 @@ final class CallHttpTaskTests {
     void givenMissingUriTemplateVariable_thenSubstitutesEmptyString(Workflows workflows)
         throws IOException {
         wireMockExtension.stubFor(get("/"));
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1602,7 +1602,7 @@ final class CallHttpTaskTests {
     void givenNestedPropertyNameInUriTemplate_thenTreatsIdentifierVerbatim(Workflows workflows)
         throws IOException {
         wireMockExtension.stubFor(get("/literal-dot-id"));
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1640,7 +1640,7 @@ final class CallHttpTaskTests {
     @Test
     void givenNonJsonResponse_thenBase64EncodedContent(Workflows workflows) throws IOException {
         wireMockExtension.stubFor(get("/text").willReturn(aResponse().withBody("body")));
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1677,7 +1677,7 @@ final class CallHttpTaskTests {
     void givenNonJsonResponseWithContentOutput_thenBase64EncodedContent(Workflows workflows)
         throws IOException {
         wireMockExtension.stubFor(get("/text").willReturn(aResponse().withBody("body")));
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1715,7 +1715,7 @@ final class CallHttpTaskTests {
     void givenNonSuccessStatus_thenWorkflowFaults(Workflows workflows) throws IOException {
         wireMockExtension.stubFor(get("/error").willReturn(aResponse().withStatus(500)));
         var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1766,7 +1766,7 @@ final class CallHttpTaskTests {
     @Test
     void givenOAuth2ErrorResponse_thenFaultsWithAuthenticationError(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1826,7 +1826,7 @@ final class CallHttpTaskTests {
     @Test
     void givenObjectVariableInUriTemplate_thenFaultsWithExpressionError(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1939,7 +1939,7 @@ final class CallHttpTaskTests {
         wireMockExtension.stubFor(
             get("/resource").withHeader("Authorization", equalTo("Bearer access-token-123"))
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1997,7 +1997,7 @@ final class CallHttpTaskTests {
                 aResponse().withHeader("Content-Type", "application/json").withBody(body)
             )
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -2044,7 +2044,7 @@ final class CallHttpTaskTests {
             )
             .getId();
         var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -2127,7 +2127,7 @@ final class CallHttpTaskTests {
             get("/resource").withHeader("Authorization", equalTo("Bearer access-token-123"))
         );
         var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -2194,7 +2194,7 @@ final class CallHttpTaskTests {
             get("/resource").withHeader("Authorization", equalTo("Bearer access-token-123"))
         );
         var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -2242,7 +2242,7 @@ final class CallHttpTaskTests {
                 .withQueryParam("page", equalTo("2"))
                 .withQueryParam("search", equalTo("first second"))
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -2286,7 +2286,7 @@ final class CallHttpTaskTests {
                 .withQueryParam("page", equalTo("2"))
                 .withQueryParam("search", equalTo("first second"))
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -2334,7 +2334,7 @@ final class CallHttpTaskTests {
                 aResponse().withStatus(302).withHeader("Location", httpBaseUrl)
             )
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -2394,7 +2394,7 @@ final class CallHttpTaskTests {
             )
         );
         wireMockExtension.stubFor(get("/target"));
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -2427,7 +2427,7 @@ final class CallHttpTaskTests {
     void givenReferencedBasicAuthenticationPolicy_thenRequestAuthenticated(Workflows workflows)
         throws IOException {
         wireMockExtension.stubFor(get("/auth/basic").withBasicAuth("username", "password"));
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -2504,7 +2504,7 @@ final class CallHttpTaskTests {
             )
         );
         var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -2554,7 +2554,7 @@ final class CallHttpTaskTests {
     @Test
     void givenUnreachableEndpoint_thenThrowsCommunicationError(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -2602,7 +2602,7 @@ final class CallHttpTaskTests {
     @Test
     void givenUriTemplateVariables_thenUrlEvaluated(Workflows workflows) throws IOException {
         wireMockExtension.stubFor(get("/orders/7/true"));
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -2641,7 +2641,7 @@ final class CallHttpTaskTests {
     void givenUriTemplateVariablesInEndpointUri_thenUrlEvaluated(Workflows workflows)
         throws IOException {
         wireMockExtension.stubFor(get("/orders/7/true"));
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -2718,7 +2718,7 @@ final class CallHttpTaskTests {
                 get("/resource").withHeader("Authorization", equalTo("Bearer access-token-123"))
             );
             var httpBaseUrl = wireMockRuntimeInfo.getHttpBaseUrl();
-            workflows.add(
+            workflows.addDefinition(
                 """
                 {
                   "document": {

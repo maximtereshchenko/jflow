@@ -9,6 +9,7 @@ import io.temporal.common.converter.DefaultDataConverter;
 import io.temporal.common.converter.JacksonJsonPayloadConverter;
 import io.temporal.worker.WorkflowImplementationOptions;
 import java.net.http.HttpClient;
+import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Random;
@@ -17,6 +18,7 @@ final class SpecificationsPlugin extends SimplePlugin {
 
     SpecificationsPlugin(
         String cloudEventWorkflowId,
+        Path secretDirectory,
         WorkflowDefinitionActivity workflowDefinitionActivity,
         Random random,
         Clock clock
@@ -48,6 +50,8 @@ final class SpecificationsPlugin extends SimplePlugin {
                             )
                             .build(),
                         SpecificationWorkflow.class,
+                        DefaultScheduleAfterWorkflow.class,
+                        DefaultScheduleOnWorkflow.class,
                         DefaultTaskBaseWorkflow.class,
                         DefaultWaitWorkflow.class,
                         DefaultDoWorkflow.class,
@@ -56,13 +60,12 @@ final class SpecificationsPlugin extends SimplePlugin {
                         DefaultTryWorkflow.class,
                         DefaultListenWorkflow.class,
                         DefaultCallFunctionWorkflow.class,
-                        DefaultRunSpecificationWorkflow.class,
-                        DefaultScheduleAfterWorkflow.class,
-                        DefaultScheduleOnWorkflow.class
+                        DefaultRunSpecificationWorkflow.class
                     )
                 )
                 .registerActivitiesImplementations(
                     workflowDefinitionActivity,
+                    new DefaultSecretFileActivity(secretDirectory),
                     new DefaultSetActivity(Dependencies.INSTANCE.smartExpressions),
                     new DefaultCallHttpActivity(
                         Dependencies.INSTANCE.smartExpressions,

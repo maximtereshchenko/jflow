@@ -1,13 +1,22 @@
 package com.github.maximtereshchenko.jflow.specifications;
 
 import com.fasterxml.jackson.core.JsonPointer;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.TextNode;
+import io.serverlessworkflow.api.types.*;
+import io.serverlessworkflow.api.types.Error;
+import io.serverlessworkflow.types.Errors;
 import io.temporal.common.converter.EncodedValues;
 import io.temporal.workflow.DynamicWorkflow;
 import io.temporal.workflow.Workflow;
 import java.io.IOException;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 public final class SpecificationWorkflow implements DynamicWorkflow {
 
@@ -31,8 +40,10 @@ public final class SpecificationWorkflow implements DynamicWorkflow {
     public Object execute(EncodedValues args) {
         var workflowDescriptor = workflowDescriptor(args);
         var workflow = workflow(workflowDescriptor);
-        var expressionScope = new ExpressionScope().with(workflowDescriptor);
-        var reusableComponents = ReusableComponents.from(workflow.getUse());
+        var reusableComponents = reusableComponents(workflowDescriptor, workflow.getUse());
+        var expressionScope = new ExpressionScope()
+            .with(workflowDescriptor)
+            .withSecrets(reusableComponents.secrets());
         var timeout = workflow.getTimeout();
         if (timeout == null) {
             return output(workflow, reusableComponents, workflowDescriptor, expressionScope);
@@ -45,6 +56,44 @@ public final class SpecificationWorkflow implements DynamicWorkflow {
             expressionScope,
             () -> output(workflow, reusableComponents, workflowDescriptor, expressionScope)
         );
+    }
+
+    private Map<String, AuthenticationPolicyUnion> authenticationPolicies(Use use) {
+        var authentications = use.getAuthentications();
+        if (authentications == null) {
+            return Map.of();
+        }
+        return authentications.getAdditionalProperties();
+    }
+
+    private Map<String, Error> errors(Use use) {
+        var errors = use.getErrors();
+        if (errors == null) {
+            return Map.of();
+        }
+        return errors.getAdditionalProperties();
+    }
+
+    private Map<String, Extension> extensions(Use use) {
+        return use
+            .getExtensions()
+            .stream()
+            .collect(
+                Collectors.toMap(
+                    ExtensionItem::getName,
+                    ExtensionItem::getExtension,
+                    (first, _) -> first,
+                    LinkedHashMap::new
+                )
+            );
+    }
+
+    private JsonNode jsonNode(String value) {
+        try {
+            return objectMapper.readTree(value);
+        } catch (JsonProcessingException _) {
+            return TextNode.valueOf(value);
+        }
     }
 
     private JsonNode output(
@@ -78,6 +127,80 @@ public final class SpecificationWorkflow implements DynamicWorkflow {
         );
         validation.validate(workflowDescriptor, workflow.getOutput(), transformedOutput);
         return transformedOutput;
+    }
+
+    private Map<String, RetryPolicy> retryPolicies(Use use) {
+        var useRetries = use.getRetries();
+        if (useRetries == null) {
+            return Map.of();
+        }
+        return useRetries.getAdditionalProperties();
+    }
+
+    private ReusableComponents reusableComponents(WorkflowDescriptor workflowDescriptor, Use use) {
+        if (use == null) {
+            return new ReusableComponents(
+                Map.of(),
+                Map.of(),
+                Map.of(),
+                Map.of(),
+                Map.of(),
+                Map.of(),
+                Map.of()
+            );
+        }
+        return new ReusableComponents(
+            errors(use),
+            retryPolicies(use),
+            timeouts(use),
+            tasks(use),
+            extensions(use),
+            authenticationPolicies(use),
+            secrets(workflowDescriptor, use)
+        );
+    }
+
+    private Map<String, JsonNode> secrets(WorkflowDescriptor workflowDescriptor, Use use) {
+        var secrets = use.getSecrets();
+        if (secrets == null) {
+            return Map.of();
+        }
+        return use
+            .getSecrets()
+            .stream()
+            .collect(
+                Collectors.toMap(Function.identity(), name ->
+                    Workflow.newLocalActivityStub(SecretFileActivity.class)
+                        .content(name)
+                        .map(this::jsonNode)
+                        .orElseThrow(() ->
+                            applicationFailures.applicationFailure(
+                                new ErrorDescriptor(
+                                    Errors.AUTHORIZATION,
+                                    workflowDescriptor,
+                                    "Secret is not found",
+                                    "Secret '%s' is declared but does not exist".formatted(name)
+                                )
+                            )
+                        )
+                )
+            );
+    }
+
+    private Map<String, Task> tasks(Use use) {
+        var useFunctions = use.getFunctions();
+        if (useFunctions == null) {
+            return Map.of();
+        }
+        return useFunctions.getAdditionalProperties();
+    }
+
+    private Map<String, Timeout> timeouts(Use use) {
+        var useTimeouts = use.getTimeouts();
+        if (useTimeouts == null) {
+            return Map.of();
+        }
+        return useTimeouts.getAdditionalProperties();
     }
 
     private io.serverlessworkflow.api.types.Workflow workflow(

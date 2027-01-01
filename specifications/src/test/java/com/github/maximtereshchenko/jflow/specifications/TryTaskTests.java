@@ -22,7 +22,7 @@ final class TryTaskTests {
     @Test
     void givenCatchDoTasks_thenExecutesRecoveryAndContinues(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -86,7 +86,7 @@ final class TryTaskTests {
     @Test
     void givenCatchNotMatchedByFilter_thenDoesNotRetryAndWorkflowFaults(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -171,7 +171,7 @@ final class TryTaskTests {
 
     @Test
     void givenCatchThenDirective_thenOverridesNormalFlow(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -237,7 +237,7 @@ final class TryTaskTests {
     void givenCatchWhenAndExceptWhenExpressions_thenExpressionsHaveArgumentsAndError(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -313,7 +313,7 @@ final class TryTaskTests {
     @Test
     void givenCatchWithCustomAsVariable_thenSavesErrorUnderCustomName(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -364,7 +364,7 @@ final class TryTaskTests {
     @Test
     void givenCatchWithExceptWhenEvaluatingToTrue_thenErrorIsNotCaught(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -430,7 +430,7 @@ final class TryTaskTests {
     @Test
     void givenCatchWithoutDo_thenSwallowsErrorAndContinuesWithInput(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -476,7 +476,7 @@ final class TryTaskTests {
     @Test
     void givenCatchWithWhenEvaluatingToFalse_thenErrorIsNotCaught(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -543,7 +543,7 @@ final class TryTaskTests {
     void givenConstantBackoffAndAttemptCountLimit_thenRetriesExactCountAndRunsCatchDo(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -617,7 +617,7 @@ final class TryTaskTests {
     @Test
     void givenExponentialBackoff_thenCalculatesDelayUsingPowersOfTwo(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -686,7 +686,7 @@ final class TryTaskTests {
     @Test
     void givenJitterRange_thenAppliesDelayWithinJitterBounds(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -770,7 +770,7 @@ final class TryTaskTests {
     @Test
     void givenJitterToLessThanFrom_thenWorkflowFaultsWithConfigurationError(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -848,7 +848,7 @@ final class TryTaskTests {
     @Test
     void givenLimitAttemptDuration_thenFailsOnAttemptTimeLimit(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -929,7 +929,7 @@ final class TryTaskTests {
 
     @Test
     void givenLimitTotalDuration_thenFailsOnTotalLimit(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1016,7 +1016,7 @@ final class TryTaskTests {
     @Test
     void givenLinearBackoff_thenCalculatesDelayUsingZeroBasedAttemptIndex(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1084,7 +1084,7 @@ final class TryTaskTests {
 
     @Test
     void givenMatchingStaticErrorFilter_thenCatchesError(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1145,7 +1145,7 @@ final class TryTaskTests {
     @Test
     void givenNonMatchingStaticErrorFilter_thenWorkflowFaults(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1217,7 +1217,7 @@ final class TryTaskTests {
     @Test
     void givenRetryExceptWhenEvaluatingToTrue_thenSkipsRetryAndRunsCatchDo(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1283,7 +1283,7 @@ final class TryTaskTests {
     @Test
     void givenRetryExhaustedWithoutCatchDo_thenWorkflowFaultsWithOriginalError(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1356,7 +1356,7 @@ final class TryTaskTests {
     @Test
     void givenRetryWhenEvaluatingToFalse_thenDoesNotRetryAndRunsCatchDo(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1423,7 +1423,7 @@ final class TryTaskTests {
     @Test
     void givenReusableRetryPolicyInUseBlock_thenAppliesPolicyTimersAndSucceeds(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1502,7 +1502,7 @@ final class TryTaskTests {
     void givenStaticFilterWhenExceptWhenAndThen_thenEvaluatesAllAndFollowsFlowDirective(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1598,7 +1598,7 @@ final class TryTaskTests {
     @Test
     void givenSucceedingTryTasks_thenOutputsLastTaskResultAndSkipsCatch(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {

@@ -17,7 +17,7 @@ final class CallFunctionTaskTests {
     void givenFunctionInUseFunctions_whenCalledWithArguments_thenEvaluatesWithInput(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -64,7 +64,7 @@ final class CallFunctionTaskTests {
     void givenFunctionInUseFunctions_whenCalledWithoutWithClause_thenExecutesUsingTaskInput(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -106,7 +106,7 @@ final class CallFunctionTaskTests {
     void givenReusableFunction_whenCalledMultipleTimesInSequence_thenAppliesEachCallArguments(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {

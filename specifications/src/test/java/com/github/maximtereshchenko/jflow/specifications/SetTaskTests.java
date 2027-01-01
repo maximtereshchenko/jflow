@@ -16,7 +16,7 @@ final class SetTaskTests {
     @Test
     void givenSetExpressionEvaluatingToArray_thenOutputIsArray(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -50,7 +50,7 @@ final class SetTaskTests {
     @Test
     void givenSetExpressionEvaluatingToObject_thenOutputIsObject(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -84,7 +84,7 @@ final class SetTaskTests {
     @Test
     void givenSetExpressionEvaluatingToScalar_thenOutputIsScalar(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -117,7 +117,7 @@ final class SetTaskTests {
 
     @Test
     void givenSetNonExpressionString_thenOutputIsLiteral(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -143,7 +143,7 @@ final class SetTaskTests {
 
     @Test
     void givenSetTask_thenInputEqualsSetPayload(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {

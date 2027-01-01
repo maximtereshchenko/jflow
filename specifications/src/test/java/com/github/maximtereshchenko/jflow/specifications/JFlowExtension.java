@@ -6,6 +6,8 @@ import io.temporal.client.WorkflowClientOptions;
 import io.temporal.testing.TestEnvironmentOptions;
 import io.temporal.testing.TestWorkflowEnvironment;
 import io.temporal.worker.Worker;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -19,13 +21,14 @@ final class JFlowExtension implements ParameterResolver, BeforeEachCallback {
     );
 
     @Override
-    public void beforeEach(ExtensionContext context) {
-        var workflowDefinitionRegistry = new WorkflowDefinitionRegistry(
+    public void beforeEach(ExtensionContext context) throws IOException {
+        var workflowDefinitionActivity = new DefaultWorkflowDefinitionActivity(
             Dependencies.INSTANCE.objectMapper
         );
         var cloudEventTaskQueue = "cloud-event-task-queue";
         var cloudEventWorkflowId = "cloud-event-workflow";
         var instant = Instant.parse("2020-01-01T00:00:00Z");
+        var secretDirectory = Files.createTempDirectory(null);
         var testWorkflowEnvironment = TestWorkflowEnvironment.newInstance(
             TestEnvironmentOptions.newBuilder()
                 .setWorkflowClientOptions(
@@ -34,7 +37,8 @@ final class JFlowExtension implements ParameterResolver, BeforeEachCallback {
                             new CloudEventsPlugin(cloudEventTaskQueue, cloudEventWorkflowId),
                             new SpecificationsPlugin(
                                 cloudEventWorkflowId,
-                                workflowDefinitionRegistry,
+                                secretDirectory,
+                                workflowDefinitionActivity,
                                 new Random(0),
                                 Clock.fixed(instant, ZoneOffset.UTC)
                             )
@@ -57,7 +61,8 @@ final class JFlowExtension implements ParameterResolver, BeforeEachCallback {
                 testWorkflowEnvironment,
                 worker,
                 workflowClient,
-                workflowDefinitionRegistry
+                workflowDefinitionActivity,
+                secretDirectory
             )
         );
         testWorkflowEnvironment.start();

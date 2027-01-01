@@ -23,7 +23,7 @@ final class SwitchTaskTests {
     void givenCaseWithContinueDirective_thenProceedsToNextTaskInDeclarationOrder(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -64,7 +64,7 @@ final class SwitchTaskTests {
     @Test
     void givenCaseWithEndDirective_thenTerminatesWorkflowImmediately(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -112,7 +112,7 @@ final class SwitchTaskTests {
     @Test
     void givenCaseWithExitDirectiveInsideDo_thenExitsScopeAndContinuesParent(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -177,7 +177,7 @@ final class SwitchTaskTests {
     void givenDefaultCaseDeclaredBeforeMatchingCase_thenMatchingCaseTakesPrecedence(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -237,7 +237,7 @@ final class SwitchTaskTests {
 
     @Test
     void givenMatchingCase_thenTransitionsToTargetTask(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -299,7 +299,7 @@ final class SwitchTaskTests {
     @Test
     void givenMultipleMatchingCases_thenFirstMatchingCaseWins(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -362,7 +362,7 @@ final class SwitchTaskTests {
     void givenNoMatchingCaseAndNoDefault_thenContinuesToNextTaskInDeclarationOrder(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -419,7 +419,7 @@ final class SwitchTaskTests {
     @Test
     void givenNoMatchingCaseAndNoDefaultAtEndOfWorkflow_thenOutputEqualsInput(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -460,7 +460,7 @@ final class SwitchTaskTests {
     @Test
     void givenNoMatchingConditionAndDefaultCase_thenDefaultCaseMatches(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -521,7 +521,7 @@ final class SwitchTaskTests {
     @Test
     void givenSwitchTask_thenInputIsPassedUnchangedToTargetTask(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -569,7 +569,7 @@ final class SwitchTaskTests {
     @Test
     void givenWhenEvaluatingToNonBoolean_thenWorkflowFaultsWithValidationError(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {

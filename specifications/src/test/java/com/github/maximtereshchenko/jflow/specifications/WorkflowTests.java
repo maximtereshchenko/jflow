@@ -12,6 +12,7 @@ import io.temporal.failure.ApplicationFailure;
 import java.io.IOException;
 import java.net.URI;
 import java.time.Duration;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutionException;
@@ -26,7 +27,7 @@ final class WorkflowTests {
     @Test
     void givenBackwardTaskNameDirective_thenLoopsUntilConditionStopsJump(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -69,7 +70,7 @@ final class WorkflowTests {
     @Test
     void givenChainedTasks_thenTaskInputEqualsPreviousTaskOutput(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -105,7 +106,7 @@ final class WorkflowTests {
     @Test
     void givenChildWorkflowExceedingTimeout_thenFaultsWithTimeoutError(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -162,7 +163,7 @@ final class WorkflowTests {
     @Test
     void givenEndDirective_thenWorkflowOutputTransformationStillApplies(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -203,7 +204,7 @@ final class WorkflowTests {
     @Test
     void givenEndDirectiveInNestedDoScope_thenTerminatesEntireWorkflow(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -254,7 +255,7 @@ final class WorkflowTests {
     void givenEndDirectiveInRootScope_thenTerminatesWorkflowGracefullyAndSkipsRemainingTasks(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -291,7 +292,7 @@ final class WorkflowTests {
     @Test
     void givenExitDirectiveInForLoop_thenExitsCurrentIterationAndContinuesLoop(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -345,7 +346,7 @@ final class WorkflowTests {
     void givenExitDirectiveInNestedDoScope_thenExitsNestedScopeAndContinuesParentScope(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -401,7 +402,7 @@ final class WorkflowTests {
     @Test
     void givenExitDirectiveInRootScope_thenTerminatesWorkflowGracefully(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -439,7 +440,7 @@ final class WorkflowTests {
     void givenExplicitContinueDirective_thenProceedsToNextTaskInDeclarationOrder(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -476,7 +477,7 @@ final class WorkflowTests {
 
     @Test
     void givenExportAs_thenWorkflowOutputEqualsContext(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -513,7 +514,7 @@ final class WorkflowTests {
     @Test
     void givenExportSchema_thenInvalidExportedContextFailsWithValidationError(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -590,7 +591,7 @@ final class WorkflowTests {
     @Test
     void givenExportSchema_thenValidExportedContextPassesValidation(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -639,7 +640,7 @@ final class WorkflowTests {
     @Test
     void givenExportSchemaWithAs_thenValidationOccursAfterContextUpdate(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -685,7 +686,7 @@ final class WorkflowTests {
     void givenExtensionAfterTasks_thenReceiveTransformedTaskOutputAndTheirOutputIsDiscarded(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -776,7 +777,7 @@ final class WorkflowTests {
     void givenExtensionAfterWithExitDirective_thenReplacedOutputFailingSchemaFaultsWithValidationError(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -863,7 +864,7 @@ final class WorkflowTests {
     void givenExtensionAfterWithExitDirective_thenReplacesTaskOutputBeforeValidationAndExport(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -956,7 +957,7 @@ final class WorkflowTests {
     @Test
     void givenExtensionAppliedToAllTasks_thenTasksInsideExtensionAreNotExtended(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1016,7 +1017,7 @@ final class WorkflowTests {
     @Test
     void givenExtensionBeforeExportAs_thenExtendedTaskSeesUpdatedContext(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1065,7 +1066,7 @@ final class WorkflowTests {
     void givenExtensionBeforeTasks_thenReceiveTransformedTaskInputAndTheirOutputIsDiscarded(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1147,7 +1148,7 @@ final class WorkflowTests {
     void givenExtensionBeforeWithExitDirective_thenBypassesExtendedTaskRemainingBeforeTasksAndOwnAfterTasks(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1238,7 +1239,7 @@ final class WorkflowTests {
     @Test
     void givenExtensionOnSkippedTask_thenExtensionIsNotApplied(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1297,7 +1298,7 @@ final class WorkflowTests {
     void givenExtensionTaskRaisingError_thenFaultsWithInstancePointingToExtensionTask(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1365,7 +1366,7 @@ final class WorkflowTests {
     void givenExtensionTasks_thenInputCarriesExtendedTaskDescriptorAndTaskVariableDescribesOwnTask(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1435,7 +1436,7 @@ final class WorkflowTests {
     @Test
     void givenExtensionWhen_thenEvaluatedAgainstTransformedTaskInput(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1506,7 +1507,7 @@ final class WorkflowTests {
 
     @Test
     void givenExtensionWhenFalse_thenExtensionIsNotApplied(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1557,7 +1558,7 @@ final class WorkflowTests {
     @Test
     void givenFlowDirectiveTargetingDifferentScopeDepth_thenFails(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1617,7 +1618,7 @@ final class WorkflowTests {
     @Test
     void givenFlowDirectiveTargetingNonExistentTask_thenFails(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1664,7 +1665,7 @@ final class WorkflowTests {
     @Test
     void givenIfAndInputFrom_thenIfIsEvaluatedAgainstRawInput(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1703,7 +1704,7 @@ final class WorkflowTests {
 
     @Test
     void givenIfFalse_thenInputSchemaIsNotEvaluated(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1755,7 +1756,7 @@ final class WorkflowTests {
     @Test
     void givenIfOnPreviousOutput_thenIfEvaluatedAgainstRawTaskInput(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1799,7 +1800,7 @@ final class WorkflowTests {
     @Test
     void givenInputFromOnPreviousOutput_thenFromEvaluatedAgainstRawTaskInput(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1847,7 +1848,7 @@ final class WorkflowTests {
     @Test
     void givenInputSchema_thenInvalidInputFailsWithValidationError(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1920,7 +1921,7 @@ final class WorkflowTests {
 
     @Test
     void givenInputSchema_thenValidInputPassesValidation(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1970,7 +1971,7 @@ final class WorkflowTests {
 
     @Test
     void givenInputSchemaWithFrom_thenInvalidRawInputFails(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -2047,7 +2048,7 @@ final class WorkflowTests {
     @Test
     void givenInputSchemaWithFrom_thenValidationOccursBeforeTransformation(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -2099,10 +2100,40 @@ final class WorkflowTests {
     }
 
     @Test
+    void givenMissingSecretNotDeclaredInUseSecrets_thenEvaluatesToNull(Workflows workflows)
+        throws IOException {
+        workflows.addDefinition(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "do": [
+                {
+                  "readMissingSecret": {
+                    "set": {
+                      "value": "${ $secrets.missing }"
+                    }
+                  }
+                }
+              ]
+            }
+            """
+        );
+        workflows.addSecret("missing", "value");
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Collections.singletonMap("value", null), List.of()));
+    }
+
+    @Test
     void givenMultipleExtensions_thenBeforeTasksRunInDeclarationOrderAndAfterTasksInReverseOrder(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -2197,7 +2228,7 @@ final class WorkflowTests {
     @Test
     void givenMultipleExtensionsWithAfterExit_thenOuterAfterSeesReplacedOutput(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -2283,7 +2314,7 @@ final class WorkflowTests {
     void givenMultipleExtensionsWithAfterExits_thenInnerAfterAlreadyRanAndOutermostReplacementWins(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -2382,7 +2413,7 @@ final class WorkflowTests {
     void givenMultipleExtensionsWithBeforeExit_thenInnerExtensionsAreSkippedAndOuterAfterSeesMockedOutput(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -2527,7 +2558,7 @@ final class WorkflowTests {
     void givenMultipleTasksExceedingWorkflowTimeoutCumulatively_thenFaultsWithTimeoutError(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -2585,7 +2616,7 @@ final class WorkflowTests {
     @Test
     void givenNoTasks_thenWorkflowOutputEqualsWorkflowInput(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -2613,7 +2644,7 @@ final class WorkflowTests {
     @Test
     void givenObjectExportAs_thenWorkflowOutputEqualsContext(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -2652,7 +2683,7 @@ final class WorkflowTests {
     @Test
     void givenObjectOutputAs_thenWorkflowOutputEqualsTransformedTaskOutput(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -2685,10 +2716,94 @@ final class WorkflowTests {
     }
 
     @Test
+    void givenObjectSecret_thenNestedPropertiesAccessibleViaSecretExpression(Workflows workflows)
+        throws IOException {
+        workflows.addDefinition(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "use": {
+                "secrets": [
+                  "database"
+                ]
+              },
+              "do": [
+                {
+                  "readObjectSecret": {
+                    "set": {
+                      "host": "${ $secrets.database.host }",
+                      "username": "${ $secrets.database.credentials.username }",
+                      "password": "${ $secrets.database.credentials.password }"
+                    }
+                  }
+                }
+              ]
+            }
+            """
+        );
+        workflows.addSecret(
+            "database",
+            Map.of(
+                "host",
+                "db.internal",
+                "credentials",
+                Map.of("username", "admin", "password", "s3cr3t")
+            )
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(
+                new Execution(
+                    Map.of("host", "db.internal", "username", "admin", "password", "s3cr3t"),
+                    List.of()
+                )
+            );
+    }
+
+    @Test
+    void givenObjectSecret_whenReferencedDirectly_thenReturnsWholeObject(Workflows workflows)
+        throws IOException {
+        workflows.addDefinition(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "use": {
+                "secrets": [
+                  "connection"
+                ]
+              },
+              "do": [
+                {
+                  "readWholeObject": {
+                    "set": "${ $secrets.connection }"
+                  }
+                }
+              ]
+            }
+            """
+        );
+        var secret = Map.<String, Object>of("host", "localhost", "port", 5432);
+        workflows.addSecret("connection", secret);
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(secret, List.of()));
+    }
+
+    @Test
     void givenObjectWorkflowOutputAs_thenWorkflowOutputEqualsTransformedLastTaskOutput(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -2723,7 +2838,7 @@ final class WorkflowTests {
     @Test
     void givenOutputAs_thenWorkflowOutputEqualsTransformedTaskOutput(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -2756,7 +2871,7 @@ final class WorkflowTests {
     @Test
     void givenOutputAsWithTaskOutput_thenAccessesRawTaskOutputViaTaskVariable(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -2788,7 +2903,7 @@ final class WorkflowTests {
     @Test
     void givenOutputSchema_thenInvalidOutputFailsWithValidationError(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -2850,7 +2965,7 @@ final class WorkflowTests {
 
     @Test
     void givenOutputSchema_thenValidOutputPassesValidation(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -2894,7 +3009,7 @@ final class WorkflowTests {
     @Test
     void givenOutputSchemaWithAs_thenInvalidTransformedOutputFails(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -2967,7 +3082,7 @@ final class WorkflowTests {
     @Test
     void givenOutputSchemaWithAs_thenValidationOccursAfterTransformation(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -3014,9 +3129,146 @@ final class WorkflowTests {
     }
 
     @Test
+    void givenScalarStringSecret_thenAccessibleViaSecretExpression(Workflows workflows)
+        throws IOException {
+        workflows.addDefinition(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "use": {
+                "secrets": [
+                  "apiKey"
+                ]
+              },
+              "do": [
+                {
+                  "readSecret": {
+                    "set": {
+                      "value": "${ $secrets.apiKey }"
+                    }
+                  }
+                }
+              ]
+            }
+            """
+        );
+        workflows.addSecret("apiKey", "secret-api-key");
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of("value", "secret-api-key"), List.of()));
+    }
+
+    @Test
+    void givenSecretDeclaredInUseSecretsDoesNotExist_thenFaultsWithAuthorizationError(
+        Workflows workflows
+    ) throws IOException {
+        workflows.addDefinition(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "use": {
+                "secrets": [
+                  "nonExistentSecret"
+                ]
+              },
+              "do": [
+                {
+                  "readSecret": {
+                    "set": {
+                      "value": "${ $secrets.nonExistentSecret }"
+                    }
+                  }
+                }
+              ]
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
+            .isInstanceOf(WorkflowFailedException.class)
+            .havingCause()
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/authorization"
+                    ),
+                    403,
+                    JsonPointer.empty(),
+                    "Secret is not found",
+                    "Secret 'nonExistentSecret' is declared but does not exist"
+                )
+            );
+    }
+
+    @Test
+    void givenSecretUsedInIfAndExportAndOutputExpressions_thenEvaluatesCorrectly(
+        Workflows workflows
+    ) throws IOException {
+        workflows.addDefinition(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "use": {
+                "secrets": [
+                  "featureFlag",
+                  "prefix"
+                ]
+              },
+              "do": [
+                {
+                  "conditional": {
+                    "if": "${ $secrets.featureFlag }",
+                    "set": {
+                      "raw": "${ $secrets.prefix + \\"-ok\\" }"
+                    },
+                    "export": {
+                      "as": {
+                        "exportedPrefix": "${ $secrets.prefix }"
+                      }
+                    }
+                  }
+                }
+              ],
+              "output": {
+                "as": {
+                  "result": "${ .raw }",
+                  "fromContext": "${ $context.exportedPrefix }"
+                }
+              }
+            }
+            """
+        );
+        workflows.addSecret("featureFlag", "true");
+        workflows.addSecret("prefix", "app");
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution(Map.of("result", "app-ok", "fromContext", "app"), List.of()));
+    }
+
+    @Test
     void givenSkippedTask_thenNextTaskInputEqualsSkippedTaskInput(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -3062,7 +3314,7 @@ final class WorkflowTests {
     void givenSkippedTaskWithThenDirective_thenDirectiveIsIgnoredAndContinuesSequentially(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -3099,7 +3351,7 @@ final class WorkflowTests {
 
     @Test
     void givenTask_thenWorkflowOutputEqualsTaskOutput(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -3135,7 +3387,7 @@ final class WorkflowTests {
     @Test
     void givenTaskExceedingTimeoutReferencedFromUse_thenFaultsWithTimeoutError(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -3191,7 +3443,7 @@ final class WorkflowTests {
     @Test
     void givenTaskNameDirective_thenJumpsToTargetTaskInSameScope(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -3234,7 +3486,7 @@ final class WorkflowTests {
 
     @Test
     void givenTaskWithinTimeout_thenCompletesNormally(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -3272,7 +3524,7 @@ final class WorkflowTests {
     @Test
     void givenWaitWorkflowActivityExceedingTimeout_thenFaultsWithTimeoutError(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -3323,7 +3575,7 @@ final class WorkflowTests {
     @Test
     void givenWorkflowCompletingWithinTimeout_thenCompletesNormally(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -3361,7 +3613,7 @@ final class WorkflowTests {
     @Test
     void givenWorkflowExceedingTimeout_thenFaultsWithTimeoutError(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -3413,7 +3665,7 @@ final class WorkflowTests {
     void givenWorkflowExceedingTimeoutReferencedFromUse_thenFaultsWithTimeoutError(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -3470,7 +3722,7 @@ final class WorkflowTests {
     void givenWorkflowInputFrom_thenInitialContextEqualsTransformedWorkflowInput(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -3509,7 +3761,7 @@ final class WorkflowTests {
     @Test
     void givenWorkflowInputFrom_thenTransformedWorkflowInput(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -3540,7 +3792,7 @@ final class WorkflowTests {
     @Test
     void givenWorkflowInputSchema_thenInvalidInputFailsWithValidationError(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -3606,7 +3858,7 @@ final class WorkflowTests {
     @Test
     void givenWorkflowInputSchema_thenValidInputPassesValidation(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -3650,7 +3902,7 @@ final class WorkflowTests {
     void givenWorkflowInputSchemaWithFrom_thenValidationOccursBeforeTransformation(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -3697,7 +3949,7 @@ final class WorkflowTests {
     void givenWorkflowOutputAs_thenWorkflowOutputEqualsTransformedLastTaskOutput(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -3730,7 +3982,7 @@ final class WorkflowTests {
     @Test
     void givenWorkflowOutputAsAndNoTasks_thenTransformsWorkflowInput(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -3761,7 +4013,7 @@ final class WorkflowTests {
     @Test
     void givenWorkflowOutputAsWithContext_thenAccessesExportedContext(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -3803,7 +4055,7 @@ final class WorkflowTests {
     @Test
     void givenWorkflowOutputSchema_thenInvalidOutputFailsWithValidationError(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -3866,7 +4118,7 @@ final class WorkflowTests {
     @Test
     void givenWorkflowOutputSchema_thenValidOutputPassesValidation(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -3910,7 +4162,7 @@ final class WorkflowTests {
     @Test
     void givenWorkflowOutputSchemaWithAs_thenInvalidTransformedOutputFails(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -3981,7 +4233,7 @@ final class WorkflowTests {
     void givenWorkflowOutputSchemaWithAs_thenValidationOccursAfterTransformation(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -4035,7 +4287,7 @@ final class WorkflowTests {
             WireMockRuntimeInfo wireMockRuntimeInfo
         ) throws IOException {
             stubFor(get("/wait").willReturn(aResponse().withFixedDelay(2000)));
-            workflows.add(
+            workflows.addDefinition(
                 """
                 {
                   "document": {

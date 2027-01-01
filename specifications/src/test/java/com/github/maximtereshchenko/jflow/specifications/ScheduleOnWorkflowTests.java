@@ -146,8 +146,8 @@ final class ScheduleOnWorkflowTests {
           ]
         }
         """;
-        workflows.add(definition);
-        workflows.add(
+        workflows.addDefinition(definition);
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -271,8 +271,8 @@ final class ScheduleOnWorkflowTests {
           ]
         }
         """;
-        workflows.add(definition);
-        workflows.add(
+        workflows.addDefinition(definition);
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -404,8 +404,8 @@ final class ScheduleOnWorkflowTests {
           ]
         }
         """.formatted(readAs, itemSchema);
-        workflows.add(definition);
-        workflows.add(
+        workflows.addDefinition(definition);
+        workflows.addDefinition(
             """
             {
               "document": {

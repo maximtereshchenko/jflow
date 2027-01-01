@@ -16,7 +16,7 @@ final class DoTaskTests {
     @Test
     void givenDoTask_thenFirstSubtaskInputEqualsDoTaskInput(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -57,7 +57,7 @@ final class DoTaskTests {
 
     @Test
     void givenDoTask_thenOutputEqualsSubtaskOutput(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -91,7 +91,7 @@ final class DoTaskTests {
 
     @Test
     void givenEmptyDoTask_thenOutputEqualsInput(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -125,7 +125,7 @@ final class DoTaskTests {
     @Test
     void givenMultipleSubtasks_thenSubtasksRunInDeclarationOrder(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {

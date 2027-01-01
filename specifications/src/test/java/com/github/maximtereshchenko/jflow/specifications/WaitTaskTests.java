@@ -21,7 +21,7 @@ final class WaitTaskTests {
 
     @Test
     void givenExpressionDuration_thenTimerEqualsDuration(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -55,7 +55,7 @@ final class WaitTaskTests {
     @Test
     void givenExpressionEvaluatingToInvalidDuration_thenWorkflowFaults(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -106,7 +106,7 @@ final class WaitTaskTests {
     @Test
     void givenExpressionEvaluatingToNonString_thenWorkflowFaults(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -155,7 +155,7 @@ final class WaitTaskTests {
     @Test
     void givenExpressionEvaluatingToNull_thenWorkflowFaults(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -201,7 +201,7 @@ final class WaitTaskTests {
 
     @Test
     void givenInlineDuration_thenTimerEqualsDuration(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -242,7 +242,7 @@ final class WaitTaskTests {
 
     @Test
     void givenInvalidExpressionSyntax_thenWorkflowFaults(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -292,7 +292,7 @@ final class WaitTaskTests {
 
     @Test
     void givenIsoLiteralDuration_thenTimerEqualsDuration(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -326,7 +326,7 @@ final class WaitTaskTests {
     @Test
     void givenPartialInlineDuration_thenMissingFieldsAreZero(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -356,7 +356,7 @@ final class WaitTaskTests {
 
     @Test
     void givenUnsupportedIsoDuration_thenWorkflowFaults(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -399,7 +399,7 @@ final class WaitTaskTests {
 
     @Test
     void givenWait_thenOutputEqualsInput(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -434,7 +434,7 @@ final class WaitTaskTests {
 
     @Test
     void givenZeroDuration_thenNoTimerIsStarted(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {

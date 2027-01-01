@@ -22,7 +22,7 @@ final class ForTaskTests {
     @Test
     void givenEachAndAtProperties_thenVariablesHaveCustomNames(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -75,7 +75,7 @@ final class ForTaskTests {
 
     @Test
     void givenEmptyCollection_thenOutputEqualsInput(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -121,7 +121,7 @@ final class ForTaskTests {
     @Test
     void givenForTaskWithNestedEnd_thenTerminatesEntireWorkflowImmediately(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -176,7 +176,7 @@ final class ForTaskTests {
     @Test
     void givenForTaskWithNestedExit_thenExitsCurrentIterationAndContinuesLoop(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -239,7 +239,7 @@ final class ForTaskTests {
     @Test
     void givenForTaskWithNestedTaskName_thenJumpsWithinSameIterationScope(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -302,7 +302,7 @@ final class ForTaskTests {
     @Test
     void givenForWhileExpression_thenExpressionHasArgumentsAndLoopVariables(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -371,7 +371,7 @@ final class ForTaskTests {
     @Test
     void givenInExpression_thenCollectionIsEvaluatedAgainstTaskInput(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -416,7 +416,7 @@ final class ForTaskTests {
     @Test
     void givenInExpressionEvaluatingToNull_thenWorkflowFaults(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -467,7 +467,7 @@ final class ForTaskTests {
     @Test
     void givenInExpressionEvaluatingToObject_thenWorkflowFaults(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -527,7 +527,7 @@ final class ForTaskTests {
     @Test
     void givenInExpressionEvaluatingToString_thenWorkflowFaults(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -584,7 +584,7 @@ final class ForTaskTests {
 
     @Test
     void givenInlineArray_thenSubtasksRunForEachItem(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -626,7 +626,7 @@ final class ForTaskTests {
     @Test
     void givenInputFrom_thenInExpressionIsEvaluatedAgainstTransformedInput(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -674,7 +674,7 @@ final class ForTaskTests {
     @Test
     void givenInputFrom_thenWhileIsEvaluatedAgainstTransformedInput(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -726,7 +726,7 @@ final class ForTaskTests {
     @Test
     void givenMultipleSubtasks_thenAllSubtasksRunPerIterationInOrder(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -774,7 +774,7 @@ final class ForTaskTests {
     @Test
     void givenNestedForTasks_thenInnerLoopSeesOuterVariables(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -837,7 +837,7 @@ final class ForTaskTests {
     @Test
     void givenNoAtProperty_thenIndexVariableIsZeroBasedIndex(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -878,7 +878,7 @@ final class ForTaskTests {
 
     @Test
     void givenObjectItems_thenItemFieldsAreAccessible(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -923,7 +923,7 @@ final class ForTaskTests {
     @Test
     void givenSubtaskReplacingInput_thenOutputEqualsLastIterationOutput(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -965,7 +965,7 @@ final class ForTaskTests {
     @Test
     void givenTaskAfterForTask_thenLoopVariablesAreNotAvailable(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1021,7 +1021,7 @@ final class ForTaskTests {
     @Test
     void givenTaskBeforeForTask_thenInExpressionEvaluatedAgainstPreviousOutput(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1068,7 +1068,7 @@ final class ForTaskTests {
 
     @Test
     void givenWhileEvaluatingToNull_thenWorkflowFaults(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1121,7 +1121,7 @@ final class ForTaskTests {
 
     @Test
     void givenWhileEvaluatingToNumber_thenWorkflowFaults(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1176,7 +1176,7 @@ final class ForTaskTests {
 
     @Test
     void givenWhileEvaluatingToString_thenWorkflowFaults(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1236,7 +1236,7 @@ final class ForTaskTests {
 
     @Test
     void givenWhileInitiallyFalse_thenOutputEqualsInput(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1285,7 +1285,7 @@ final class ForTaskTests {
     @Test
     void givenWhileOnData_thenIterationStopsWhenConditionIsFalse(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1329,7 +1329,7 @@ final class ForTaskTests {
     @Test
     void givenWhileOnItem_thenConditionIsCheckedBeforeIteration(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {

@@ -21,7 +21,7 @@ final class ForkTaskTests {
 
     @Test
     void givenBranches_thenEachBranchReceivesForkTaskInput(Workflows workflows) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -68,7 +68,7 @@ final class ForkTaskTests {
     @Test
     void givenBranchesExportingToContext_thenSiblingBranchesSeeIsolatedContext(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -153,7 +153,7 @@ final class ForkTaskTests {
     void givenBranchesWithoutCompete_thenOutputIsArrayOfBranchOutputsInDeclarationOrder(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -213,7 +213,7 @@ final class ForkTaskTests {
     @Test
     void givenBranchFaulting_thenWorkflowFaultsWithBranchError(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -272,7 +272,7 @@ final class ForkTaskTests {
     @Test
     void givenCompeteFalseAndSlowFirstBranch_thenDeclarationOrderIsPreserved(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -328,7 +328,7 @@ final class ForkTaskTests {
     @Test
     void givenCompeteTrue_thenOutputEqualsWinningBranchOutput(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -387,7 +387,7 @@ final class ForkTaskTests {
     @Test
     void givenCompetingForkWithNestedEnd_thenTerminatesEntireWorkflow(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -455,7 +455,7 @@ final class ForkTaskTests {
     void givenCompetingForkWithNestedExit_thenExitingBranchWinsRaceAndContinuesParent(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -536,7 +536,7 @@ final class ForkTaskTests {
     @Test
     void givenCompetingForkWithNestedTaskName_thenBranchJumpsLocallyAndWinsRace(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -621,7 +621,7 @@ final class ForkTaskTests {
     @Test
     void givenEmptyBranchesAndCompeteFalse_thenOutputEqualsInput(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -658,7 +658,7 @@ final class ForkTaskTests {
     @Test
     void givenEmptyBranchesAndCompeteTrue_thenOutputEqualsInput(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -695,7 +695,7 @@ final class ForkTaskTests {
     @Test
     void givenMultiStepDoBranch_thenBranchOutputEqualsLastSubtaskOutput(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -765,7 +765,7 @@ final class ForkTaskTests {
     void givenNonCompetingForkWithNestedEnd_thenCollectsAllBranchesAndEndsBeforeAfterFork(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -839,7 +839,7 @@ final class ForkTaskTests {
     void givenNonCompetingForkWithNestedExit_thenExitsBranchAndCollectsAllBranchOutputs(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -905,7 +905,7 @@ final class ForkTaskTests {
     @Test
     void givenNonCompetingForkWithNestedTaskName_thenJumpsWithinBranchScope(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {

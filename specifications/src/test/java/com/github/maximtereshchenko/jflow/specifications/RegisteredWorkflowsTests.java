@@ -24,12 +24,12 @@ import org.semver4j.Semver;
 
 final class RegisteredWorkflowsTests {
 
-    private final WorkflowDefinitionRegistry workflowDefinitionRegistry = mock();
+    private final DefaultWorkflowDefinitionActivity workflowDefinitionActivity = mock();
     private final Durations durations = mock();
     private final ScheduleClient scheduleClient = mock();
     private final WorkflowClient workflowClient = mock();
     private final RegisteredWorkflows registeredWorkflows = new RegisteredWorkflows(
-        workflowDefinitionRegistry,
+        workflowDefinitionActivity,
         durations,
         scheduleClient,
         workflowClient
@@ -62,7 +62,7 @@ final class RegisteredWorkflowsTests {
             Workflow.class
         );
         registeredWorkflows.add(workflow);
-        verify(workflowDefinitionRegistry).add(workflow);
+        verify(workflowDefinitionActivity).add(workflow);
         verifyNoInteractions(scheduleClient);
     }
 
@@ -123,7 +123,7 @@ final class RegisteredWorkflowsTests {
                 Workflow.class
             );
             registeredWorkflows.add(workflow);
-            verify(workflowDefinitionRegistry).add(workflow);
+            verify(workflowDefinitionActivity).add(workflow);
             verifyNoInteractions(scheduleClient);
             verify(scheduleAfterWorkflow).run(
                 new WorkflowDefinitionId("namespace", "workflow", Semver.create(1, 0, 0)),
@@ -158,7 +158,7 @@ final class RegisteredWorkflowsTests {
             Workflow.class
         );
         registeredWorkflows.add(workflow);
-        verify(workflowDefinitionRegistry).add(workflow);
+        verify(workflowDefinitionActivity).add(workflow);
         verifyNoInteractions(durations);
         verify(scheduleClient).createSchedule(
             eq("namespace:workflow:1.0.0"),
@@ -228,7 +228,7 @@ final class RegisteredWorkflowsTests {
             Workflow.class
         );
         registeredWorkflows.add(workflow);
-        verify(workflowDefinitionRegistry).add(workflow);
+        verify(workflowDefinitionActivity).add(workflow);
         verify(scheduleClient).createSchedule(
             eq("namespace:workflow:1.0.0"),
             scheduleCaptor.capture(),
@@ -332,7 +332,7 @@ final class RegisteredWorkflowsTests {
                 Workflow.class
             );
             registeredWorkflows.add(workflow);
-            verify(workflowDefinitionRegistry).add(workflow);
+            verify(workflowDefinitionActivity).add(workflow);
             verifyNoInteractions(scheduleClient);
             var schedule = workflow.getSchedule();
             verify(scheduleOnWorkflow).run(

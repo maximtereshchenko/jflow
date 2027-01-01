@@ -33,6 +33,10 @@ public record ExpressionScope(Map<String, Object> value) {
         return with("context", context);
     }
 
+    ExpressionScope withSecrets(Map<String, JsonNode> secrets) {
+        return with("secrets", secrets);
+    }
+
     ExpressionScope with(String name, Object variable) {
         var copy = new HashMap<>(value);
         copy.put(name, variable);

@@ -26,7 +26,7 @@ final class RunWorkflowTaskTests {
     void givenRunWorkflowWithAwaitFalse_thenDoesNotWaitAndOutputsTransformedInput(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -54,7 +54,7 @@ final class RunWorkflowTaskTests {
             }
             """
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -94,7 +94,7 @@ final class RunWorkflowTaskTests {
     void givenRunWorkflowWithAwaitFalse_thenSubflowContinuesAfterParentCompletes(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -130,7 +130,7 @@ final class RunWorkflowTaskTests {
             }
             """
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -161,7 +161,7 @@ final class RunWorkflowTaskTests {
             }
             """
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -201,7 +201,7 @@ final class RunWorkflowTaskTests {
     @Test
     void givenRunWorkflowWithInput_thenExecutesSubflowAndReturnsItsOutput(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -222,7 +222,7 @@ final class RunWorkflowTaskTests {
             }
             """
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -266,7 +266,7 @@ final class RunWorkflowTaskTests {
     void givenRunWorkflowWithInputExpressions_thenEvaluatesThemOnTransformedTaskInput(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -287,7 +287,7 @@ final class RunWorkflowTaskTests {
             }
             """
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -373,7 +373,7 @@ final class RunWorkflowTaskTests {
     void givenRunWorkflowWithInvalidSubflowInputSchema_thenFaultsWithValidationError(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -401,7 +401,7 @@ final class RunWorkflowTaskTests {
             }
             """
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -460,7 +460,7 @@ final class RunWorkflowTaskTests {
     @Test
     void givenRunWorkflowWithLatestVersion_thenResolvesLatestRegisteredVersion(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -481,7 +481,7 @@ final class RunWorkflowTaskTests {
             }
             """
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -502,7 +502,7 @@ final class RunWorkflowTaskTests {
             }
             """
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -535,7 +535,7 @@ final class RunWorkflowTaskTests {
     @Test
     void givenRunWorkflowWithoutInput_thenPassesTransformedTaskInputToSubflow(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -556,7 +556,7 @@ final class RunWorkflowTaskTests {
             }
             """
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -602,7 +602,7 @@ final class RunWorkflowTaskTests {
     void givenRunWorkflowWithRaisingSubflow_thenFaultsWithErrorReferencingParentAndSubflowTasks(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -635,7 +635,7 @@ final class RunWorkflowTaskTests {
             }
             """
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -693,7 +693,7 @@ final class RunWorkflowTaskTests {
         RunTaskConfiguration.ProcessReturnType processReturnType,
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -714,7 +714,7 @@ final class RunWorkflowTaskTests {
             }
             """
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -759,7 +759,7 @@ final class RunWorkflowTaskTests {
     void givenRunWorkflowWithUnregisteredLatestVersion_thenFaultsWithConfigurationError(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {

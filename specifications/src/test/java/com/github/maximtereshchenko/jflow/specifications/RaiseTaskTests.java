@@ -21,7 +21,7 @@ final class RaiseTaskTests {
     @Test
     void givenErrorWithoutInstance_thenInstanceIsRaiseTaskReference(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -75,7 +75,7 @@ final class RaiseTaskTests {
     @Test
     void givenInlineErrorDefinition_thenWorkflowFaultsWithErrorDescriptor(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -125,7 +125,7 @@ final class RaiseTaskTests {
     @Test
     void givenReusableErrorReference_thenWorkflowFaultsWithErrorDescriptor(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -180,7 +180,7 @@ final class RaiseTaskTests {
     @Test
     void givenRuntimeExpressionsInError_thenEvaluatesExpressionsFromInput(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -237,7 +237,7 @@ final class RaiseTaskTests {
     @Test
     void givenSubsequentTaskAfterRaise_thenSubsequentTaskIsNotExecuted(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {

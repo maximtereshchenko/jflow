@@ -17,25 +17,25 @@ final class RegisteredWorkflows {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(RegisteredWorkflows.class);
 
-    private final WorkflowDefinitionRegistry workflowDefinitionRegistry;
+    private final DefaultWorkflowDefinitionActivity workflowDefinitionActivity;
     private final Durations durations;
     private final ScheduleClient scheduleClient;
     private final WorkflowClient workflowClient;
 
     RegisteredWorkflows(
-        WorkflowDefinitionRegistry workflowDefinitionRegistry,
+        DefaultWorkflowDefinitionActivity workflowDefinitionActivity,
         Durations durations,
         ScheduleClient scheduleClient,
         WorkflowClient workflowClient
     ) {
-        this.workflowDefinitionRegistry = workflowDefinitionRegistry;
+        this.workflowDefinitionActivity = workflowDefinitionActivity;
         this.durations = durations;
         this.scheduleClient = scheduleClient;
         this.workflowClient = workflowClient;
     }
 
     void add(Workflow workflow) {
-        workflowDefinitionRegistry.add(workflow);
+        workflowDefinitionActivity.add(workflow);
         var schedule = workflow.getSchedule();
         if (schedule == null) {
             return;

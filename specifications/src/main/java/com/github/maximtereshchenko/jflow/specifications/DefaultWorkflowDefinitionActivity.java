@@ -8,12 +8,12 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
-final class WorkflowDefinitionRegistry implements WorkflowDefinitionActivity {
+final class DefaultWorkflowDefinitionActivity implements WorkflowDefinitionActivity {
 
     private final ObjectMapper objectMapper;
     private final Map<WorkflowDefinitionId, Workflow> workflowDefinitions;
 
-    WorkflowDefinitionRegistry(ObjectMapper objectMapper) {
+    DefaultWorkflowDefinitionActivity(ObjectMapper objectMapper) {
         this.workflowDefinitions = new ConcurrentHashMap<>();
         this.objectMapper = objectMapper;
     }

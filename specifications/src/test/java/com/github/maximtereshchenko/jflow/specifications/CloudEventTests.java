@@ -26,7 +26,7 @@ final class CloudEventTests {
     @Test
     void givenAllStrategyWithCorrelationProperty_thenDeliversOnlyMatchingEvents(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -103,7 +103,7 @@ final class CloudEventTests {
             }
             """
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -169,7 +169,7 @@ final class CloudEventTests {
     void givenEmitWithDynamicSourceAndDataExpressions_thenEvaluatesBeforeEmitting(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -197,7 +197,7 @@ final class CloudEventTests {
             }
             """
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -272,7 +272,7 @@ final class CloudEventTests {
     void givenEmitWithLiteralAndDynamicExtensionProperties_thenEmitsAndReadsInEnvelope(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -300,7 +300,7 @@ final class CloudEventTests {
             }
             """
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -375,7 +375,7 @@ final class CloudEventTests {
     @SuppressWarnings("unchecked")
     void givenEmitWithMinimalEventProperties_thenFillsEnvelopeWithDefaultValues(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -403,7 +403,7 @@ final class CloudEventTests {
             }
             """
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -456,7 +456,7 @@ final class CloudEventTests {
     @Test
     void givenEventEmittedBeforeListenerRegisters_thenRetainedEventIsDelivered(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -487,7 +487,7 @@ final class CloudEventTests {
             }
             """
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -532,7 +532,7 @@ final class CloudEventTests {
     @Test
     void givenFilterWithCorrelationExpect_thenDeliversMatchingEvent(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -567,7 +567,7 @@ final class CloudEventTests {
             }
             """
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -650,7 +650,7 @@ final class CloudEventTests {
     @Test
     void givenFilterWithCorrelationExpect_thenNotMatchingEventNotDelivered(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -685,7 +685,7 @@ final class CloudEventTests {
             }
             """
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -752,7 +752,7 @@ final class CloudEventTests {
     void givenFilterWithCorrelationOnExtensionProperty_thenDeliversMatchingEvent(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -781,7 +781,7 @@ final class CloudEventTests {
             }
             """
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -827,7 +827,7 @@ final class CloudEventTests {
     @Test
     void givenFilterWithDataExpression_thenEvaluatesAgainstCloudEventData(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -855,7 +855,7 @@ final class CloudEventTests {
             }
             """
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -917,7 +917,7 @@ final class CloudEventTests {
     void givenFilterWithDataschemaExpression_thenEvaluatesAgainstCloudEventDataschema(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -945,7 +945,7 @@ final class CloudEventTests {
             }
             """
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1006,7 +1006,7 @@ final class CloudEventTests {
     @Test
     void givenFilterWithExactAttributes_thenDeliversMatchingEvent(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1041,7 +1041,7 @@ final class CloudEventTests {
             }
             """
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1096,7 +1096,7 @@ final class CloudEventTests {
     @Test
     void givenFilterWithExactAttributes_thenNotMatchingEventNotDelivered(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1131,7 +1131,7 @@ final class CloudEventTests {
             }
             """
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1193,7 +1193,7 @@ final class CloudEventTests {
     void givenFilterWithExtensionBooleanExpression_thenDeliversOnlyMatchingEvent(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1221,7 +1221,7 @@ final class CloudEventTests {
             }
             """
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1277,7 +1277,7 @@ final class CloudEventTests {
     void givenFilterWithExtensionNonBooleanExpression_thenPerformsEqualsComparison(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1305,7 +1305,7 @@ final class CloudEventTests {
             }
             """
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1366,7 +1366,7 @@ final class CloudEventTests {
     void givenFilterWithNestedObjectsArraysAndPrimitives_thenMatchesEventPayloadContainingExpectedData(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1402,7 +1402,7 @@ final class CloudEventTests {
             }
             """
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1537,7 +1537,7 @@ final class CloudEventTests {
     @Test
     void givenFilterWithNonMatchingExtensionProperty_thenTimesOut(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1566,7 +1566,7 @@ final class CloudEventTests {
             }
             """
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1625,7 +1625,7 @@ final class CloudEventTests {
     @Test
     void givenFilterWithSourceExpression_thenEvaluatesAgainstCloudEventSource(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1653,7 +1653,7 @@ final class CloudEventTests {
             }
             """
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1714,7 +1714,7 @@ final class CloudEventTests {
     @Test
     void givenForeachExportSchemaViolation_thenFaultsWithValidationError(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1760,7 +1760,7 @@ final class CloudEventTests {
             }
             """
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1825,7 +1825,7 @@ final class CloudEventTests {
     @Test
     void givenForeachOutputSchemaViolation_thenFaultsWithValidationError(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1871,7 +1871,7 @@ final class CloudEventTests {
             }
             """
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1937,7 +1937,7 @@ final class CloudEventTests {
     void givenForeachWithCustomItemAndIndexNames_thenExposesCustomVariablesInDoTasks(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -1985,7 +1985,7 @@ final class CloudEventTests {
             }
             """
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -2051,7 +2051,7 @@ final class CloudEventTests {
     void givenForeachWithDefaultItemAndIndex_thenExecutesTasksForEachConsumedEvent(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -2097,7 +2097,7 @@ final class CloudEventTests {
             }
             """
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -2163,7 +2163,7 @@ final class CloudEventTests {
     void givenForeachWithExportAs_thenAccumulatesWorkflowContextAcrossConsumedEvents(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -2207,7 +2207,7 @@ final class CloudEventTests {
             }
             """
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -2265,7 +2265,7 @@ final class CloudEventTests {
     @Test
     void givenForeachWithOutputAs_thenTransformsEachItemInListenOutputArray(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -2307,7 +2307,7 @@ final class CloudEventTests {
             }
             """
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -2374,7 +2374,7 @@ final class CloudEventTests {
     @Test
     void givenListenerStartedBeforeEmitter_thenReceivesEmittedEventData(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -2401,7 +2401,7 @@ final class CloudEventTests {
             }
             """
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -2444,7 +2444,7 @@ final class CloudEventTests {
     @Test
     void givenListenReadEnvelope_thenReturnsCloudEventEnvelope(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -2472,7 +2472,7 @@ final class CloudEventTests {
             }
             """
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -2544,7 +2544,7 @@ final class CloudEventTests {
     @ValueSource(strings = { "data", "raw" })
     void givenListenReadNonEnvelope_thenReturnsCloudEventData(String read, Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -2572,7 +2572,7 @@ final class CloudEventTests {
             }
             """.formatted(read)
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -2621,7 +2621,7 @@ final class CloudEventTests {
     @Test
     void givenListenToAll_thenAwaitsEveryEventBeforeCompleting(Workflows workflows)
         throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -2655,7 +2655,7 @@ final class CloudEventTests {
             }
             """
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -2718,7 +2718,7 @@ final class CloudEventTests {
     void givenListenToAnyWithUntil_thenStopsOnUntilEventAndExcludesUntilEventFromOutput(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -2754,7 +2754,7 @@ final class CloudEventTests {
             }
             """
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -2844,7 +2844,7 @@ final class CloudEventTests {
     void givenNonExpressionExtensionProperty_whenEventValueIsBooleanOrFilterIsBoolean_thenAppliesExpectedMatchingRule(
         Workflows workflows
     ) throws IOException {
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
@@ -2872,7 +2872,7 @@ final class CloudEventTests {
             }
             """
         );
-        workflows.add(
+        workflows.addDefinition(
             """
             {
               "document": {
