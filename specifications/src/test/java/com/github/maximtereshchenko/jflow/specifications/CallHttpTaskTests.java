@@ -136,6 +136,113 @@ final class CallHttpTaskTests {
     }
 
     @Test
+    void givenBasicAuthenticationFromSecret_thenRequestAuthenticated(Workflows workflows)
+        throws IOException {
+        wireMockExtension.stubFor(get("/auth/basic").withBasicAuth("username", "password"));
+        workflows.addDefinition(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "use": {
+                "secrets": [
+                  "basicAuthSecret"
+                ]
+              },
+              "do": [
+                {
+                  "callHttp": {
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": {
+                        "uri": "%s/auth/basic",
+                        "authentication": {
+                          "basic": {
+                            "use": "basicAuthSecret"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+            """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
+        );
+        workflows.addSecret(
+            "basicAuthSecret",
+            """
+            {
+              "username": "username",
+              "password": "password"
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution("", List.of()));
+    }
+
+    @Test
+    void givenBearerAuthenticationFromSecret_thenRequestAuthenticated(Workflows workflows)
+        throws IOException {
+        wireMockExtension.stubFor(
+            get("/auth/bearer").withHeader("Authorization", equalTo("Bearer secret-token"))
+        );
+        workflows.addDefinition(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "use": {
+                "secrets": [
+                  "bearerAuthSecret"
+                ]
+              },
+              "do": [
+                {
+                  "callHttp": {
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": {
+                        "uri": "%s/auth/bearer",
+                        "authentication": {
+                          "bearer": {
+                            "use": "bearerAuthSecret"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+            """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
+        );
+        workflows.addSecret(
+            "bearerAuthSecret",
+            """
+            {
+              "token": "secret-token"
+            }
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution("", List.of()));
+    }
+
+    @Test
     void givenBody_thenBodySent(Workflows workflows) throws IOException {
         wireMockExtension.stubFor(
             post("/body").withRequestBody(
@@ -474,6 +581,80 @@ final class CallHttpTaskTests {
               ]
             }
             """.formatted(httpBaseUrl, httpBaseUrl)
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution("", List.of()));
+    }
+
+    @Test
+    void givenDigestAuthenticationFromSecret_thenRequestAuthenticated(Workflows workflows)
+        throws IOException {
+        wireMockExtension.stubFor(
+            get("/auth/digest").willReturn(
+                aResponse()
+                    .withStatus(401)
+                    .withHeader(
+                        "WWW-Authenticate",
+                        """
+                        Digest realm="realm", qop=auth, algorithm=MD5, nonce="dcd98b7102dd2f0e8b11d0f600bfb0c093"\
+                        """
+                    )
+            )
+        );
+        wireMockExtension.stubFor(
+            get("/auth/digest").withHeader(
+                "Authorization",
+                equalTo(
+                    """
+                    Digest username="username", realm="realm", uri="/auth/digest", algorithm=MD5, nonce="dcd98b7102dd2f0e8b11d0f600bfb0c093", nc=00000001, cnonce="60b420bb3851d9d4", qop=auth, response="fc21850fcc7fd82a99d1b02ab7c165f1", userhash=false\
+                    """
+                )
+            )
+        );
+        workflows.addDefinition(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "use": {
+                "secrets": [
+                  "digestAuthSecret"
+                ]
+              },
+              "do": [
+                {
+                  "callDigest": {
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": {
+                        "uri": "%s/auth/digest",
+                        "authentication": {
+                          "digest": {
+                            "use": "digestAuthSecret"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+            """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
+        );
+        workflows.addSecret(
+            "digestAuthSecret",
+            """
+            {
+              "username": "username",
+              "password": "password"
+            }
+            """
         );
         assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
@@ -1764,6 +1945,83 @@ final class CallHttpTaskTests {
     }
 
     @Test
+    void givenOAuth2AuthenticationFromSecret_thenRequestAuthenticated(Workflows workflows)
+        throws IOException {
+        var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
+        wireMockExtension.stubFor(
+            post("/oauth2/token")
+                .withFormParam("grant_type", equalTo("client_credentials"))
+                .withFormParam("client_id", equalTo("workflow-runtime"))
+                .withFormParam("client_secret", equalTo("secret-123"))
+                .willReturn(
+                    aResponse().withBody(
+                        """
+                        {
+                          "access_token": "access-token-123",
+                          "token_type": "Bearer"
+                        }
+                        """
+                    )
+                )
+        );
+        wireMockExtension.stubFor(
+            get("/resource").withHeader("Authorization", equalTo("Bearer access-token-123"))
+        );
+        workflows.addDefinition(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "use": {
+                "secrets": [
+                  "oauth2AuthSecret"
+                ]
+              },
+              "do": [
+                {
+                  "callResource": {
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": {
+                        "uri": "%s/resource",
+                        "authentication": {
+                          "oauth2": {
+                            "use": "oauth2AuthSecret"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+            """.formatted(httpBaseUrl)
+        );
+        workflows.addSecret(
+            "oauth2AuthSecret",
+            """
+            {
+                "authority": "%s",
+                "grant": "client_credentials",
+                "client": {
+                  "id": "workflow-runtime",
+                  "secret": "secret-123"
+                }
+              }
+            }
+            """.formatted(httpBaseUrl)
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution("", List.of()));
+    }
+
+    @Test
     void givenOAuth2ErrorResponse_thenFaultsWithAuthenticationError(Workflows workflows)
         throws IOException {
         workflows.addDefinition(
@@ -1979,6 +2237,94 @@ final class CallHttpTaskTests {
               ]
             }
             """.formatted(httpBaseUrl, httpBaseUrl)
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
+            .succeedsWithin(Duration.ofSeconds(3))
+            .isEqualTo(new Execution("", List.of()));
+    }
+
+    @Test
+    void givenOidcAuthenticationFromSecret_thenRequestAuthenticated(Workflows workflows)
+        throws IOException {
+        var httpBaseUrl = wireMockExtension.getRuntimeInfo().getHttpBaseUrl();
+        wireMockExtension.stubFor(
+            get("/.well-known/openid-configuration").willReturn(
+                aResponse().withBody(
+                    """
+                    {
+                      "token_endpoint": "%s/oidc/token"
+                    }
+                    """.formatted(httpBaseUrl)
+                )
+            )
+        );
+        wireMockExtension.stubFor(
+            post("/oidc/token")
+                .withFormParam("grant_type", equalTo("client_credentials"))
+                .withFormParam("client_id", equalTo("workflow-runtime"))
+                .withFormParam("client_secret", equalTo("secret-123"))
+                .willReturn(
+                    aResponse().withBody(
+                        """
+                        {
+                          "access_token": "oidc-token-123",
+                          "token_type": "Bearer"
+                        }
+                        """
+                    )
+                )
+        );
+        wireMockExtension.stubFor(
+            get("/resource").withHeader("Authorization", equalTo("Bearer oidc-token-123"))
+        );
+        workflows.addDefinition(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "use": {
+                "secrets": [
+                  "oidcAuthSecret"
+                ]
+              },
+              "do": [
+                {
+                  "callResource": {
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": {
+                        "uri": "%s/resource",
+                        "authentication": {
+                          "oidc": {
+                            "use": "oidcAuthSecret"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+            """.formatted(httpBaseUrl)
+        );
+        workflows.addSecret(
+            "oidcAuthSecret",
+            """
+            {
+                "authority": "%s",
+                "grant": "client_credentials",
+                "client": {
+                  "id": "workflow-runtime",
+                  "secret": "secret-123"
+                }
+              }
+            }
+            """.formatted(httpBaseUrl)
         );
         assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
@@ -2468,6 +2814,73 @@ final class CallHttpTaskTests {
         assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
             .isEqualTo(new Execution("", List.of()));
+    }
+
+    @Test
+    void givenSecretWithInvalidShapeForOAuth2Policy_thenFaultsWithConfigurationError(
+        Workflows workflows
+    ) throws IOException {
+        workflows.addDefinition(
+            """
+            {
+              "document": {
+                "dsl": "1.1.0",
+                "namespace": "namespace",
+                "name": "workflow",
+                "version": "1.0.0"
+              },
+              "use": {
+                "secrets": [
+                  "myOauth"
+                ]
+              },
+              "do": [
+                {
+                  "callResource": {
+                    "call": "http",
+                    "with": {
+                      "method": "get",
+                      "endpoint": {
+                        "uri": "%s/resource",
+                        "authentication": {
+                          "oauth2": {
+                            "use": "myOauth"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+            """.formatted(wireMockExtension.getRuntimeInfo().getHttpBaseUrl())
+        );
+        workflows.addSecret(
+            "myOauth",
+            """
+            "not-an-oauth2-policy-object"
+            """
+        );
+        assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
+            .completesExceptionallyWithin(Duration.ofSeconds(3))
+            .withThrowableOfType(ExecutionException.class)
+            .havingCause()
+            .isInstanceOf(WorkflowFailedException.class)
+            .havingCause()
+            .asInstanceOf(type(ApplicationFailure.class))
+            .extracting(ApplicationFailure::getDetails)
+            .extracting(details -> details.get(ErrorDescriptor.class))
+            .isEqualTo(
+                new ErrorDescriptor(
+                    URI.create(
+                        "https://open-workflow-specification.org/spec/1.0.0/errors/configuration"
+                    ),
+                    400,
+                    JsonPointer.compile("/do/0/callResource"),
+                    "Invalid secret for authentication policy",
+                    "Secret 'myOauth' cannot be used as an 'oauth2' policy"
+                )
+            );
     }
 
     @Test

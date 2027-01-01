@@ -317,8 +317,8 @@ final class DefaultCallHttpActivity implements CallHttpActivity {
         }
         return authentication
             .authenticated(
-                startedTaskDescriptor,
                 reusableComponents,
+                startedTaskDescriptor,
                 builder,
                 body,
                 endpointConfiguration.getAuthentication(),

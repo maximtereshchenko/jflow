@@ -57,8 +57,8 @@ final class Authentication {
     }
 
     HttpRequest.Builder authenticated(
-        StartedTaskDescriptor startedTaskDescriptor,
         ReusableComponents reusableComponents,
+        StartedTaskDescriptor startedTaskDescriptor,
         HttpRequest.Builder httpRequestBuilder,
         byte[] body,
         ReferenceableAuthenticationPolicy referenceableAuthenticationPolicy,
@@ -68,6 +68,7 @@ final class Authentication {
             return httpRequestBuilder;
         }
         return authenticated(
+            reusableComponents,
             startedTaskDescriptor,
             httpRequestBuilder,
             body,
@@ -110,11 +111,27 @@ final class Authentication {
 
     private HttpRequest.Builder authenticated(
         HttpRequest.Builder httpRequestBuilder,
+        String type,
+        String value
+    ) {
+        return httpRequestBuilder.header("authorization", "%s %s".formatted(type, value));
+    }
+
+    private HttpRequest.Builder authenticated(
+        ReusableComponents reusableComponents,
+        StartedTaskDescriptor startedTaskDescriptor,
+        HttpRequest.Builder httpRequestBuilder,
         BasicAuthenticationPolicy basicAuthenticationPolicy
     ) {
-        var basicAuthenticationProperties = basicAuthenticationPolicy
-            .getBasic()
-            .getBasicAuthenticationProperties();
+        var basicAuthenticationPolicyConfiguration = basicAuthenticationPolicy.getBasic();
+        var basicAuthenticationProperties = properties(
+            reusableComponents,
+            startedTaskDescriptor,
+            basicAuthenticationPolicyConfiguration.getBasicAuthenticationProperties(),
+            basicAuthenticationPolicyConfiguration.getBasicAuthenticationPolicySecret(),
+            BasicAuthenticationProperties.class,
+            "basic"
+        );
         return authenticatedBasic(
             httpRequestBuilder,
             basicAuthenticationProperties.getUsername(),
@@ -123,12 +140,20 @@ final class Authentication {
     }
 
     private HttpRequest.Builder authenticated(
+        ReusableComponents reusableComponents,
+        StartedTaskDescriptor startedTaskDescriptor,
         HttpRequest.Builder httpRequestBuilder,
         BearerAuthenticationPolicy bearerAuthenticationPolicy
     ) {
-        var bearerAuthenticationProperties = bearerAuthenticationPolicy
-            .getBearer()
-            .getBearerAuthenticationProperties();
+        var bearerAuthenticationPolicyConfiguration = bearerAuthenticationPolicy.getBearer();
+        var bearerAuthenticationProperties = properties(
+            reusableComponents,
+            startedTaskDescriptor,
+            bearerAuthenticationPolicyConfiguration.getBearerAuthenticationProperties(),
+            bearerAuthenticationPolicyConfiguration.getBearerAuthenticationPolicySecret(),
+            BearerAuthenticationProperties.class,
+            "bearer"
+        );
         return authenticated(
             httpRequestBuilder,
             "Bearer",
@@ -137,14 +162,7 @@ final class Authentication {
     }
 
     private HttpRequest.Builder authenticated(
-        HttpRequest.Builder httpRequestBuilder,
-        String type,
-        String value
-    ) {
-        return httpRequestBuilder.header("authorization", "%s %s".formatted(type, value));
-    }
-
-    private HttpRequest.Builder authenticated(
+        ReusableComponents reusableComponents,
         StartedTaskDescriptor startedTaskDescriptor,
         HttpRequest.Builder httpRequestBuilder,
         byte[] body,
@@ -153,15 +171,26 @@ final class Authentication {
     ) {
         var basicAuthenticationPolicy = authenticationPolicyUnion.getBasicAuthenticationPolicy();
         if (basicAuthenticationPolicy != null) {
-            return authenticated(httpRequestBuilder, basicAuthenticationPolicy);
+            return authenticated(
+                reusableComponents,
+                startedTaskDescriptor,
+                httpRequestBuilder,
+                basicAuthenticationPolicy
+            );
         }
         var bearerAuthenticationPolicy = authenticationPolicyUnion.getBearerAuthenticationPolicy();
         if (bearerAuthenticationPolicy != null) {
-            return authenticated(httpRequestBuilder, bearerAuthenticationPolicy);
+            return authenticated(
+                reusableComponents,
+                startedTaskDescriptor,
+                httpRequestBuilder,
+                bearerAuthenticationPolicy
+            );
         }
         var digestAuthenticationPolicy = authenticationPolicyUnion.getDigestAuthenticationPolicy();
         if (digestAuthenticationPolicy != null) {
             return authenticated(
+                reusableComponents,
                 startedTaskDescriptor,
                 httpRequestBuilder,
                 body,
@@ -171,6 +200,7 @@ final class Authentication {
         var oAuth2AuthenticationPolicy = authenticationPolicyUnion.getOAuth2AuthenticationPolicy();
         if (oAuth2AuthenticationPolicy != null) {
             return authenticated(
+                reusableComponents,
                 startedTaskDescriptor,
                 httpRequestBuilder,
                 input,
@@ -178,6 +208,7 @@ final class Authentication {
             );
         }
         return authenticated(
+            reusableComponents,
             startedTaskDescriptor,
             httpRequestBuilder,
             input,
@@ -186,14 +217,21 @@ final class Authentication {
     }
 
     private HttpRequest.Builder authenticated(
+        ReusableComponents reusableComponents,
         StartedTaskDescriptor startedTaskDescriptor,
         HttpRequest.Builder httpRequestBuilder,
         byte[] body,
         DigestAuthenticationPolicy digestAuthenticationPolicy
     ) {
-        var digestAuthenticationProperties = digestAuthenticationPolicy
-            .getDigest()
-            .getDigestAuthenticationProperties();
+        var digestAuthenticationPolicyConfiguration = digestAuthenticationPolicy.getDigest();
+        var digestAuthenticationProperties = properties(
+            reusableComponents,
+            startedTaskDescriptor,
+            digestAuthenticationPolicyConfiguration.getDigestAuthenticationProperties(),
+            digestAuthenticationPolicyConfiguration.getDigestAuthenticationPolicySecret(),
+            DigestAuthenticationProperties.class,
+            "digest"
+        );
         var wwwAuthenticateHttpResponse = wwwAuthenticateHttpResponse(
             startedTaskDescriptor,
             httpRequestBuilder
@@ -238,14 +276,21 @@ final class Authentication {
     }
 
     private HttpRequest.Builder authenticated(
+        ReusableComponents reusableComponents,
         StartedTaskDescriptor startedTaskDescriptor,
         HttpRequest.Builder httpRequestBuilder,
         JsonNode input,
         OAuth2AuthenticationPolicy oAuth2AuthenticationPolicy
     ) {
-        var oAuth2ConnectAuthenticationProperties = oAuth2AuthenticationPolicy
-            .getOauth2()
-            .getOAuth2ConnectAuthenticationProperties();
+        var oAuth2AuthenticationPolicyConfiguration = oAuth2AuthenticationPolicy.getOauth2();
+        var oAuth2ConnectAuthenticationProperties = properties(
+            reusableComponents,
+            startedTaskDescriptor,
+            oAuth2AuthenticationPolicyConfiguration.getOAuth2ConnectAuthenticationProperties(),
+            oAuth2AuthenticationPolicyConfiguration.getOAuth2AuthenticationPolicySecret(),
+            OAuth2ConnectAuthenticationProperties.class,
+            "oauth2"
+        );
         var endpoints = Objects.requireNonNullElseGet(
             oAuth2ConnectAuthenticationProperties.getEndpoints(),
             OAuth2AuthenticationPropertiesEndpoints::new
@@ -270,14 +315,22 @@ final class Authentication {
     }
 
     private HttpRequest.Builder authenticated(
+        ReusableComponents reusableComponents,
         StartedTaskDescriptor startedTaskDescriptor,
         HttpRequest.Builder httpRequestBuilder,
         JsonNode input,
         OpenIdConnectAuthenticationPolicy openIdConnectAuthenticationPolicy
     ) {
-        var openIdConnectAuthenticationProperties = openIdConnectAuthenticationPolicy
-            .getOidc()
-            .getOpenIdConnectAuthenticationProperties();
+        var openIdConnectAuthenticationPolicyConfiguration =
+            openIdConnectAuthenticationPolicy.getOidc();
+        var openIdConnectAuthenticationProperties = properties(
+            reusableComponents,
+            startedTaskDescriptor,
+            openIdConnectAuthenticationPolicyConfiguration.getOpenIdConnectAuthenticationProperties(),
+            openIdConnectAuthenticationPolicyConfiguration.getOpenIdConnectAuthenticationPolicySecret(),
+            OAuth2AuthenticationData.class,
+            "oidc"
+        );
         var openIdConfigurationResponse = jsonValue(
             startedTaskDescriptor,
             httpResponse(
@@ -683,6 +736,38 @@ final class Authentication {
                     startedTaskDescriptor,
                     "Could not create MessageDigest",
                     "Algorithm '%s' is not found".formatted(algorithm)
+                ),
+                e
+            );
+        }
+    }
+
+    private <T> T properties(
+        ReusableComponents reusableComponents,
+        StartedTaskDescriptor startedTaskDescriptor,
+        T properties,
+        SecretBasedAuthenticationPolicy secretBasedAuthenticationPolicy,
+        Class<T> type,
+        String policyName
+    ) {
+        if (properties != null) {
+            return properties;
+        }
+        try {
+            return objectMapper.convertValue(
+                reusableComponents.secrets().get(secretBasedAuthenticationPolicy.getUse()),
+                type
+            );
+        } catch (IllegalArgumentException e) {
+            throw applicationFailures.applicationFailure(
+                new ErrorDescriptor(
+                    ErrorDescriptor.Standard.CONFIGURATION,
+                    startedTaskDescriptor,
+                    "Invalid secret for authentication policy",
+                    "Secret '%s' cannot be used as an '%s' policy".formatted(
+                        secretBasedAuthenticationPolicy.getUse(),
+                        policyName
+                    )
                 ),
                 e
             );

@@ -43,10 +43,6 @@ final class Workflows {
         );
     }
 
-    void addSecret(String name, Map<String, Object> value) throws IOException {
-        addSecret(name, Dependencies.INSTANCE.objectMapper.writeValueAsString(value));
-    }
-
     void addSecret(String name, String value) throws IOException {
         Files.writeString(secretDirectory.resolve(name), value);
     }

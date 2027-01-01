@@ -2748,12 +2748,15 @@ final class WorkflowTests {
         );
         workflows.addSecret(
             "database",
-            Map.of(
-                "host",
-                "db.internal",
-                "credentials",
-                Map.of("username", "admin", "password", "s3cr3t")
-            )
+            """
+            {
+              "host": "db.internal",
+              "credentials": {
+                "username": "admin",
+                "password": "s3cr3t"
+              }
+            }
+            """
         );
         assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
@@ -2792,11 +2795,18 @@ final class WorkflowTests {
             }
             """
         );
-        var secret = Map.<String, Object>of("host", "localhost", "port", 5432);
-        workflows.addSecret("connection", secret);
+        workflows.addSecret(
+            "connection",
+            """
+            {
+              "host": "localhost",
+              "port": 5432
+            }
+            """
+        );
         assertThat(workflows.execution("namespace", "workflow", Semver.create(1, 0, 0)))
             .succeedsWithin(Duration.ofSeconds(3))
-            .isEqualTo(new Execution(secret, List.of()));
+            .isEqualTo(new Execution(Map.of("host", "localhost", "port", 5432), List.of()));
     }
 
     @Test

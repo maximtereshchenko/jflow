@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.module.SimpleModule;
 import io.serverlessworkflow.api.WorkflowFormat;
 import org.semver4j.Semver;
 
+//todo activities
 enum Dependencies {
     INSTANCE;
 
